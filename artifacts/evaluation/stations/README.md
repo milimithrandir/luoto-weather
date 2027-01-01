@@ -38,3 +38,24 @@ The cross-language test uses 200 synthetic input sets. They exercise missing cov
 [draws.bin.gz](draws.bin.gz) fixes the random block selections ahead of the comparison. Decompress to 540,000 unsigned single bytes. The first 360,000 are a 20,000 × 18 matrix of block numbers from 0 to 17 for 15-day blocks. The last 180,000 form a 20,000 × 9 matrix from 0 to 8 for 30-day blocks. Both are in row order, starting at the first forecast date. Each selected block contributes all paired observations across all seven sites, with multiplicity. NumPy regenerates and checks the exact draws from seed 20270102 before scoring. The gain is reference MAE minus station MAE. Negative values mean the reference was better.
 
 A [second implementation](../../../scripts/station-verify.mjs) in JavaScript reads the unrounded predictions and original station and grid responses. It checks which forecasts arrived in time by file creation, resolves the nearest grid locations, recomputes both block intervals, and checks every published comparison and the decision about offering a separate station estimate. Its agreement with the Python program checks the calculation. It is not a second dataset.
+
+## Sealed input set
+
+These files contain forecasts or training information. None needs an observation after 25 March 2026.
+
+- [training.json.gz](training.json.gz) contains the original Previous Runs inputs and FMI readings in 105 monthly groups per service. [training.csv](training.csv) lists every site, lead, product, coverage count and input choice. [fit.json](fit.json) contains the fitted coefficients.
+- [cycles.json.gz](cycles.json.gz) records each multi-model response with its query, product list and unavailable model messages. [coverage.csv](coverage.csv) records the disposition of every scheduled product for every station and issue. No submitted model identifier is silently omitted.
+- [met.json.gz](met.json.gz) contains MET Norway’s actual reference grids. Each time axis and grid cell is checked against the requested location. Use the [grid reader](../../../calibration/regional_met.py) to verify it.
+- [forecasts.csv.gz](forecasts.csv.gz) has one line per issue, station and target. `candidate` and `general` are in °C, `fitted` is 1 when the station adjustment was available and 0 for a fallback. `mean` is the simple average of all available products, followed by every individual estimate. An empty field means unavailable. [Checksums](inputs.sha256) cover the files as stored, before decompression.
+
+Run these from the root of the source checkout. The default commands load local data only.
+
+```sh
+shasum -a 256 -c artifacts/evaluation/stations/frozen.sha256
+shasum -a 256 -c artifacts/evaluation/stations/inputs.sha256
+.venv/bin/python calibration/regional_fit.py
+.venv/bin/python calibration/regional_met.py
+node scripts/station-inputs.mjs
+```
+
+To create these files from scratch, first retrieve the raw inputs in a checkout without the generated outputs. Run the fitting command with `--pack --write`, the MET reader with `--pack` and the prediction program with `--pack --write`. The writing modes refuse to replace the original data. Numerical solvers can differ slightly across processors. The fitting check tolerates small floating-point differences and inference always uses the public coefficient file.
