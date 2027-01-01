@@ -2,7 +2,7 @@
 
 A five-day weather report for Finland. Luoto opens in Helsinki in English. Search for a Finnish town, save favourite places with the star, or switch to Finnish. Your choices stay on the device.
 
-**[Download the latest release](https://github.com/milimithrandir/luoto-weather/releases/latest)** · [How forecasts are checked](docs/verification.md) · [Data, terms and credits](DATA.md)
+**[Download the latest release](https://github.com/milimithrandir/luoto-weather/releases/latest)** · [Paired forecast comparison](docs/comparison.md) · [Verification](docs/verification.md) · [Data, terms and credits](DATA.md)
 
 ![Helsinki forecast with a five-day outlook, traffic weather warning and local radar](docs/luoto.png)
 
@@ -17,7 +17,7 @@ Helsinki on 1 January 2027. Radar from FMI, map from OpenFreeMap and OpenMapTile
 - **Road weather** shows nearby road-surface measurements and the next forecast times for a named road segment. It’s separate from the air-temperature forecast. Check [Fintraffic’s current traffic map](https://liikennetilanne.fintraffic.fi/kartta/?lang=en) for your route.
 - **Sea level** appears within 25 km of an FMI coastal gauge. Check the latest measurement, water temperature and the next day’s forecast high and low. Move along the chart to inspect hourly values. Choose N2000 or theoretical mean water, the two [height references](https://en.ilmatieteenlaitos.fi/sea-level-height-systems) used by FMI.
 - **Compare** plots the next 120 hours. Choose up to five products alongside Luoto and export the values as CSV. Missing native values stay blank.
-- **Accuracy** shows historical tests against Kaisaniemi station and keeps a separate, local record of forecasts issued while you use the app.
+- **Accuracy** opens on the 48-hour MET Norway comparison. Choose **Models · five days** to inspect the shared hours, **Issued · 8 locations** for the public field test, or the hourly and daily studies for calibration details. A separate scorecard checks forecasts saved on your own device.
 
 Choose **Print forecast** at the bottom of the page to print the five-day table, three-hour precipitation chart and warnings on one sheet. The print dialog can also save a PDF. The printed suggestions use three hours.
 
@@ -54,13 +54,15 @@ npm run report
 
 `npm run report` renders the saved Helsinki snapshot as English and Finnish A4 PDFs in `artifacts/reports`. Refresh the snapshot first for the latest conditions.
 
-The interface tests use saved public feed responses and a fixed clock. The verification command also runs `npm run test:field`. It reconstructs the eight issued forecasts from frozen inputs, then recalculates the error table and hourly pairs from archived measurements. These checks work offline. To use an existing Chromium installation, set `CHROME_BIN` to its executable. On macOS, `npm run test:mac` checks the native app. The `-- --cold` option exercises a fresh network load.
+The interface tests use saved public feed responses and a fixed clock. The verification command also runs `npm run test:field`. It reconstructs the eight issued forecasts from frozen inputs, then recalculates the error table and hourly pairs from archived measurements. `npm run test:archive` independently checks 4,032 Nordic forecast cases and all 525 five-day comparisons. These checks work offline. To use an existing Chromium installation, set `CHROME_BIN` to its executable. On macOS, `npm run test:mac` checks the native app. The `-- --cold` option exercises a fresh network load.
 
 ## What the numbers mean
 
-For central Helsinki, the model learns local corrections from archived forecasts and observations at FMI station 100971. On a later test period, 1 October through 27 December 2026, its 120-hour temperature error averaged **0.99°C** against **1.20°C** for the simple average of available model products. The largest error was **5.55°C**. There were 2,062 matched temperature readings at this lead.
+For 84 forecast dates from 1 October to 23 December 2026, Luoto’s historical replay had **17.4% lower mean absolute temperature error** than MET Norway’s post-processed 1 km Nordic forecast. On 3,884 matched forecasts over the next 48 hourly targets in Helsinki, errors averaged **0.564°C** for Luoto and **0.683°C** for MET Norway. The estimated reduction was 0.119°C, with a 95% block resampling interval of 0.055 to 0.183°C. MET Norway did better in two of the twelve weeks.
 
-That comparison applies to the historical model component at one location. It does not rank the published apps of Yle, Yr or FMI. Several forecast products share underlying models. The [verification notes](docs/verification.md) explain what was included, how to reproduce the scores and where the estimates are weakest.
+Over the full five days, temperature errors on 8,977 common hours averaged **0.741°C** for Luoto, **0.876°C** for the simple mean and **0.963°C** for ECMWF IFS, the strongest single model on that sample. IFS did better on day-five precipitation.
+
+These tests apply to the historical model at one station, FMI Helsinki Kaisaniemi. We had already used this autumn in an earlier evaluation. The [locked plan](docs/comparison-plan.md), [complete results](docs/comparison.md) and [verification notes](docs/verification.md) describe the timing, shared model inputs and gaps. They cannot establish what Yle, Yr or FMI displayed in their apps. The separate [issued forecast test](artifacts/evaluation/fixed-window.csv) compares all three live forecasts with new station readings.
 
 ## Data and privacy
 

@@ -1,4 +1,4 @@
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowLeft, CloudOff, RefreshCw, Search, TriangleAlert } from 'lucide-react'
 import { HELSINKI, type Bundle, type Lang, type Place } from '../core/types.ts'
@@ -317,7 +317,9 @@ function App() {
     setSaved(list)
     prefs.set('favorites', list)
   }
-  useEffect(() => {
+  // Bind navigation before the first paint. WebKit can deliver a fragment
+  // change as soon as the first report appears, while feeds still refresh.
+  useLayoutEffect(() => {
     const go = () => {
       if (location.hash === '#main') return
       open(undefined)
@@ -326,6 +328,7 @@ function App() {
       requestAnimationFrame(() => document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true }))
     }
     window.addEventListener('hashchange', go)
+    if (startTab() !== tab) go()
     return () => window.removeEventListener('hashchange', go)
   }, [])
   useEffect(() => {

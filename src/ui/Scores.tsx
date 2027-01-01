@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { FlaskConical } from 'lucide-react'
 import type { Lang } from '../core/types.ts'
 import { isNum } from '../core/math.ts'
 import original from '../data/daily.json' with { type: 'json' }
@@ -60,7 +59,7 @@ const dailyOptions = {
 }
 type DailyField = keyof typeof dailyOptions
 
-function DailyBenchmark({ lang }: { lang: Lang }) {
+export function DailyBenchmark({ lang }: { lang: Lang }) {
   const fi = lang === 'fi'
   const [field, select] = useState<DailyField>('high')
   const changed = field === 'wind' || field === 'high'
@@ -173,39 +172,5 @@ function DailyBenchmark({ lang }: { lang: Lang }) {
         <External href="https://open-meteo.com/en/docs/single-runs-api">Open-Meteo Single Runs</External>
       </details>
     </div>
-  )
-}
-
-export function Tests({ lang, children }: { lang: Lang; children: React.ReactNode }) {
-  const fi = lang === 'fi'
-  const [daily, showDaily] = useState(false)
-  return (
-    <section className="panel test-panel">
-      <div className="test-heading">
-        <div className="eyebrow">
-          <FlaskConical size={16} />
-          {fi ? 'Testitulokset' : 'Forecast tests'}
-        </div>
-        <div className="segments" role="group" aria-label={fi ? 'Testijakso' : 'Test type'}>
-          <button
-            type="button"
-            className={!daily ? 'active' : ''}
-            aria-pressed={!daily}
-            onClick={() => showDaily(false)}
-          >
-            {fi ? 'Tunneittain' : 'Hourly'}
-          </button>
-          <button
-            type="button"
-            className={daily ? 'active' : ''}
-            aria-pressed={daily}
-            onClick={() => showDaily(true)}
-          >
-            {fi ? 'Päivittäin' : 'Daily'}
-          </button>
-        </div>
-      </div>
-      {daily ? <DailyBenchmark lang={lang} /> : children}
-    </section>
   )
 }

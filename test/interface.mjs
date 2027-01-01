@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { launch, url } from './browser.mjs'
 import verification from '../src/data/verification.json' with { type: 'json' }
+import study from '../artifacts/evaluation/archives/comparison.json' with { type: 'json' }
+import peers from '../src/data/peers.json' with { type: 'json' }
+import fieldData from '../artifacts/evaluation/fixed-window.json' with { type: 'json' }
 import tails from '../src/data/tails.json' with { type: 'json' }
 import { bundle, raw, bytes, fixtureTime as time } from './fixtures.mjs'
 import { HOUR, DAY, MIN } from '../src/core/time.ts'
@@ -333,7 +336,72 @@ try {
   await audit(p, 'Compare, rain at 120 h')
   mark('Comparison across all 120 hours and selected-model CSV download')
   await p.locator('nav [href="#accuracy"]').click()
-  await p.locator('.test-heading button').nth(1).click()
+  const studyPicker = p.locator('select[name="study"]')
+  assert.equal(await studyPicker.inputValue(), 'nordic')
+  assert.match(await p.locator('.nordic-study').innerText(), /MET Norway/)
+  assert.equal(await p.locator('.nordic-study .bar-line strong').count(), 6)
+  assert.ok(
+    (await p.locator('.nordic-study .bar-line strong').first().innerText()).includes(
+      study.primary.luoto.mae.toFixed(3),
+    ),
+  )
+  for (const detail of await p.locator('.nordic-study details summary').all()) await detail.click()
+  assert.equal(await p.locator('.nordic-study details').nth(1).locator('tbody tr').count(), 12)
+  await audit(p, 'MET Norway historical temperature comparison')
+  await p.locator('.nordic-study').screenshot({ path: checksFolder + 'nordic.png' })
+  await p.setViewportSize({ width: 320, height: 780 })
+  await widthCheck(p, 'Norwegian comparison details')
+  await studyPicker.selectOption('common')
+  for (const [index, field] of ['temp', 'rain', 'wind'].entries()) {
+    await p.locator('.common-study .segments button').nth(index).click()
+    for (const period of Object.keys(peers.ranking[field])) {
+      await p.locator('select[name="peerWindow"]').selectOption(period)
+      const board = peers.ranking[field][period]
+      const rows = p.locator('.peer-board li')
+      assert.equal(await rows.count(), board.n ? Object.keys(board.errors).length : 0)
+      if (board.n) {
+        const values = (await rows.locator('b').allInnerTexts()).map(Number)
+        assert.deepEqual(
+          values,
+          values.toSorted((a, b) => a - b),
+        )
+        assert.equal(
+          await rows.filter({ hasText: 'Luoto' }).locator('b').innerText(),
+          board.errors.luoto.toFixed(3),
+        )
+      }
+    }
+  }
+  await p.locator('select[name="peerWindow"]').selectOption('full')
+  await widthCheck(p, 'Five-day comparison at 320 pixels')
+  await p.locator('.common-study').screenshot({ path: checksFolder + 'common.png' })
+  await audit(p, 'Five-day wind ranking on common hours')
+  await p.setViewportSize({ width: 1340, height: 900 })
+  mark('Locked comparison and full product ranking at all seven windows and three metrics')
+  await studyPicker.selectOption('field')
+  await p.locator('.field-study details summary').click()
+  assert.equal(await p.locator('.field-table tbody tr').count(), 8)
+  const fixedSite = p.locator('select[name="fieldSite"]')
+  await fixedSite.selectOption('helsinki')
+  assert.match(await p.locator('.field-study').innerText(), /Helsinki Kaisaniemi/)
+  await p.setViewportSize({ width: 320, height: 780 })
+  for (const [index, metric] of ['temp', 'rain', 'wind'].entries()) {
+    await p.locator('.field-study .segments button').nth(index).click()
+    const sample = fieldData.places.helsinki[metric]
+    assert.ok(
+      (await p.locator('.field-study .study-verdict').innerText()).includes(
+        sample.n + ' / ' + sample.possible,
+      ),
+    )
+    assert.equal(await p.locator('.issued-values li').count(), sample.n ? 3 : 0)
+    await widthCheck(p, 'Fixed issue site details ' + metric)
+  }
+  await fixedSite.selectOption('kilpisjarvi')
+  await audit(p, 'Fixed targets at a northern site')
+  await p.locator('.field-study').screenshot({ path: checksFolder + 'field.png' })
+  await p.setViewportSize({ width: 1340, height: 900 })
+  mark('Eight fixed sites, all three forecast quantities and missing station readings')
+  await studyPicker.selectOption('daily')
   assert.match(await p.locator('.daily-benchmark .subtle').innerText(), /84 five-day forecasts/)
   assert.equal(await p.locator('.daily-benchmark .bar-row').count(), 5)
   await p.locator('select[name="dailyMetric"]').selectOption('wind')
@@ -350,7 +418,7 @@ try {
   await p.setViewportSize({ width: 320, height: 780 })
   await widthCheck(p, 'Daily scorecard at 320 pixels')
   await p.setViewportSize({ width: 1340, height: 900 })
-  await p.locator('.test-heading button').first().click()
+  await studyPicker.selectOption('hourly')
   await p.locator('select[name="benchmark"]').selectOption('ifs')
   await p.locator('.benchmark details summary').first().click()
   assert.ok(

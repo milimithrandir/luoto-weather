@@ -356,3 +356,112 @@ select {
     grid-template-columns: 43px minmax(0, 1fr);
   }
 }
+
+.test-heading select {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13.5px;
+  padding-right: 12px;
+}
+.test-heading {
+  margin-bottom: 20px;
+}
+.study-verdict {
+  color: var(--text);
+  background: #f1f6fc;
+  padding: 15px 17px;
+  border-radius: 12px;
+  margin-bottom: 15px;
+}
+.study-verdict p,
+.study-intervals {
+  font-size: 13.5px;
+  color: var(--sub);
+  margin: 5px 0 0;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+.study-intervals {
+  padding-left: 20px;
+}
+.study-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 22px;
+  margin-top: 20px;
+}
+.study-links .external {
+  font-size: 13.5px;
+}
+.peer-board {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0;
+  font-variant-numeric: tabular-nums;
+}
+.peer-board li {
+  padding: 7px 0;
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  grid-template-columns: minmax(105px, 30%) minmax(0, 1fr) 44px;
+  font-size: 13.5px;
+  color: var(--sub);
+}
+.peer-board li > span {
+  overflow-wrap: anywhere;
+}
+.peer-board b {
+  text-align: right;
+  font-weight: 615;
+}
+.peer-board .bar-well > div {
+  background: #91a5bd;
+}
+.peer-board .ours {
+  font-weight: 690;
+  color: var(--link);
+}
+.peer-board .ours .bar-well > div {
+  background: var(--blue);
+}
+.common-study .hint + .hint {
+  margin-top: 8px;
+}
+@media (max-width: 500px) {
+  .test-heading select {
+    width: 100%;
+  }
+  .peer-board li {
+    font-size: 12.5px;
+    grid-template-columns: 104px minmax(0, 1fr) 40px;
+    gap: 6px;
+  }
+  .nordic-study .bar-line {
+    grid-template-columns: minmax(0, 1fr) 43px;
+  }
+}
+
+.issued-values .bar-well .green {
+  background: #158675;
+}
+.field-study .hint + .hint,
+.field-study .benchmark-config + .hint {
+  margin-top: 11px;
+}
+.field-empty {
+  padding: 15px 0;
+}
+.field-table {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 400px) {
+  .field-table th,
+  .field-table td {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  .field-table th:first-child {
+    overflow-wrap: anywhere;
+  }
+}

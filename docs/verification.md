@@ -2,6 +2,8 @@
 
 A five-day forecast has several jobs. Predicting an hourly temperature, finding the coldest part of a day and estimating how much rain will fall are different tests. Luoto keeps their evidence separate.
 
+For direct comparisons with a named provider, read the [locked protocol](comparison-plan.md), [results and limitations](comparison.md) and [original rows](../artifacts/evaluation/archives/). They use a separate design from the hourly test below.
+
 ## 1. Hourly tests in central Helsinki
 
 We paired archived model output from [Open-Meteo Previous Runs](https://open-meteo.com/en/docs/previous-runs-api) at 60.1699° N, 24.9384° E with direct [FMI station readings](https://en.ilmatieteenlaitos.fi/open-data) from Helsinki Kaisaniemi, station 100971. Valid times are UTC. A nominal lead of 120 hours represents an hourly forecast from the five-day archive. Actual model cycles and availability differ across providers.
@@ -85,7 +87,9 @@ The [initial public commit](https://github.com/milimithrandir/luoto-weather/comm
 
 The field comparison uses hourly precipitation totals in millimetres. Neither the [MET Norway data model](https://docs.api.met.no/doc/locationforecast/datamodel) nor the [FMI FAQ](https://www.ilmatieteenlaitos.fi/saaennustekysymyksia) establishes the same hourly threshold as the 0.1 mm event used in Luoto’s historical rain test. No ranking is based on those native probability percentages. The lead groups use hours since issuance, with the upper limit included. A group can have fewer gauge readings because the hour must end before its total can be checked.
 
-The [summary and retrieval time](../artifacts/evaluation/field.json), [matched readings](../artifacts/evaluation/paired.csv) and [station inputs](../artifacts/evaluation/measurements.json) record the latest evaluation. Counts of zero mean there is no completed match. Run `node scripts/field.mjs` to verify these files offline. The explicit command `node scripts/field.mjs verify` requests the station data from FMI and writes new results while keeping the original forecasts fixed. Station reports can arrive late. Until the last forecast has expired, the available match count depends on when the command is run.
+The [summary and retrieval time](../artifacts/evaluation/field.json), [matched readings](../artifacts/evaluation/paired.csv) and [station inputs](../artifacts/evaluation/measurements.json) record the latest evaluation. Counts of zero mean there is no completed match. Run `node scripts/field.mjs` to verify these files offline. The explicit command `npm run field:refresh` requests the station data from FMI and writes new results while keeping the original forecasts fixed. Station reports can arrive late. Until the last forecast has expired, the available match count depends on when the command is run.
+
+We also fixed [544 individual targets](https://github.com/milimithrandir/luoto-weather/blob/03fa982/artifacts/evaluation/fixed-window.csv) before 04 UTC on 1 January. This [station-by-station check](../artifacts/evaluation/fixed-window.csv) excludes the first target hour, already examined before the [rules](comparison-plan.md) were published. The last measurement time is 02 UTC on 2 January. The file keeps the prediction for a missing reading and marks that case explicitly. Run `npm run test:field` to check the forecasts and both ledgers offline.
 
 In the app, the local scorecard separately tracks forecasts issued on the device. It keeps up to 35 days of samples. Reopening within six days lets it match missed observations. A score requires all three forecasts and a station within 10 km. No scheduled tasks run.
 
@@ -101,6 +105,10 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip install -r calibration/requirements.txt
 unzip Luoto-verification.zip
 (cd calibration/cache && shasum -a 256 -c SHA256SUMS)
+node scripts/compare-inputs.mjs --check
+.venv/bin/python calibration/test_comparison.py
+.venv/bin/python calibration/comparison.py
+npm run test:archive
 .venv/bin/python calibration/replay.py
 node scripts/daily.mjs
 .venv/bin/python calibration/early.py

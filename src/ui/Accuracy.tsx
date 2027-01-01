@@ -1,4 +1,5 @@
-import { ErrorBars, Tests } from './Scores.tsx'
+import { ErrorBars } from './Scores.tsx'
+import { Tests } from './Provider.tsx'
 import { useState } from 'react'
 import { ArrowDownToLine, Clock3, Gauge } from 'lucide-react'
 import results from '../data/verification.json' with { type: 'json' }
@@ -362,14 +363,17 @@ export function Accuracy(props: Parameters<typeof LiveScore>[0]) {
           <h2>{fi ? 'Mitä testattiin?' : 'What was tested?'}</h2>
           <p>
             {fi
-              ? 'Aikaisemmat malliajot ja asemahavainnot jaettiin ajan mukaan. Mallit valittiin ennen testijaksoa, ja aineistojen välissä on viikon tauko.'
-              : 'The historical test uses forecasts made before the weather occurred. Model selection used earlier dates, with a week left out before testing.'}
+              ? 'Helsingin arkistotesteissä ennusteet lasketaan jälkikäteen vanhoista malliajoista. Lämpötilamalli sovitettiin ennen testijaksoa. Vertailu ei kerro, mitä eri sääsovelluksissa tuolloin näytettiin.'
+              : 'The Helsinki replays run Luoto on archived forecasts. The temperature model was fitted on earlier dates. These scores cannot tell you what a particular weather app displayed at the time.'}
           </p>
           <p>
             {fi
               ? 'Paikallinen korjaus toimii 2,5 km:n säteellä Helsingin keskuspisteestä. Muualla Suomessa käytössä on yleinen malliyhdistelmä. Lyhyen aikavälin korjauksia ja varoituksia ei arvioitu tässä testissä.'
               : 'Local calibration applies within 2.5 km of central Helsinki. Elsewhere in Finland, Luoto uses its general blend. This test excludes live short-range corrections and warnings.'}
           </p>
+          <External href="https://github.com/milimithrandir/luoto-weather/blob/main/docs/verification.md">
+            {fi ? 'Menetelmät ja rajaukset' : 'Methods & limitations'}
+          </External>
           <External href="https://open-meteo.com/en/docs/previous-runs-api">
             Open-Meteo Previous Runs
           </External>
