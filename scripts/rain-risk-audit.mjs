@@ -1,10 +1,7 @@
 // Intentionally independent of the forecast code and the Python scorer.
 // The verifier deals only in reported UTC end hours and archived probabilities.
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
-import { join } from 'node:path'
+import { archive } from './evidence.mjs'
 
 export const dir = 'artifacts/evaluation/rain-risk'
 export const sites = ['turku', 'oulu', 'kuopio', 'vaasa', 'kilpisjarvi', 'helsinki']
@@ -38,38 +35,8 @@ const fields = [
   'capped_simple',
   ...systems.flatMap((s) => [s + '_01', s + '_10']),
 ]
-export const hash = (data) => createHash('sha256').update(data).digest('hex')
+export const { raw, csv, seal } = archive(dir)
 
-export function raw(name) {
-  const source = readFileSync(join(dir, name))
-  return name.endsWith('.gz') ? gunzipSync(source) : source
-}
-export function csv(name) {
-  // These ledgers contain only identifiers, timestamps and numbers.
-  const [header, ...body] = raw(name).toString().trimEnd().split('\n')
-  const cols = header.split(',')
-  assert.equal(new Set(cols).size, cols.length)
-  return body.map((text) => {
-    const v = text.split(',')
-    assert.equal(v.length, cols.length, name)
-    assert.ok(!text.includes('"'))
-    return Object.fromEntries(cols.map((k, j) => [k, v[j]]))
-  })
-}
-export function seal(name, expected, files) {
-  const bytes = raw(name)
-  assert.equal(hash(bytes), expected, name)
-  const rows = bytes
-    .toString()
-    .trimEnd()
-    .split('\n')
-    .map((l) => l.split('  '))
-  assert.deepEqual(
-    rows.map((x) => x[1]),
-    files,
-  )
-  for (const [checksum, path] of rows) assert.equal(hash(readFileSync(join(dir, path))), checksum, path)
-}
 export function compare(actual, expected, key = 'value') {
   if (typeof expected === 'number') {
     assert.ok(

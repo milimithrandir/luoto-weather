@@ -42,3 +42,19 @@ To rebuild the earlier inputs from scratch, put the original Helsinki verificati
 ```
 
 The fitting and forecast programs do not request evaluation-period gauge readings. A separate command is required to collect them after forecasts are public.
+
+## Fitting without the outcome period
+
+The [frozen method](method.sha256) identifies the test rules, training gauges, model features, source identifiers, resampling draws and coefficient calculation. There are 90 training site-months of [hourly precipitation forecasts](training.json.gz). These cover five lead times and the 13 products in the [coverage table](coverage.csv), with one column for each product. An excluded count records how often an unused product had a value. The column `paired` counts complete training examples after the published gauge and model filters. The two versions use exactly the same examples at each lead.
+
+| Nominal forecast lead | Training examples | ≥ 0.1 mm | ≥ 1 mm |
+| --------------------- | ----------------: | -------: | -----: |
+| 24 hours              |            64,511 |    7,291 |  1,093 |
+| 48 hours              |            64,511 |    7,291 |  1,093 |
+| 72 hours              |            64,511 |    7,291 |  1,093 |
+| 96 hours              |            64,499 |    7,291 |  1,093 |
+| 120 hours             |            64,457 |    7,290 |  1,093 |
+
+The rows use many of the same observations. They cannot be treated as independent samples. The [coefficients](fit.json) cover five forecast leads and both thresholds for both fits. To verify the exact sample, feature masks and coefficients offline, run `.venv/bin/python calibration/risk_fit.py`. Generating new coefficients needs `--write` and an empty destination. All ten full and ten simpler fits use the same fixed regularisation.
+
+The [tests of the score and release rules](../../../calibration/test_risk_scores.py) and [independent JavaScript tests](../../../test/rain-risk-audit.test.mjs) use synthetic outcomes. They exercise dry and missing periods, threshold boundaries, reversed rankings, the distinction between the pooled and Helsinki checks, insufficient coverage and failure to beat the simpler fit.
