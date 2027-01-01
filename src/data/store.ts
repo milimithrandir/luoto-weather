@@ -64,18 +64,27 @@ export async function savedBundle(p: Place) {
   if (cached?.feeds && cached.members && cached.observations && keyFor(p) === keyFor(cached.place))
     return cached
 }
+// Older installs can have reports that are no longer in the recent-places list.
+// Collect only our location-specific cache keys. Saved favorites and settings survive.
+const placeKey = /^luoto:(?:history|fallback:(?:weather|checks|changes)):(.+)$/
+function prunePrefs(kept: string[]) {
+  try {
+    for (const name of Object.keys(localStorage)) {
+      const place = name.match(placeKey)?.[1]
+      if (place && !kept.includes(place)) localStorage.removeItem(name)
+    }
+  } catch {}
+}
 export async function remember(b: Bundle) {
   // Keep the ten most recent locations; do not retain a location trail forever.
   const key = keyFor(b.place)
   const list = prefs.get<string[]>('places', [])
   const order = [key, ...(Array.isArray(list) ? list.filter((k) => typeof k === 'string' && k !== key) : [])]
-  prefs.set('places', order.slice(0, 10))
+  const kept = order.slice(0, 10)
+  prunePrefs(kept)
+  prefs.set('places', kept)
   for (const stale of order.slice(10)) {
     const ids = ['weather:', 'checks:', 'changes:'].map((prefix) => prefix + stale)
-    try {
-      localStorage.removeItem('luoto:history:' + stale)
-      for (const id of ids) localStorage.removeItem('luoto:fallback:' + id)
-    } catch {}
     try {
       const data = await db()
       const tx = data.transaction('reports', 'readwrite').objectStore('reports')
