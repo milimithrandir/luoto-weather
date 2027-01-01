@@ -4,19 +4,27 @@ A five-day weather report for Finland. Luoto opens in Helsinki in English. Searc
 
 **[Download the latest release](https://github.com/milimithrandir/luoto-weather/releases/latest)** · [How forecasts are checked](docs/verification.md) · [Data, terms and credits](DATA.md)
 
+![Helsinki forecast with a five-day outlook, traffic weather warning and local radar](docs/luoto.png)
+
+Helsinki on 1 January 2027. Radar from FMI, map from OpenFreeMap and OpenMapTiles, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). [Full credits](DATA.md).
+
 ## Read the forecast
 
-- **Forecast** shows station conditions, a short outlook and five Finnish calendar days. Today covers the hours left until midnight. Pick a day to see the wettest period, wind, daylight, air quality and a suggested outdoor window.
-- **Weather risks** shows how many simulations predict measurable precipitation, a heavy burst, subzero temperatures or strong wind. The daily percentages are model shares. They do not measure how long it will rain.
-- **Radar** plays the last hour of FMI scans. Select any point to inspect the rate in mm/h. The separate short-range panel shows MET Norway’s five-minute guidance when available.
+- **Forecast** shows station conditions, a short outlook and five Finnish calendar days. Today covers the hours left until midnight. Pick a day to see the wettest period, wind, daylight, air quality and a suggested one-, two- or three-hour window. Select **Daylight only** to keep the whole period between sunrise and sunset. Luoto excludes known warning times. Where available, you can also check air quality measurements from a nearby station against the model outlook.
+- **Forecast changes** appears in the planning panel once you have saved forecasts at least three hours apart. It compares with the closest available view to six hours ago. Today’s comparison uses exactly the same remaining full hours in both forecasts. Other dates use the displayed daily estimates.
+- **Weather risks** shows how many simulations predict measurable precipitation, a heavy burst, subzero temperatures or strong wind. The daily percentages are model shares. Choose **Ranges** to compare Luoto’s forecast to the 10th to 90th percentiles of simulated highs, lows, precipitation totals and peak wind speeds. Each system carries equal weight.
+- **Radar** plays the last hour of FMI scans. Select any point to inspect the rate in mm/h. Lightning symbols mark recent FMI detections within 60 km. The short-range panel shows MET Norway’s five-minute guidance when available. Luoto also [tracks the motion of precipitation](docs/radar.md) in successive FMI images to estimate the next hour, including in the browser edition.
+- **Road weather** shows nearby road-surface measurements and the next forecast times for a named road segment. It’s separate from the air-temperature forecast. Check [Fintraffic’s current traffic map](https://liikennetilanne.fintraffic.fi/kartta/?lang=en) for your route.
 - **Compare** plots the next 120 hours. Choose up to five products alongside Luoto and export the values as CSV. Missing native values stay blank.
 - **Accuracy** shows historical tests against Kaisaniemi station and keeps a separate, local record of forecasts issued while you use the app.
+
+Choose **Print forecast** at the bottom of the page to print the five-day table, three-hour precipitation chart and warnings on one sheet. The print dialog can also save a PDF. The printed suggestions use three hours.
 
 Press `/` or `⌘K` to search. Use the arrow keys to inspect hours. On the radar map, use the arrows to pan and Space to inspect the centre.
 
 ## Run it
 
-**macOS 14.5 or later** — Unzip `Luoto-mac.zip` and open Luoto. The app contains the interface and a narrow network bridge for MET Norway and FMI warnings. The local build has an ad hoc signature and lacks Apple notarization. You can also build from source with the Apple command line tools.
+**macOS 14.5 or later** — Unzip `Luoto-mac.zip` and open Luoto. The app contains the interface and a narrow network bridge for MET Norway and FMI warnings. The build has an ad hoc signature and lacks Apple notarization. Choose a new filename when exporting CSV data. You can also build from source with the Apple command line tools.
 
 **Other platforms** — Open `Luoto.html` in a modern browser. It can update most feeds directly. A file opened locally cannot refresh MET Norway or the official warning feed. Check [FMI warnings](https://en.ilmatieteenlaitos.fi/warnings) directly. Run the snapshot command below to embed a new set of forecasts and rebuild the file.
 
@@ -33,16 +41,19 @@ npm run build
 npm start
 ```
 
-`npm run build` writes a self-contained `index.html`. The snapshot command refreshes Helsinki and respects each provider’s cache times. On macOS, `npm run mac:universal` builds `Luoto.app` and an archive for Intel and Apple silicon. `npm start` opens the app when it exists and the HTML file otherwise.
+`npm run build` writes a self-contained `index.html`. The snapshot command refreshes Helsinki and respects each provider’s cache times. On macOS, `npm run mac:universal` builds `Luoto.app` and an archive for Intel and Apple silicon. It extracts the ZIP again to check the signature, architectures and embedded HTML. The `artifacts` directory includes `Luoto.sha256` so you can verify both downloaded files with `shasum -a 256 -c Luoto.sha256`. `npm start` opens the app when it exists and the HTML file otherwise.
 
 ```sh
 npm run check
 npm test
 npx playwright-core install chromium --only-shell
 npm run verify
+npm run report
 ```
 
-The interface tests use saved public feed responses and a fixed clock. To use an existing Chromium installation, set `CHROME_BIN` to its executable. On macOS, `npm run test:mac` checks the native app. The `-- --cold` option exercises a fresh network load.
+`npm run report` renders the saved Helsinki snapshot as English and Finnish A4 PDFs in `artifacts/reports`. Refresh the snapshot first for the latest conditions.
+
+The interface tests use saved public feed responses and a fixed clock. The verification command also runs `npm run test:field`. It reconstructs the eight issued forecasts from frozen inputs, then recalculates the error table and hourly pairs from archived measurements. These checks work offline. To use an existing Chromium installation, set `CHROME_BIN` to its executable. On macOS, `npm run test:mac` checks the native app. The `-- --cold` option exercises a fresh network load.
 
 ## What the numbers mean
 
@@ -52,7 +63,7 @@ That comparison applies to the historical model component at one location. It do
 
 ## Data and privacy
 
-Luoto sends selected coordinates to weather services, location search text to Open-Meteo and requested map tiles to OpenFreeMap. It keeps recent reports, favourites, language and the scorecard locally. There are no analytics or background jobs.
+Luoto sends selected coordinates to weather services, location search text to Open-Meteo, a local search area to Fintraffic and requested map tiles to OpenFreeMap. It keeps recent reports, favourites, language and the scorecard locally. The forecast comparison uses up to 36 hours of compact local copies for each of the ten most recent locations. There are no analytics or background jobs.
 
 This personal build uses the non-commercial Open-Meteo service and public data from the Finnish Meteorological Institute, MET Norway and others. Consult [data credits and service terms](DATA.md) before hosting or redistributing it. See [third-party software notices](THIRD_PARTY_NOTICES.txt) for bundled libraries and fonts. For safety decisions, use [current official warnings](https://en.ilmatieteenlaitos.fi/warnings).
 

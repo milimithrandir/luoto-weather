@@ -2,6 +2,9 @@ import { XMLParser } from 'fast-xml-parser'
 import { HOUR, MIN, distance } from '../core/time.ts'
 import { airKeys, MODEL_INFO, type AirSample, type AirTable } from '../core/types.ts'
 import type {
+  AirReading,
+  Flash,
+  Lightning,
   AlertInfo,
   EnsembleGroup,
   EnsembleKey,
@@ -342,4 +345,109 @@ export function parseWarnings(s: string, p: Place, at: number) {
     warnings.push({ id: a.identifier, start, end, severity: en.severity, en: info(en), fi: info(fi) })
   }
   return { warnings: warnings.sort((a, b) => a.start - b.start), issued }
+}
+
+// The FMI lightning stream contains a positive multiplicity on the first
+// stroke of each flash, and zero on subsequent strokes. Keep one point per
+// flash. A malformed or truncated response must not be interpreted as clear.
+export function parseLightning(s: string, place: Place, at: number): Lightning {
+  const root = objectXml(s)?.FeatureCollection
+  const items = arr<any>(root?.member)
+  const through = Math.floor(at / MIN) * MIN
+  const from = through - 90 * MIN
+  if (
+    !root ||
+    !s.includes('</wfs:FeatureCollection>') ||
+    Number(root['@_numberMatched']) !== items.length ||
+    Number(root['@_numberReturned']) !== items.length ||
+    !(Date.parse(root['@_timeStamp']) >= through - 10 * MIN)
+  )
+    throw Error('Incomplete lightning response')
+  const flashes: Flash[] = []
+  for (const item of items) {
+    const row = item?.BsWfsElement
+    const n = Number(row?.ParameterValue)
+    const time = Date.parse(row?.Time)
+    const [lat, lon] = numbers(row?.Location?.Point?.pos)
+    if (
+      row?.ParameterName !== 'multiplicity' ||
+      !Number.isInteger(n) ||
+      n < 0 ||
+      !validTime(time) ||
+      !isNum(clean(lat, -90, 90)) ||
+      !isNum(clean(lon, -180, 180))
+    )
+      throw Error('Missing lightning attributes')
+    if (n === 0 || time < from || time > through) continue
+    const km = distance(place, { lat, lon })
+    if (km <= 60) flashes.push({ time, lat, lon, distance: km })
+  }
+  return { from, through, flashes: flashes.sort((a, b) => a.time - b.time) }
+}
+
+export function recentFlashes(feed: Lightning | undefined, at: number, frame: number) {
+  if (
+    !feed ||
+    at - feed.through > 10 * MIN ||
+    feed.through > at + MIN ||
+    frame < feed.from + 15 * MIN ||
+    frame > feed.through
+  )
+    return
+  return feed.flashes.filter((f) => f.time <= frame && f.time > frame - 15 * MIN)
+}
+
+// Use one reporting station and timestamp throughout. The urban network
+// reports measured hourly concentrations. It uses a different AQ index
+// from CAMS, so only concentrations are shown alongside the model.
+export function parseUrbanAir(s: string, place: Place, at: number): AirReading | undefined {
+  const root = objectXml(s)?.FeatureCollection
+  if (!root || !s.includes('</wfs:FeatureCollection>')) throw Error('Incomplete air observations')
+  if (Number(root['@_numberMatched']) === 0 && !root.member) return
+  const obs = arr<any>(root.member)[0]?.GridSeriesObservation
+  const grid = obs?.result?.MultiPointCoverage
+  const points = arr<any>(obs?.featureOfInterest?.SF_SpatialSamplingFeature?.shape?.MultiPoint?.pointMember)
+  const stationNames = new Map<string, string>()
+  const key = (a: number, b: number) => a.toFixed(5) + ',' + b.toFixed(5)
+  for (const item of points) {
+    const [lat, lon] = numbers(item.Point?.pos)
+    const title = safeText(item.Point?.name)
+    if (title && isNum(lat) && isNum(lon)) stationNames.set(key(lat, lon), title)
+  }
+  const positions = numbers(grid?.domainSet?.SimpleMultiPoint?.positions)
+  const data = numbers(grid?.rangeSet?.DataBlock?.doubleOrNilReasonTupleList)
+  const names: string[] = arr<any>(grid?.rangeType?.DataRecord?.field).map((f) =>
+    String(f['@_name']).toLowerCase(),
+  )
+  if (
+    !points.length ||
+    !names.includes('pm25_pt1h_avg') ||
+    positions.length % 3 !== 0 ||
+    data.length !== (names.length * positions.length) / 3
+  )
+    throw Error('Unknown air observation layout')
+  const candidates: AirReading[] = []
+  for (let i = 0; i < positions.length / 3; i++) {
+    const lat = positions[i * 3],
+      lon = positions[i * 3 + 1],
+      time = positions[i * 3 + 2] * 1000
+    const station = stationNames.get(key(lat, lon)),
+      km = distance(place, { lat, lon })
+    if (!station || km > 15 || !validTime(time) || time > at || at - time > 3 * HOUR) continue
+    const read = (name: string) => {
+      const j = names.indexOf(name + '_pt1h_avg')
+      return j < 0 ? undefined : clean(data[i * names.length + j], 0, 10000)
+    }
+    const values = {
+      pm2_5: read('pm25'),
+      pm10: read('pm10'),
+      nitrogen_dioxide: read('no2'),
+      ozone: read('o3'),
+    }
+    if (!isNum(values.pm2_5) && !isNum(values.pm10)) continue
+    candidates.push({ station, distance: km, time, ...values })
+  }
+  return candidates.sort(
+    (a, b) => b.time - a.time || Number(isNum(b.pm2_5)) - Number(isNum(a.pm2_5)) || a.distance - b.distance,
+  )[0]
 }

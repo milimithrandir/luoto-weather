@@ -20,11 +20,22 @@ const mark = (text) => {
   console.log('Pass', text)
 }
 const routes = urls(HELSINKI, time)
+const road = JSON.parse(raw('roads'))
 async function mock(route) {
   const u = new URL(route.request().url()),
     host = u.host
   const send = (body, type = 'application/json') =>
     route.fulfill({ body, contentType: type, headers: { 'Access-Control-Allow-Origin': '*' } })
+  if (host === 'tie.digitraffic.fi') {
+    const target = u.pathname.split('/api/weather/v2/').at(1)
+    if (target === 'stations') return send(JSON.stringify(road.list))
+    if (target === 'stations/1002/data') return send(JSON.stringify(road.sensor))
+    if (target === 'forecast-sections') return send(JSON.stringify(road.sections))
+    if (target === 'forecast-sections/00001_001_00000_2_0/forecasts')
+      return send(JSON.stringify(road.segment))
+    if (target === 'stations/1045/data') return send(JSON.stringify({}))
+    return send('{}')
+  }
   if (host === 'tiles.openfreemap.org') {
     // Empty vector tiles keep UI tests independent of mutable cartography.
     return u.pathname === '/planet'
@@ -35,7 +46,7 @@ async function mock(route) {
     if (u.search)
       return send(
         '<ListBucketResult>' +
-          ['1505', '1530']
+          ['1515', '1530']
             .map(
               (s) =>
                 `<Key>2026/12/31/finradfast/20261231${s}_composite_cappi_600_rate_finradfast_qc.tif</Key>`,
@@ -45,7 +56,7 @@ async function mock(route) {
         'application/xml',
       )
     return send(
-      bytes('rate-20261231' + (u.pathname.includes('1530') ? '1530' : '1505') + '.tif'),
+      bytes('rate-20261231' + (u.pathname.includes('1530') ? '1530' : '1515') + '.tif'),
       'image/tiff',
     )
   }
@@ -68,6 +79,10 @@ async function mock(route) {
       }),
     )
   if (u.pathname === '/timeseries') return send(raw('obs'))
+  if (u.pathname === '/wfs' && u.searchParams.get('storedquery_id').includes('airquality'))
+    return send(raw('stationAir'), 'application/xml')
+  if (u.pathname === '/wfs' && u.searchParams.get('storedquery_id').includes('lightning'))
+    return send(raw('lightning'), 'application/xml')
   if (u.pathname === '/wfs')
     return send(
       raw(u.searchParams.get('storedquery_id').includes('meps') ? 'meps' : 'fmi'),
@@ -148,7 +163,7 @@ async function widthCheck(p, label) {
     if (document.documentElement.scrollWidth > window.innerWidth + 1)
       problems.push('body ' + document.documentElement.scrollWidth + '/' + innerWidth)
     for (const node of document.querySelectorAll(
-      'h1,h2,.day,.hour-col,.hero-data,.segments,.hour-grid,.panel,.day-temps,nav,.hero-actions,.day-caption,.hero-title,.alert-tiny,.sky,.slot,.sun-labels,.rate-labels',
+      'h1,h2,.day,.hour-col,.hero-data,.segments,.hour-grid,.panel,.day-temps,nav,.hero-actions,.day-caption,.hero-title,.alert-tiny,.sky,.slot,.window-settings,.sun-labels,.rate-labels',
     )) {
       const r = node.getBoundingClientRect()
       if (!r.width || node.closest('dialog:not([open])')) continue
@@ -182,6 +197,16 @@ try {
   assert.equal(await p.locator('.map-header .stamp').innerText(), '17:30')
   assert.ok(await p.locator('.scene').evaluate((el) => el.complete && el.naturalWidth === 1460))
   await audit(p, 'Forecast, English')
+  await p.locator('.short-rain[data-guidance="met"] .guidance-source button').click()
+  assert.equal(await p.locator('.short-rain').getAttribute('data-guidance'), 'local')
+  assert.match(await p.locator('.short-rain').innerText(), /Luoto · FMI 17:30/)
+  await p.locator('.rate-chart input').focus()
+  await p.keyboard.press('End')
+  assert.match(await p.locator('.rate-chart input').getAttribute('aria-valuetext'), /18:25/)
+  await audit(p, 'Local radar projection')
+  await p.locator('.guidance-source button').click()
+  assert.equal(await p.locator('.short-rain').getAttribute('data-guidance'), 'met')
+  mark('Select Luoto radar motion or MET Norway, inspect rates using arrow keys')
   mark('English first launch, Helsinki, asynchronous data, Finland clock, latest radar and five days')
   assert.match(await p.locator('.outlook').first().innerText(), /Highs|highs/)
   await p.locator('.air .segments button').last().click()
@@ -190,6 +215,7 @@ try {
   assert.equal(await p.locator('.air-mark').innerText(), '23:00')
   await p.locator('.air details summary').click()
   assert.match(await p.locator('.air-more').innerText(), /Birch/)
+  assert.match(await p.locator('.observed-air').innerText(), /Mannerheimintie/)
   await audit(p, 'Air quality by hour')
   await p.locator('.air details summary').click()
   await p.locator('.air .segments button').first().click()
@@ -212,13 +238,25 @@ try {
   await p.locator('.day-help .explain').click()
   assert.match(await p.locator('dialog').innerText(), /0.1 mm/)
   await p.keyboard.press('Escape')
-  await p.locator('footer button').click()
+  await p.evaluate(() => {
+    window.print = () => (window.printSelected = true)
+  })
+  await p.locator('footer .print-button').click()
+  assert.equal(await p.evaluate(() => window.printSelected), true)
+  await p.getByRole('button', { name: /forecast products/ }).click()
   await p.locator('dialog summary').first().click()
   assert.match(await p.locator('dialog').innerText(), /ECMWF AIFS/)
   await audit(p, 'Source health, expanded')
   await p.keyboard.press('Escape')
   mark('Favourite, station series, warnings, risk guide, native modal focus and model health')
   await p.locator('.day-list button').nth(3).click()
+  await p.locator('.window-settings button').first().click()
+  await p.locator('.window-settings input').check()
+  assert.match(await p.locator('.slot strong').innerText(), /14:00–15:00/)
+  assert.match(await p.locator('.planning').innerText(), /Times under warning are excluded/)
+  await p.locator('.window-settings input').uncheck()
+  await p.locator('.window-settings button').last().click()
+  mark('Daylight and duration constraints, full periods outside warning times and print action')
   assert.match(await p.locator('.hourly .title-pair').innerText(), /3 Jan/)
   await p.locator('.plan-warning').click()
   await p.keyboard.press('Escape')
@@ -242,13 +280,23 @@ try {
   assert.equal(await p.locator('.risk-sheet tbody tr').count(), 6)
   assert.ok((await p.locator('.risk-row').count()) === 6)
   await audit(p, 'Selected day risks')
+  await p.locator('.risk-mode button').last().click()
+  assert.equal(await p.locator('.range-values tbody tr').count(), 4)
+  assert.match(await p.locator('.range-values').innerText(), /n = 212/)
+  const size = p.viewportSize()
+  await p.setViewportSize({ width: 320, height: 780 })
+  assert.ok(await p.locator('.risk-sheet').evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
+  await audit(p, 'Daily simulation ranges on a phone')
+  await p.setViewportSize(size)
   await p.keyboard.press('Escape')
   mark('Day selection, hourly metrics, paging, keyboard selection and uncertainty guide')
-  await p.locator('[aria-label="Expand radar"]').click()
+  assert.equal(await p.locator('a.map-open').getAttribute('href'), '#radar')
+  await p.getByRole('link', { name: 'Expand radar' }).click()
   await p.locator('.big-map').waitFor()
   await p.locator('.big-map .map-notice').waitFor({ state: 'hidden' })
+  assert.match(await p.locator('.flash-count').innerText(), /0 flashes detected within 60 km/)
   await p.locator('[aria-label="Previous scan"]').click()
-  await p.getByText('17:05', { exact: true }).first().waitFor()
+  await p.getByText('17:15', { exact: true }).first().waitFor()
   await p.locator('[aria-label="Play radar"]').click()
   await p.getByText('17:30', { exact: true }).first().waitFor()
   await p.locator('[aria-label="Pause radar"]').click()
@@ -285,13 +333,15 @@ try {
   assert.match(await p.locator('.daily-benchmark .subtle').innerText(), /84 five-day forecasts/)
   assert.equal(await p.locator('.daily-benchmark .bar-row').count(), 5)
   await p.locator('select[name="dailyMetric"]').selectOption('wind')
+  assert.equal(await p.locator('.daily-benchmark .bar-line strong').count(), 15)
+  assert.match(await p.locator('.daily-benchmark .keyline').innerText(), /Before correction/)
   await p.locator('.daily-benchmark summary').first().click()
   assert.match(await p.locator('.daily-benchmark .numbers').innerText(), /56/)
   await p.locator('.daily-benchmark summary').last().click()
   await audit(p, 'Daily wind errors')
   for (const key of ['rain', 'high', 'low']) {
     await p.locator('select[name="dailyMetric"]').selectOption(key)
-    assert.equal(await p.locator('.bar-line strong').count(), 10)
+    assert.equal(await p.locator('.bar-line strong').count(), key === 'high' ? 15 : 10)
   }
   await p.setViewportSize({ width: 320, height: 780 })
   await widthCheck(p, 'Daily scorecard at 320 pixels')
@@ -363,6 +413,35 @@ try {
   }
   mark('88 responsive page, language and viewport combinations checked')
   await p.close()
+  const evolving = await open({ width: 390 })
+  assert.equal(await evolving.locator('.changes').count(), 0)
+  await evolving.clock.setFixedTime(new Date(time + 4 * HOUR))
+  await evolving.reload()
+  await evolving.locator('main[data-weather="ready"]').waitFor()
+  await evolving.locator('.changes summary').click()
+  assert.match(await evolving.locator('.changes').innerText(), /22:00–00:00/)
+  await evolving.locator('.day-list button').nth(1).click()
+  assert.equal(await evolving.locator('.changes tbody tr').count(), 4)
+  assert.match(await evolving.locator('.changes').innerText(), /same full day/)
+  await evolving.setViewportSize({ width: 320, height: 780 })
+  await widthCheck(evolving, 'Changes on small phone')
+  await audit(evolving, 'Changes since an earlier forecast')
+  await evolving.locator('.changes').screenshot({ path: checksFolder + 'changes.png' })
+  await evolving.close()
+  mark('Same-period changes compared with a forecast stored four hours earlier')
+  const roads = await open({ instant: road.at })
+  await roads.locator('.road-times').waitFor()
+  assert.match(await roads.locator('.road-reading').innerText(), /4.1°.*4.4°/s)
+  assert.match(await roads.locator('.road-report').innerText(), /Mannerheimintie/)
+  assert.equal(await roads.locator('.road-times li').count(), 4)
+  for (const width of [1440, 820, 390, 320]) {
+    await roads.setViewportSize({ width, height: 900 })
+    await widthCheck(roads, 'Road conditions at ' + width)
+    await roads.locator('.roads').screenshot({ path: checksFolder + 'roads-' + width + '.png' })
+  }
+  await audit(roads, 'Measured and forecast road temperatures')
+  await roads.close()
+  mark('Separate road segment and station readings with four forecast times')
   const wintry = bundle(),
     daytime = time + 19 * HOUR
   wintry.at = daytime
@@ -430,6 +509,9 @@ try {
   const cold = await open({ initial: null })
   assert.equal(await cold.locator('main').getAttribute('data-sources'), '17')
   assert.equal(await cold.locator('main').getAttribute('data-checks'), '0')
+  await cold.locator('.short-rain[data-guidance="local"]').waitFor()
+  assert.match(await cold.locator('.short-rain').innerText(), /Next hour/)
+  assert.equal(await cold.locator('.rate-chart > div').count(), 12)
   await cold.close()
   mark('Offline cache, expired warnings, retry, and cold browser startup without native-only feeds')
   if (errors.length) failures.push('Uncaught errors ' + errors.join('; '))

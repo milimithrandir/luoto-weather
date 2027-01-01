@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { ArrowDownToLine, ArrowRight, Check, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react'
 import { models, sourceNames, type Bundle, type Fields, type Lang, type Source } from '../core/types.ts'
 import { atHour, clock, HOUR, offset, weekday } from '../core/time.ts'
+import { rainLabels } from '../core/quality.ts'
 import { clamp, isNum } from '../core/math.ts'
 import { briefDate, num } from './format.ts'
 import { MetricSwitcher, metricValue, type Metric } from './Hourly.tsx'
@@ -222,6 +223,7 @@ function ComparePlot({
           <ChevronLeft size={17} />
         </button>
         <input
+          name="forecastTime"
           type="range"
           min="0"
           max={rows.length - 1}
@@ -291,6 +293,14 @@ export function Compare({ r, b, lang, open }: Props) {
             </span>
           )}
         </div>
+        {metric === 'rain' && keys.some((k) => r.omittedRain.includes(k)) && (
+          <p className="notice">
+            {fi
+              ? 'Vertailu näyttää myös poikkeavia sademääriä, joita Luoto ei käytä.'
+              : 'The chart includes unusually large values that Luoto excluded from the forecast.'}{' '}
+            {rainLabels(r.omittedRain.filter((k) => keys.includes(k as Key)))}
+          </p>
+        )}
         <ComparePlot rows={rows} keys={keys} index={i} change={setTime} metric={metric} lang={lang} />
         <div className="readout-time">
           <h3>{summary}</h3>

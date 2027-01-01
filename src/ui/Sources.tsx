@@ -1,6 +1,7 @@
-import { ChevronRight, Database, MapPin } from 'lucide-react'
+import { ChevronRight, Database, MapPin, Printer } from 'lucide-react'
+import { rainLabels } from '../core/quality.ts'
 import { isNum } from '../core/math.ts'
-import { clock, dayMonth, localDate } from '../core/time.ts'
+import { clock, dayMonth, localDate, HOUR, MIN } from '../core/time.ts'
 import { models, sourceNames, type Bundle, type FeedKey, type Lang, type Report } from '../core/types.ts'
 import { feedKeys, isStandalone } from '../data/load.ts'
 import { degree, num, amount, pct, windText } from './format.ts'
@@ -9,6 +10,8 @@ import { Modal, External, warningLink, type Sheet } from './Shell.tsx'
 const feedNames: Record<FeedKey, [string, string]> = {
   air: ['CAMS · air & UV', 'CAMS · ilma ja UV'],
   obs: ['FMI station', 'FMI:n havaintoasema'],
+  lightning: ['FMI lightning', 'FMI:n salamahavainnot'],
+  stationAir: ['Urban air station', 'Ilmanlaatuasema'],
   fmi: ['FMI edited forecast', 'FMI:n muokattu ennuste'],
   met: ['MET Norway', 'MET Norway'],
   meps: ['FMI MEPS', 'FMI MEPS'],
@@ -37,6 +40,14 @@ function Sources({ r, b, lang, close }: Props) {
           ? `Käytössä on ${r.sources.length} ennustetuotetta ja ${r.ensembleSize} parvien jäsentä. Sama säämalli voi esiintyä useassa tuotteessa.`
           : `${r.sources.length} forecast products have data for this location. ${r.ensembleSize} ensemble members have a temperature for the next hour. Several products share an underlying model.`}
       </p>
+      {!!r.omittedRain.length && (
+        <p className="notice">
+          {fi
+            ? 'Luoto ei käytä seuraavien tuotteiden poikkeuksellisia sademääriä. Muut mallit eivät tue arvoja.'
+            : 'Luoto excluded unusually large precipitation amounts from the following products. Other centres showed little precipitation.'}{' '}
+          {rainLabels(r.omittedRain)}
+        </p>
+      )}
       {isStandalone() && (
         <p className="notice">
           {fi
@@ -57,6 +68,8 @@ function Sources({ r, b, lang, close }: Props) {
             const f = b.feeds[k]
             const missing =
               (k === 'obs' && !r.station) ||
+              (k === 'stationAir' && (!b.stationAir || r.stale || r.at - b.stationAir.time > 3 * HOUR)) ||
+              (k === 'lightning' && (!b.lightning || r.stale || r.at - b.lightning.through > 10 * MIN)) ||
               (k === 'nowcast' && !r.nowcast) ||
               (k === 'alerts' && !r.warnings)
             const ok = f && !f.error && !missing
@@ -92,8 +105,8 @@ function Sources({ r, b, lang, close }: Props) {
       </table>
       <p className="hint">
         {fi
-          ? 'Ajat ovat Suomen aikaa. Asemarivillä julkaisuaika on havaintohetki. Tyhjä kohta tarkoittaa, ettei tietoa ole saatavilla.'
-          : 'All times are local to Finland. For the station, issue time is the observation time. A dash means the information is unavailable.'}
+          ? 'Ajat ovat Suomen aikaa. Asemariveillä julkaisuaika on havaintohetki. Salamarivillä aika on haetun jakson loppu. Tyhjä kohta tarkoittaa, ettei tietoa ole saatavilla.'
+          : 'All times are local to Finland. For stations, issue time is the observation time. For lightning, it is the end of the requested period. A dash means the information is unavailable.'}
       </p>
       <details>
         <summary>{fi ? 'Mallien ajoajat' : 'Model run times'}</summary>
@@ -157,20 +170,21 @@ function Sources({ r, b, lang, close }: Props) {
         <summary>{fi ? 'Tietosuoja' : 'Privacy'}</summary>
         <p>
           {fi
-            ? 'Sääpalvelut saavat valitun paikan koordinaatit. Verkkohaku lähettää hakusanat Open-Meteolle. Tutkakartta lataa karttaruudut OpenFreeMapista. Asetukset ja vertailut tallentuvat tälle laitteelle.'
-            : 'Weather services receive the selected coordinates. Online searches send the place name to Open-Meteo. The radar requests map tiles from OpenFreeMap. Preferences and forecast checks stay on this device.'}
+            ? 'Sääpalvelut saavat valitun paikan koordinaatit. Verkkohaku lähettää hakusanat Open-Meteolle. Tutkakartta lataa karttaruudut OpenFreeMapista. Tiesäähaku lähettää lähialueen rajat Fintrafficille. Asetukset ja vertailut tallentuvat tälle laitteelle.'
+            : 'Weather services receive the selected coordinates. Online searches send the place name to Open-Meteo. The radar requests map tiles from OpenFreeMap. Road weather requests send the nearby area to Fintraffic. Preferences and forecast checks stay on this device.'}
         </p>
       </details>
       <h3>{fi ? 'Aineistot ja käyttöehdot' : 'Credits & licences'}</h3>
       <p className="hint">
         {fi
-          ? 'Luoto yhdistelee ja muokkaa FMI:n, MET Norwayn ja Open-Meteon avoimia aineistoja. Henkilökohtaiseen, ei-kaupalliseen käyttöön.'
-          : 'Luoto combines and modifies open data from FMI, MET Norway and Open-Meteo. For personal, non-commercial use.'}
+          ? 'Luoto yhdistelee ja muokkaa FMI:n, MET Norwayn, Fintrafficin ja Open-Meteon avoimia aineistoja. Henkilökohtaiseen, ei-kaupalliseen käyttöön.'
+          : 'Luoto combines and modifies open data from FMI, MET Norway, Fintraffic and Open-Meteo. For personal, non-commercial use.'}
       </p>
       <div className="source-links">
         <External href="https://en.ilmatieteenlaitos.fi/open-data">Finnish Meteorological Institute</External>
         <External href="https://docs.api.met.no/doc/TermsOfService">MET Norway</External>
         <External href="https://open-meteo.com/en/terms">Open-Meteo</External>
+        <External href="https://www.digitraffic.fi/en/road-traffic/">Fintraffic / Digitraffic</External>
         <External href="https://confluence.ecmwf.int/spaces/CKB/pages/202173092/CAMS+Regional+European+air+quality+analysis+and+forecast+data+documentation">
           Copernicus CAMS ENSEMBLE
         </External>
@@ -265,6 +279,11 @@ export function Explanation({ sheet, lang, close, r, b }: Props & { sheet: Sheet
             ? 'Tämän päivän luvut koskevat jäljellä olevia tunteja. Muut päivät kattavat vuorokauden keskiyöstä keskiyöhön. Millimetrit tarkoittavat ennustettua sadetta ja lumen vesiarvoa.'
             : 'Today covers the hours left until midnight. Other days run from midnight to midnight. Millimetres include both rain and the water equivalent of snow.'}
         </p>
+        <p>
+          {fi
+            ? 'Helsingin keskustassa Luoto arvioi kokonaisen päivän ylimmän lämpötilan ja kovimman keskituulen erikseen. Huhtikuusta syyskuuhun myös alin lämpötila saa korjauksen. Tuntiennusteiden keskiarvoistaminen voi tasoittaa huippuja, joten päivän luku voi poiketa tuntirivin arvoista.'
+            : 'In central Helsinki, Luoto estimates the daily high and peak sustained wind separately for complete days. It also adjusts lows from April through September. Averaging forecasts can smooth out brief peaks, so these estimates can differ from the hourly chart.'}
+        </p>
         <h3>{fi ? 'Sateisten ennusteiden osuus' : 'Wet scenarios'}</h3>
         <p>
           {fi
@@ -275,6 +294,12 @@ export function Explanation({ sheet, lang, close, r, b }: Props & { sheet: Sheet
           {fi
             ? 'Sateen ajankohta voi vaihdella suuresti, vaikka kaikki ennusteet olisivat sateisia. Luku ei kerro, kuinka suuren osan päivästä sataa.'
             : 'Even when all simulations show precipitation, their timing can differ by hours. The percentage says nothing about how long it will last.'}
+        </p>
+        <h3>{fi ? 'Tutkaennusteet' : 'Short-range radar guidance'}</h3>
+        <p>
+          {fi
+            ? 'MET Norway ennustaa sadetta kahdeksi tunniksi. Luoto arvioi sadealueiden liikettä kahdesta FMI:n tutkakuvasta ja näyttää lähitunnin sateen noin 3 × 3 km:n alueelle. Jos liikettä ei voi arvioida, näytetään viimeisin voimakkuus. Uudet kuurot, sateen hälveneminen ja tihku voivat jäädä arviolta huomaamatta.'
+            : 'MET Norway predicts up to two hours. Luoto tracks precipitation across two FMI scans taken 15 minutes apart. It estimates the next hour around your location, starting with a 3 × 3 km area. Without clear motion, it holds the last rate. Radar can miss drizzle, new showers and changes in intensity.'}
         </p>
         <h3>{fi ? 'Tuntikohtainen riski' : 'Hourly chance'}</h3>
         <p>
@@ -323,6 +348,20 @@ export function Footer({ r, lang, open }: { r?: Report; lang: Lang; open: (s: Sh
           </button>
         )}
         <span>{fi ? 'Ajat Suomen aikaa' : 'Finland local time'} · °C · m/s · mm</span>
+        {r && (
+          <button
+            className="link print-button"
+            type="button"
+            onClick={() => {
+              const printer = window.webkit?.messageHandlers?.printReport
+              if (printer) printer.postMessage(null)
+              else window.print()
+            }}
+          >
+            <Printer size={15} />
+            {fi ? 'Tulosta ennuste' : 'Print forecast'}
+          </button>
+        )}
       </div>
       <div className="credits">
         <span>

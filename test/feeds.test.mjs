@@ -7,6 +7,9 @@ import { makeReport } from '../src/core/forecast.ts'
 import { collect, feedKeys, urls, observationUrl, fill } from '../src/data/load.ts'
 import {
   parseFmi,
+  parseUrbanAir,
+  parseLightning,
+  recentFlashes,
   parseMet,
   parseModels,
   parseEnsemble,
@@ -145,7 +148,7 @@ test('Warning polygons handle the border and ignore remote places', () => {
   assert.ok(!insidePolygon(cities[3], polygon))
   assert.ok(!insidePolygon(HELSINKI, 'foo'))
 })
-test('A complete offline replay of eleven raw feeds yields the stored forecast', async () => {
+test('A complete offline replay of all raw feeds yields the stored forecast', async () => {
   const b = await collect(HELSINKI, T, undefined, fromDisk, undefined, noMetadata)
   assert.equal(Object.keys(b.members).length, 18)
   for (const key of feedKeys) assert.equal(b.feeds[key].error, undefined, key)
@@ -412,4 +415,86 @@ test('Unsupported ensemble IDs are isolated, while generic errors never multiply
   assert.equal(b.ensemble[0].count, 3)
   assert.equal(b.feeds.ensemble.partial, true)
   for (const key of feedKeys) assert.equal(calls[key], key === 'ensemble' ? 3 : 1)
+})
+
+test('The urban station reports a single timestamp and location, with absent pollutants left blank', () => {
+  const text = raw('stationAir')
+  const s = parseUrbanAir(text, HELSINKI, T)
+  assert.equal(s.station, 'Helsinki Mannerheimintie')
+  assert.ok(s.distance < 0.06)
+  assert.equal(s.time, atHour(T))
+  assert.equal(s.pm2_5, 3.5)
+  assert.equal(s.pm10, 5.1)
+  assert.equal(s.nitrogen_dioxide, 29.5)
+  assert.equal(s.ozone, undefined)
+  assert.equal(parseUrbanAir(text, HELSINKI, T + 4 * HOUR), undefined)
+  assert.equal(parseUrbanAir(text, cities[3], T), undefined)
+  assert.throws(() => parseUrbanAir(text.slice(0, 2000), HELSINKI, T))
+})
+test('FMI lightning shows recent flashes once and never interprets missing coverage as zero detections', () => {
+  const end = Date.parse('2026-07-12T12:05Z')
+  const xml = raw('lightning-storm')
+  const feed = parseLightning(xml, HELSINKI, end)
+  const other = parseLightning(
+    xml,
+    cities.find((c) => c.name === 'Tampere'),
+    end,
+  )
+  assert.equal(feed.flashes.length, 4)
+  assert.equal(other.flashes.length, 104)
+  assert.ok(other.flashes.every((f) => f.distance <= 60 && f.time <= end))
+  assert.equal(recentFlashes(feed, end, end).length, 4)
+  assert.equal(recentFlashes(feed, end, end - 15 * MIN).length, 0)
+  assert.equal(recentFlashes(feed, end, end - 80 * MIN), undefined)
+  assert.equal(recentFlashes(feed, end + 11 * MIN, end), undefined)
+  assert.equal(recentFlashes(feed, end, end + MIN), undefined)
+  assert.equal(recentFlashes(undefined, end, end), undefined)
+  assert.equal(parseLightning(raw('lightning'), HELSINKI, T).flashes.length, 0)
+  assert.throws(() =>
+    parseLightning(xml.replace('numberReturned="227"', 'numberReturned="228"'), HELSINKI, end),
+  )
+  assert.throws(() => parseLightning(xml.slice(0, 1234), HELSINKI, end))
+  const repeated = xml.replaceAll(
+    /<BsWfs:ParameterValue>\d+<\/BsWfs:ParameterValue>/g,
+    '<BsWfs:ParameterValue>0</BsWfs:ParameterValue>',
+  )
+  assert.equal(parseLightning(repeated, HELSINKI, end).flashes.length, 0)
+})
+
+test('Cold model batches retry transient gateway failures once, while rate limits and warm caches do not', async () => {
+  const counts = {}
+  const loader = async (key) => {
+    counts[key] = (counts[key] ?? 0) + 1
+    if (key === 'globals' && counts[key] === 1) throw Error('HTTP 502')
+    if (key === 'regional') throw Error('HTTP 504')
+    if (key === 'ensemble') throw new TypeError('Load failed')
+    if (key === 'machine') throw Error('HTTP 429')
+    if (key === 'air') throw Error('HTTP 503')
+    return fromDisk(key)
+  }
+  const b = await collect(HELSINKI, T, undefined, loader, undefined, noMetadata)
+  assert.equal(counts.globals, 2)
+  assert.ok(b.members.gfs)
+  assert.equal(counts.regional, 2)
+  assert.equal(counts.ensemble, 2)
+  assert.equal(counts.machine, 1)
+  assert.equal(counts.air, 1)
+  let warm = 0
+  const next = await collect(
+    HELSINKI,
+    T + 2 * HOUR,
+    b,
+    async (key) => {
+      if (key === 'globals') {
+        warm++
+        throw Error('HTTP 503')
+      }
+      throw Error('HTTP 429')
+    },
+    undefined,
+    noMetadata,
+  )
+  assert.equal(warm, 1)
+  assert.equal(next.feeds.globals.cached, true)
+  assert.equal(next.feeds.globals.at, T)
 })

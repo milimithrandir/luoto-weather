@@ -11,8 +11,10 @@ import type {
 } from './types.ts'
 import { HELSINKI, MODEL_INFO, models, groups } from './types.ts'
 import { clamp, feels, isNum, last, mean, quantile, vector, weighted } from './math.ts'
-import { atHour, distance, HOUR, isDay, localDate, midnight, MIN, solar } from './time.ts'
+import { atHour, distance, hh, HOUR, isDay, localDate, midnight, MIN, solar } from './time.ts'
 import { condition, dayCondition, observedCondition } from './conditions.ts'
+import { rainOutliers, screenedBundle } from './quality.ts'
+import { dailyPeaks } from './extremes.ts'
 import { likelihood } from './scenarios.ts'
 import { localEstimate, type Inputs } from './local.ts'
 
@@ -214,6 +216,7 @@ function blend(b: Bundle, t: number, at: number, local: boolean, n?: Nowcast) {
     feel: feels(temp, wind, rh),
     count,
     localModel: isNum(localFit?.temp),
+    localWind: isNum(localFit?.wind),
     condition: condition({ ...field, rain: rate != null && lead < 0.25 ? rate : rain }),
     day: isDay(t, b.place),
     spread,
@@ -273,9 +276,7 @@ export function makeDay(b: Bundle, at: number, i: number, hours: Hour[]): Day | 
   const dayHours = hours.filter((h) => h.time >= start && h.time < end)
   if (!dayHours.length) return
   const expected = (end - Math.max(atHour(at), start)) / HOUR
-  const temps = dayHours.map((h) => h.temp)
   const amounts = dayHours.map((h) => h.rain).filter(isNum)
-  const winds = dayHours.map((h) => h.wind).filter(isNum)
   const gusts = dayHours.map((h) => h.gust).filter(isNum)
   const pops = dayHours.map((h) => h.pop).filter(isNum)
   const gaps = dayHours.length !== expected
@@ -287,13 +288,11 @@ export function makeDay(b: Bundle, at: number, i: number, hours: Hour[]): Day | 
     start,
     end,
     hours: dayHours,
-    high: Math.max(...temps),
-    low: Math.min(...temps),
+    ...dailyPeaks(dayHours, at, i, start, end),
     condition: dayCondition(dayHours, total),
     rain: total,
     pop: risk.pop,
     popMembers: risk.count,
-    wind: winds.length ? Math.max(...winds) : undefined,
     gust: gusts.length ? Math.max(...gusts) : undefined,
     sun,
     uncertainty: mean(dayHours.map((h) => h.spread)),
@@ -319,6 +318,8 @@ export function makeReport(b: Bundle, now = Date.now()): Report | undefined {
   const asOf = Math.max(0, ...freshReceipts.map(([, v]) => v!.at)) || b.at
   const stale = now - asOf > 3 * HOUR || b.at < now - 45 * MIN || now < b.at - 5 * MIN
   const at = stale ? Math.min(b.at, asOf) : now
+  const omittedRain = rainOutliers(b, atHour(at))
+  b = screenedBundle(b, omittedRain)
   const local = distance(b.place, HELSINKI) < 2.5
   const sourceObs = last(b.observations.filter((o) => o.time <= at + MIN))
   const station =
@@ -369,33 +370,50 @@ export function makeReport(b: Bundle, now = Date.now()): Report | undefined {
     asOf,
     sources,
     ensembleSize,
+    omittedRain,
     stale,
   }
 }
-export function bestWindow(day: Day, at: number) {
-  const values = day.hours.filter(
-    (h) => h.time >= atHour(at) && isNum(h.pop) && isNum(h.wind) && isNum(h.rain),
-  )
+export type WindowOptions = {
+  length?: 1 | 2 | 3
+  daylightOnly?: boolean
+  warnings?: Report['warnings']
+}
+export function bestWindow(day: Day, at: number, options: WindowOptions = {}) {
+  const length = options.length ?? 3
+  const values = day.hours.filter((h) => h.time >= at && isNum(h.pop) && isNum(h.wind) && isNum(h.rain))
   const slots = values
     .map((h, i) => {
-      const span = values.slice(i, i + 3)
-      if (span.length !== 3 || span[2].time - h.time !== 2 * HOUR || h.time + HOUR - at < 20 * MIN) return
+      const span = values.slice(i, i + length)
+      const end = h.time + length * HOUR
+      if (span.length !== length || span[length - 1].time + HOUR !== end) return
+      if (options.warnings?.some((w) => w.start < end && w.end > h.time)) return
+      if (span.some((v) => ['freezing', 'thunder', 'hail', 'tornado'].includes(v.condition))) return
+      const daylight =
+        day.sun?.polar === 'up'
+          ? length
+          : day.sun?.polar === 'down'
+            ? 0
+            : isNum(day.sun?.rise) && isNum(day.sun?.set)
+              ? Math.max(0, Math.min(day.sun.set, end) - Math.max(day.sun.rise, h.time)) / HOUR
+              : span.filter((v) => v.day).length
+      if (options.daylightOnly && daylight < length) return
       const wet = mean(span.map((v) => v.pop))!,
         rain = span.reduce((s, v) => s + v.rain!, 0)
       const wind = Math.max(...span.map((v) => v.wind!))
-      const daylight = span.filter((v) => v.day).length
-      const hour = +new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki', hour: '2-digit' }).format(
-        new Date(h.time),
-      )
+      const gust = Math.max(...span.map((v) => v.gust ?? 0))
+      const hour = hh(h.time)
       const penalty = hour < 7 || hour > 20 ? 40 : 0
       return {
         start: h.time,
-        end: h.time + 3 * HOUR,
+        end,
+        times: span.map((v) => v.time),
         rain,
         wind,
         pop: wet,
         daylight,
-        score: wet + Math.min(50, rain * 24) + wind * 1.8 + penalty - daylight * 5,
+        score:
+          wet + Math.min(50, rain * 24) + wind * 1.8 + Math.max(0, gust - 10) * 2 + penalty - daylight * 5,
       }
     })
     .filter((v): v is NonNullable<typeof v> => !!v)

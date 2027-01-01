@@ -18,7 +18,13 @@ class MemoryStorage {
 
 test('Only the ten most recent locations leave any trace in localStorage', async () => {
   // Node has no IndexedDB, so reports use the localStorage fallback.
-  globalThis.localStorage = new MemoryStorage()
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: new MemoryStorage() })
+  const orphan = '63.1000,29.3000'
+  for (const key of ['history:', 'fallback:weather:', 'fallback:checks:', 'fallback:changes:']) {
+    prefs.set(key + orphan, 1)
+  }
+  localStorage.setItem('different-app:history:' + orphan, 'keep')
+  prefs.set('fallback:unrelated:' + orphan, 'keep')
   const places = Array.from({ length: 12 }, (_, i) => ({
     name: 'Place ' + i,
     region: '',
@@ -30,13 +36,19 @@ test('Only the ten most recent locations leave any trace in localStorage', async
   for (const place of places) {
     prefs.set('history:' + keyFor(place), 1)
     prefs.set('fallback:checks:' + keyFor(place), {})
+    prefs.set('fallback:changes:' + keyFor(place), [])
     await remember({ place, at: 1, feeds: {}, members: {}, observations: [] })
   }
   const stored = Object.keys(localStorage)
   for (const [i, place] of places.entries()) {
     const traces = stored.filter((k) => k.endsWith(':' + keyFor(place)))
-    assert.equal(traces.length, i < 2 ? 0 : 3, place.name)
+    assert.equal(traces.length, i < 2 ? 0 : 4, place.name)
   }
+  assert.deepEqual(stored.filter((name) => name.endsWith(':' + orphan)).sort(), [
+    'different-app:history:' + orphan,
+    'luoto:fallback:unrelated:' + orphan,
+  ])
+  assert.deepEqual(prefs.get('places', []), places.slice(2).reverse().map(keyFor))
   assert.equal(await savedBundle(places[0]), undefined)
   assert.equal((await savedBundle(places[11])).place.name, 'Place 11')
   assert.equal(prefs.get('language', 'en'), 'fi')

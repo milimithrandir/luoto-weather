@@ -124,10 +124,14 @@ export async function readScan(scan: Scan): Promise<ScanData> {
     throw e
   }
 }
-export function localRate(s: ScanData, lat: number, lon: number) {
+export function radarCell(s: ScanData, lat: number, lon: number) {
   const [x, y] = projection.forward([lon, lat])
   const col = Math.floor((x - s.origin[0]) / s.scale[0]),
     row = Math.floor((y - s.origin[1]) / s.scale[1])
+  return { col, row }
+}
+export function localRate(s: ScanData, lat: number, lon: number) {
+  const { col, row } = radarCell(s, lat, lon)
   if (row < 0 || row >= s.height || col < 0 || col >= s.width) return
   const v = s.data[row * s.width + col]
   return v === missing ? undefined : v / 1000

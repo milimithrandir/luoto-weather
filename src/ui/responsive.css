@@ -9,7 +9,7 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
@@ -166,12 +166,12 @@
   }
   .hero.light-day .shade {
     background:
-      linear-gradient(90deg, #0d2544cb, #142e50ad 48%, transparent 80%),
+      linear-gradient(90deg, #0d2544cb, #142e50b8 57%, transparent 84%),
       linear-gradient(0deg, #0b223fe8, transparent 37%);
   }
   .hero .shade {
     background:
-      linear-gradient(90deg, #0b2441c4, #18315078 38%, transparent 80%),
+      linear-gradient(90deg, #0b2441c4, #0f2c4da8 54%, transparent 81%),
       linear-gradient(0deg, #0b223ff5, transparent 35%);
   }
   .scene {
@@ -537,6 +537,18 @@
   }
   .sky {
     gap: 2px;
+    position: relative;
+  }
+  .sky::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 35%;
+    background: #0b2849a8;
+    box-shadow: 0 0 0 10px #0b2849a8;
+    filter: blur(15px);
+    z-index: -1;
+    pointer-events: none;
   }
   .headline {
     font-size: 14px;
@@ -1144,7 +1156,7 @@
   .hero .shade,
   .hero.light-day .shade {
     background:
-      linear-gradient(90deg, #0a2443c7 0, #0e294b9c 55%, #102b491f 81%),
+      linear-gradient(90deg, #0a2443c7 0, #0e294bad 62%, #102b491f 86%),
       linear-gradient(0deg, #0e2746 10%, #102c4985 30%, transparent 39%, #0b24433d 60%, transparent);
   }
 }

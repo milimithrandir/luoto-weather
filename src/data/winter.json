@@ -1,0 +1,59 @@
+{
+  "high": {
+    "winter": {
+      "n": 875,
+      "before": 1.05805,
+      "after": 0.94778,
+      "gain": 0.10422,
+      "wins": 5,
+      "passed": true
+    },
+    "autumn": {
+      "n": 400,
+      "before": 0.67827,
+      "after": 0.57135,
+      "gain": 0.15764,
+      "wins": 5,
+      "passed": true
+    },
+    "include": true
+  },
+  "low": {
+    "winter": {
+      "n": 875,
+      "before": 1.20642,
+      "after": 1.24594,
+      "gain": -0.03276,
+      "wins": 1,
+      "passed": false
+    },
+    "autumn": {
+      "n": 400,
+      "before": 0.79586,
+      "after": 0.88415,
+      "gain": -0.11094,
+      "wins": 0,
+      "passed": false
+    },
+    "include": false
+  },
+  "wind": {
+    "winter": {
+      "n": 760,
+      "before": 1.25181,
+      "after": 0.82416,
+      "gain": 0.34162,
+      "wins": 5,
+      "passed": true
+    },
+    "autumn": {
+      "n": 280,
+      "before": 1.28097,
+      "after": 0.72421,
+      "gain": 0.43464,
+      "wins": 5,
+      "passed": true
+    },
+    "include": true
+  }
+}
