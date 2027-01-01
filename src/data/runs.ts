@@ -4,7 +4,7 @@ import { isNum } from '../core/math.ts'
 
 // Metadata follow the individual model grids. For "seamless" products the
 // primary Finnish grid is checked, not every fallback grid at the edges.
-export const domains: Record<Model | 'ensIcon' | 'ensGfs' | 'ensCanada' | 'ensUK', string> = {
+export const domains: Record<Model | 'ensIFS' | 'ensIcon' | 'ensGfs' | 'ensCanada' | 'ensUK', string> = {
   ifs: 'ecmwf_ifs',
   aifs: 'ecmwf_aifs025_single',
   icon: 'dwd_icon_eu_native',
@@ -20,6 +20,7 @@ export const domains: Record<Model | 'ensIcon' | 'ensGfs' | 'ensCanada' | 'ensUK
   aicon: 'dwd_aicon_global_native',
   ifsmean: 'ecmwf_ifs_europe_ensemble_mean',
   aifsmean: 'ecmwf_aifs_europe_ensemble_mean',
+  ensIFS: 'ecmwf_ifs025_ensemble',
   ensIcon: 'dwd_icon_eu_eps_native',
   ensGfs: 'ncep_gefs025',
   ensCanada: 'cmc_gem_geps',
@@ -79,8 +80,12 @@ export async function inspectRuns(
 }
 export function filterStale(b: Bundle) {
   for (const key of Object.keys(b.members) as Model[]) if (b.runs?.[key]?.stale) delete b.members[key]
-  if (b.ensemble)
+  if (b.ensemble) {
+    // The global and European IFS products contain the same ensemble family.
+    // Prefer a usable European response if a provider returns both grids.
+    const europe = !b.runs?.ifsmean?.stale && b.ensemble.some((g) => g.name === 'ecmwf_ifs_europe_ensemble')
     b.ensemble = b.ensemble.filter((g) => {
+      if (g.name === domains.ensIFS) return !europe && !b.runs?.ensIFS?.stale
       const ref = g.name.includes('icon')
         ? 'ensIcon'
         : g.name.includes('gefs')
@@ -94,4 +99,5 @@ export function filterStale(b: Bundle) {
                 : 'ifsmean'
       return !b.runs?.[ref]?.stale
     })
+  }
 }

@@ -40,6 +40,13 @@ function Sources({ r, b, lang, close }: Props) {
           ? `Käytössä on ${r.sources.length} ennustetuotetta ja ${r.ensembleSize} parvien jäsentä. Sama säämalli voi esiintyä useassa tuotteessa.`
           : `${r.sources.length} forecast products have data for this location. ${r.ensembleSize} ensemble members have a temperature for the next hour. Several products share an underlying model.`}
       </p>
+      {b.ensemble?.some((group) => group.name === 'ecmwf_ifs025_ensemble') && (
+        <p className="hint">
+          {fi
+            ? 'IFS-parvi on uudemmasta maailmanlaajuisesta 0,25°:n ennusteesta. Euroopan parvi oli vanhentunut, joten Luoto jätti sen pois.'
+            : 'The IFS simulations use a newer global 0.25° forecast. Luoto excluded the ageing European ensemble.'}
+        </p>
+      )}
       {!!r.omittedRain.length && (
         <p className="notice">
           {fi

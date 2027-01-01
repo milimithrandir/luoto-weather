@@ -182,6 +182,7 @@ export type FeedKey =
   | 'nowcast'
   | 'alerts'
 export type Receipt = {
+  globalIFS?: boolean
   partial?: boolean
   at: number
   issued?: number
@@ -192,7 +193,7 @@ export type Receipt = {
 export type Feeds = Partial<Record<FeedKey, Receipt>>
 export type RunInfo = { checked: number; init?: number; available?: number; stale?: boolean }
 export interface Bundle {
-  runs?: Partial<Record<Model | 'ensIcon' | 'ensGfs' | 'ensCanada' | 'ensUK', RunInfo>>
+  runs?: Partial<Record<Model | 'ensIFS' | 'ensIcon' | 'ensGfs' | 'ensCanada' | 'ensUK', RunInfo>>
   place: Place
   at: number
   feeds: Feeds

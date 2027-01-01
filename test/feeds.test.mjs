@@ -498,3 +498,71 @@ test('Cold model batches retry transient gateway failures once, while rate limit
   assert.equal(next.feeds.globals.cached, true)
   assert.equal(next.feeds.globals.at, T)
 })
+
+test('An expired IFS Europe ensemble gives way to one newer global run, without changing trained inputs', async () => {
+  const europe = 'ecmwf_ifs_europe_ensemble',
+    worldwide = 'ecmwf_ifs025_ensemble'
+  const fresh = { init: T - 9 * HOUR, checked: T, available: T - HOUR, stale: false }
+  const stale = { init: T - 24 * HOUR, checked: T, available: T - 18 * HOUR, stale: true }
+  const issued = async () => ({ ifsmean: stale, ensIFS: fresh })
+  const calls = []
+  const loader = async (key, link) => {
+    if (key !== 'ensemble') return fromDisk(key)
+    const models = new URL(link).searchParams.get('models').split(',')
+    calls.push(models)
+    const body = raw(key)
+    return { body: models.includes('ecmwf_ifs025') ? body.replaceAll(europe, worldwide) : body }
+  }
+  let b = await collect(HELSINKI, T, undefined, loader, undefined, noMetadata)
+  assert.ok(b.ensemble.some((g) => g.name === europe))
+  assert.ok(b.members.ifsmean)
+  b = await collect(HELSINKI, T + MIN, b, loader, undefined, issued)
+  assert.equal(calls.length, 2)
+  assert.deepEqual(calls[1], ['ecmwf_ifs025', 'icon_seamless', 'gfs_seamless'])
+  assert.equal(b.feeds.ensemble.globalIFS, true)
+  assert.ok(b.ensemble.some((g) => g.name === worldwide && g.count === 51))
+  assert.ok(!b.ensemble.some((g) => g.name === europe))
+  assert.ok(!b.members.ifsmean)
+  assert.equal(makeReport(b, T + MIN).ensembleSize, 212)
+  b = await collect(HELSINKI, T + 2 * MIN, b, loader, undefined, issued)
+  assert.equal(calls.length, 2)
+  assert.ok(b.feeds.ensemble.cached)
+  // Even if both grids are present they cannot cast two votes.
+  const global = b.ensemble.find((g) => g.name === worldwide)
+  b.ensemble.push({ ...global, name: europe })
+  const both = structuredClone(b)
+  filterStale(b)
+  assert.equal(b.ensemble.length, 6)
+  assert.ok(!b.ensemble.some((g) => g.name === europe))
+  both.runs.ifsmean = fresh
+  filterStale(both)
+  assert.equal(both.ensemble.length, 6)
+  assert.ok(!both.ensemble.some((g) => g.name === worldwide))
+  const restored = await collect(HELSINKI, T + 3 * MIN, b, loader, undefined, async () => ({
+    ifsmean: fresh,
+    ensIFS: stale,
+  }))
+  assert.equal(calls.length, 3)
+  assert.ok(calls[2].includes(europe))
+  assert.equal(restored.feeds.ensemble.globalIFS, undefined)
+  assert.ok(restored.ensemble.some((g) => g.name === europe))
+  assert.ok(!restored.ensemble.some((g) => g.name === worldwide))
+})
+
+test('Unverified or older IFS alternatives never replace a missing ensemble', async () => {
+  const stale = { init: T - 24 * HOUR, checked: T, available: T - 18 * HOUR, stale: true }
+  for (const ensIFS of [{ checked: T }, stale, { ...stale, stale: false, init: T - 30 * HOUR }]) {
+    let url
+    const loader = async (key, link) => {
+      if (key === 'ensemble') url = link
+      return fromDisk(key)
+    }
+    const b = await collect(HELSINKI, T, undefined, loader, undefined, async () => ({
+      ifsmean: stale,
+      ensIFS,
+    }))
+    assert.ok(url.includes('ecmwf_ifs_europe_ensemble'))
+    assert.ok(!b.ensemble.some((g) => g.name.startsWith('ecmwf_ifs')))
+    assert.equal(b.feeds.ensemble.partial, true)
+  }
+})

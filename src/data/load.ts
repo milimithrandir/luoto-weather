@@ -268,6 +268,7 @@ async function loadGroup(
         // Multi-model results have suffixes. A one-product response does not.
         const body = JSON.parse(payload.body)
         const aliases: Record<string, string> = {
+          ecmwf_ifs025: 'ecmwf_ifs025_ensemble',
           icon_seamless: 'icon_seamless_eps',
           gfs_seamless: 'ncep_gefs_seamless',
         }
@@ -398,7 +399,22 @@ export async function collect(
     feedKeys.map(async (key) => {
       const stamp = old?.feeds[key]
       const age = stamp ? at - stamp.at : Infinity
+      // IFS Europe runs at 00 and 06 UTC only. The global 0.25° ensemble
+      // also has 12 and 18 UTC cycles. Swap only with a verified newer run.
+      const meta = key === 'ensemble' ? await runs : undefined
+      const globalIFS = !!(
+        meta?.ifsmean?.stale &&
+        meta.ifsmean.init &&
+        meta.ensIFS?.stale === false &&
+        meta.ensIFS.init &&
+        meta.ensIFS.init > meta.ifsmean.init
+      )
+      const changeGrid =
+        !stamp?.error &&
+        ((globalIFS && !stamp?.globalIFS) ||
+          (stamp?.globalIFS && meta?.ensIFS?.stale && meta.ifsmean?.stale === false))
       if (
+        !changeGrid &&
         old &&
         stamp &&
         age >= 0 &&
@@ -415,14 +431,21 @@ export async function collect(
       const signal = externalSignal ? AbortSignal.any([externalSignal, timer]) : timer
       try {
         const usable = stamp && (!stamp.error || stamp.cached) && age >= 0 && age < usefulMins[key] * MIN
-        const payload = await loadGroup(loader, key, links[key], place, signal, !usable)
+        const link = globalIFS ? links[key].replace('ecmwf_ifs_europe_ensemble', 'ecmwf_ifs025') : links[key]
+        const payload = await loadGroup(loader, key, link, place, signal, !usable)
         if (signal.aborted) throw Error('timeout')
         const issued = fill(out, key, payload.body)
         const next = Math.max(
           at + refreshMins[key] * MIN,
           key === 'met' || key === 'nowcast' ? (payload.expires ?? 0) : 0,
         )
-        out.feeds[key] = { at, issued, next, ...(payload.partial ? { partial: true } : {}) }
+        out.feeds[key] = {
+          at,
+          issued,
+          next,
+          ...(globalIFS ? { globalIFS } : {}),
+          ...(payload.partial ? { partial: true } : {}),
+        }
       } catch (error) {
         const message = error instanceof Error ? error.message : 'unavailable'
         const keep =
