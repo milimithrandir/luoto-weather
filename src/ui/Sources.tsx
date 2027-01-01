@@ -170,20 +170,21 @@ function Sources({ r, b, lang, close }: Props) {
         <summary>{fi ? 'Tietosuoja' : 'Privacy'}</summary>
         <p>
           {fi
-            ? 'Sääpalvelut saavat valitun paikan koordinaatit. Verkkohaku lähettää hakusanat Open-Meteolle. Tutkakartta lataa karttaruudut OpenFreeMapista. Asetukset ja vertailut tallentuvat tälle laitteelle.'
-            : 'Weather services receive the selected coordinates. Online searches send the place name to Open-Meteo. The radar requests map tiles from OpenFreeMap. Preferences and forecast checks stay on this device.'}
+            ? 'Sääpalvelut saavat valitun paikan koordinaatit. Verkkohaku lähettää hakusanat Open-Meteolle. Tutkakartta lataa karttaruudut OpenFreeMapista. Tiesäähaku lähettää lähialueen rajat Fintrafficille. Asetukset ja vertailut tallentuvat tälle laitteelle.'
+            : 'Weather services receive the selected coordinates. Online searches send the place name to Open-Meteo. The radar requests map tiles from OpenFreeMap. Road weather requests send the nearby area to Fintraffic. Preferences and forecast checks stay on this device.'}
         </p>
       </details>
       <h3>{fi ? 'Aineistot ja käyttöehdot' : 'Credits & licences'}</h3>
       <p className="hint">
         {fi
-          ? 'Luoto yhdistelee ja muokkaa FMI:n, MET Norwayn ja Open-Meteon avoimia aineistoja. Henkilökohtaiseen, ei-kaupalliseen käyttöön.'
-          : 'Luoto combines and modifies open data from FMI, MET Norway and Open-Meteo. For personal, non-commercial use.'}
+          ? 'Luoto yhdistelee ja muokkaa FMI:n, MET Norwayn, Fintrafficin ja Open-Meteon avoimia aineistoja. Henkilökohtaiseen, ei-kaupalliseen käyttöön.'
+          : 'Luoto combines and modifies open data from FMI, MET Norway, Fintraffic and Open-Meteo. For personal, non-commercial use.'}
       </p>
       <div className="source-links">
         <External href="https://en.ilmatieteenlaitos.fi/open-data">Finnish Meteorological Institute</External>
         <External href="https://docs.api.met.no/doc/TermsOfService">MET Norway</External>
         <External href="https://open-meteo.com/en/terms">Open-Meteo</External>
+        <External href="https://www.digitraffic.fi/en/road-traffic/">Fintraffic / Digitraffic</External>
         <External href="https://confluence.ecmwf.int/spaces/CKB/pages/202173092/CAMS+Regional+European+air+quality+analysis+and+forecast+data+documentation">
           Copernicus CAMS ENSEMBLE
         </External>

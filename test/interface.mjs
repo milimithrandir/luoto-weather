@@ -20,11 +20,22 @@ const mark = (text) => {
   console.log('Pass', text)
 }
 const routes = urls(HELSINKI, time)
+const road = JSON.parse(raw('roads'))
 async function mock(route) {
   const u = new URL(route.request().url()),
     host = u.host
   const send = (body, type = 'application/json') =>
     route.fulfill({ body, contentType: type, headers: { 'Access-Control-Allow-Origin': '*' } })
+  if (host === 'tie.digitraffic.fi') {
+    const target = u.pathname.split('/api/weather/v2/').at(1)
+    if (target === 'stations') return send(JSON.stringify(road.list))
+    if (target === 'stations/1002/data') return send(JSON.stringify(road.sensor))
+    if (target === 'forecast-sections') return send(JSON.stringify(road.sections))
+    if (target === 'forecast-sections/00001_001_00000_2_0/forecasts')
+      return send(JSON.stringify(road.segment))
+    if (target === 'stations/1045/data') return send(JSON.stringify({}))
+    return send('{}')
+  }
   if (host === 'tiles.openfreemap.org') {
     // Empty vector tiles keep UI tests independent of mutable cartography.
     return u.pathname === '/planet'
@@ -418,6 +429,19 @@ try {
   await evolving.locator('.changes').screenshot({ path: checksFolder + 'changes.png' })
   await evolving.close()
   mark('Same-period changes compared with a forecast stored four hours earlier')
+  const roads = await open({ instant: road.at })
+  await roads.locator('.road-times').waitFor()
+  assert.match(await roads.locator('.road-reading').innerText(), /4.1°.*4.4°/s)
+  assert.match(await roads.locator('.road-report').innerText(), /Mannerheimintie/)
+  assert.equal(await roads.locator('.road-times li').count(), 4)
+  for (const width of [1440, 820, 390, 320]) {
+    await roads.setViewportSize({ width, height: 900 })
+    await widthCheck(roads, 'Road conditions at ' + width)
+    await roads.locator('.roads').screenshot({ path: checksFolder + 'roads-' + width + '.png' })
+  }
+  await audit(roads, 'Measured and forecast road temperatures')
+  await roads.close()
+  mark('Separate road segment and station readings with four forecast times')
   const wintry = bundle(),
     daytime = time + 19 * HOUR
   wintry.at = daytime

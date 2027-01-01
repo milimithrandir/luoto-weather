@@ -12,6 +12,7 @@ import { Header, Languages, LocationSearch, tabs, type Tab, titleFor, type Sheet
 import { DayPicker, ForecastStatus, Hero, Warnings, WarningsButton } from './Overview.tsx'
 import { Hourly } from './Hourly.tsx'
 import { Risks } from './Risks.tsx'
+import { RoadWeather } from './RoadWeather.tsx'
 import { Atmosphere } from './Atmosphere.tsx'
 import { History } from './History.tsx'
 import { Daylight, Planner, ShortRain } from './Planning.tsx'
@@ -257,6 +258,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
                     station={b.stationAir}
                   />
                 )}
+                {!r.stale && <RoadWeather place={place} lang={lang} at={now} />}
               </div>
             </>
           )
