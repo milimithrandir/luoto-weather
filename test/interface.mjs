@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { launch, url } from './browser.mjs'
 import verification from '../src/data/verification.json' with { type: 'json' }
+import otherWeather from '../artifacts/evaluation/archives/elements/results.json' with { type: 'json' }
 import study from '../artifacts/evaluation/archives/comparison.json' with { type: 'json' }
 import peers from '../src/data/peers.json' with { type: 'json' }
 import stations from '../src/data/regions.json' with { type: 'json' }
@@ -388,6 +389,36 @@ try {
   await p.locator('.nordic-study').screenshot({ path: checksFolder + 'nordic.png' })
   await p.setViewportSize({ width: 320, height: 780 })
   await widthCheck(p, 'Norwegian comparison details')
+  for (const [index, metric] of ['rain', 'wind'].entries()) {
+    await p
+      .locator('.nordic-study .segments button')
+      .nth(index + 1)
+      .click()
+    const sample = otherWeather[metric].all
+    const panel = p.locator('.nordic-study .secondary-study')
+    for (const summary of await panel.locator('details summary').all()) await summary.click()
+    assert.equal(await panel.locator('.bar-line strong').count(), 6)
+    assert.ok(
+      (await panel.locator('.bar-line strong').first().innerText()).includes(sample.luoto.mae.toFixed(3)),
+    )
+    if (metric === 'wind') assert.match(await panel.locator('.study-verdict').innerText(), /90% requirement/)
+    if (metric === 'rain') {
+      assert.equal(await panel.locator('.rain-events tbody tr').count(), 10)
+      assert.equal(
+        await panel.locator('.rain-events tbody tr').first().locator('td').first().innerText(),
+        String(sample.events['0.1'].luoto.hits),
+      )
+    }
+    await widthCheck(p, 'Norwegian comparison at 320 pixels ' + metric)
+    await audit(p, 'Nordic ' + metric + ' chart and intervals')
+    await p.locator('.locale').click()
+    await p.getByRole('button', { name: 'Suomi' }).click()
+    await widthCheck(p, 'Finnish at 320 pixels ' + metric)
+    await panel.screenshot({ path: checksFolder + 'secondary-' + metric + '.png' })
+    await p.locator('.locale').click()
+    await p.getByRole('button', { name: 'English', exact: true }).click()
+  }
+  mark('Historical wind coverage, precipitation event counts and point agreement')
   await studyPicker.selectOption('common')
   for (const [index, field] of ['temp', 'rain', 'wind'].entries()) {
     await p.locator('.common-study .segments button').nth(index).click()

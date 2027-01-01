@@ -604,3 +604,21 @@ select {
     margin: 0;
   }
 }
+
+.rain-events h3 {
+  margin: 18px 0 7px;
+}
+.rain-events .numbers {
+  margin: 18px 0;
+}
+.rain-events caption {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  text-align: left;
+  padding-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.rain-events th {
+  overflow-wrap: anywhere;
+}

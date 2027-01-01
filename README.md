@@ -61,6 +61,8 @@ The interface tests use saved public feed responses and a fixed clock. The verif
 
 For 84 forecast dates from 1 October to 23 December 2026, Luoto’s historical replay had **17.4% lower mean absolute temperature error** than MET Norway’s post-processed 1 km Nordic forecast. On 3,884 matched forecasts over the next 48 hourly targets in Helsinki, errors averaged **0.564°C** for Luoto and **0.683°C** for MET Norway. The estimated reduction was 0.119°C, with a 95% block resampling interval of 0.055 to 0.183°C. MET Norway did better in two of the twelve weeks.
 
+The [wind and precipitation check](docs/other-elements.md) found insufficient matched wind coverage and an inconclusive difference in precipitation error. Luoto missed 100 of 118 cases with at least 1 mm in an hour, against 80 misses for MET Norway.
+
 Over the full five days, temperature errors on 8,977 common hours averaged **0.741°C** for Luoto, **0.876°C** for the simple mean and **0.963°C** for ECMWF IFS, the strongest single model on that sample. IFS did better on day-five precipitation.
 
 These tests apply to the historical model at one station, FMI Helsinki Kaisaniemi. We had already used this autumn in an earlier evaluation. The [locked plan](docs/comparison-plan.md), [complete results](docs/comparison.md) and [verification notes](docs/verification.md) describe the timing, shared model inputs and gaps. They cannot establish what Yle, Yr or FMI displayed in their apps. The separate [issued forecast test](artifacts/evaluation/field-results.md) compares all three live forecasts with new station readings.

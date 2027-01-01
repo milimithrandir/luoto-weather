@@ -19,3 +19,16 @@ From the repository root run `.venv/bin/python calibration/met_elements.py` to v
 Run `node scripts/verify-elements.mjs --points-only` to recheck the timestamp and value of every wind and rain comparison in the API sample and the [app counts](../../../../src/data/pointAgreement.json). When intentionally extending the sample, regenerate that small table with `--update-points`. Use the same extension procedure for every captured cycle.
 
 The [secondary scorer](../../../../calibration/other_elements.py) and [independent calculation](../../../../scripts/verify-elements.mjs) use the same [block draws](draws.bin.gz). After decompression, the first 120,000 bytes contain 10,000 rows of 12 weekly block selections. The final 60,000 contain 10,000 rows of six fortnightly selections. Each byte gives the zero-based chronological block index. Python regenerates the samples from the original seed. JavaScript checks the file hash before using it. Run `.venv/bin/python calibration/test_elements.py` for tests using synthetic data.
+
+## Historical verification
+
+See the [interpretation](../../../../docs/other-elements.md) for all three outcomes and limits. [Raw grid selections](met-elements.json.gz) hold each requested field. [Paired cases](pairs.csv.gz) preserve all 4,032 scheduled targets for each variable, including exclusions. [Weeks](weeks.csv) and [results](results.json) give the errors, uncertainty and event counts. The earlier [prediction file](../predictions.csv.gz), [station readings](../station.csv.gz) and [temperature grid](../met-nordic.json.gz) supply the remaining inputs.
+
+```sh
+.venv/bin/python calibration/test_elements.py
+.venv/bin/python calibration/met_elements.py
+.venv/bin/python calibration/other_elements.py
+node scripts/verify-elements.mjs
+```
+
+These commands read the committed data only. The last one is also part of `npm run test:archive`. It checks all timestamp joins, event tables and both resampling intervals without the Python scorer. Historical scores always use the selected operational archive grid.

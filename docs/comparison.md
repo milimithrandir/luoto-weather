@@ -42,6 +42,10 @@ MAE is the average absolute distance from the observed temperature. Luoto was cl
 
 **Location sensitivity.** The difference stayed positive with all three pre-specified alternatives. It was 0.115°C using bilinear interpolation, 0.108°C adjusting from the 27 m grid cell to the 40 m height of the point API, and 0.093°C at the cell nearest the station. These checks do not replace the primary result. See the [complete statistics](../artifacts/evaluation/archives/comparison.json).
 
+### What about wind and precipitation?
+
+In the [three-variable follow-up](other-elements.md), the temperature difference remained clear after accounting for three tests. Only 88.2% of forecast pairs had wind readings, below the required 90%. Precipitation error was 0.0904 mm for Luoto and 0.0965 mm for the Nordic grid, with both intervals crossing zero. For hours with at least 1 mm of rain or water equivalent of snow, Luoto caught 18 of 118 events and MET Norway caught 38. Luoto made fewer false alarms at that threshold.
+
 ### Does the grid match the point forecast?
 
 The separate [point service check](../artifacts/evaluation/archives/point/) uses the identical coordinate and 48-hour selection. Across the first three saved updates between 31 December and 1 January, **144 of 144** grid values agreed with the point API at its 0.1°C precision. The mean absolute gap before rounding was 0.024°C. These are recent live grids, outside the four daily cycles stored long term. This checks the choice of cell independently of the weather. It cannot establish exact reproduction of the historical point service, a user-selected altitude or Yr’s display.

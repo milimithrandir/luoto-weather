@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { OtherElements, PointCheck } from './OtherElements.tsx'
+import weather from '../../artifacts/evaluation/archives/elements/results.json' with { type: 'json' }
 import { StationStudy } from './StationStudy.tsx'
 import stations from '../data/regions.json' with { type: 'json' }
 import { FieldStudy } from './FieldStudy.tsx'
@@ -93,6 +95,7 @@ function Supplement({ lang }: { lang: Lang }) {
 
 function Nordic({ lang }: { lang: Lang }) {
   const fi = lang === 'fi'
+  const [metric, select] = useState<Metric>('temp')
   const m = met.primary
   const gap = num(Math.abs(m.gain), lang, 2) + '°C'
   const range = (values: number[]) =>
@@ -117,159 +120,169 @@ function Nordic({ lang }: { lang: Lang }) {
     <div className="benchmark nordic-study">
       <div className="bench-tools">
         <h2>Helsinki Kaisaniemi</h2>
+        <MetricSwitcher lang={lang} value={metric} choose={select} />
       </div>
-      <p className="subtle">
-        {fi
-          ? 'Lämpötila · 84 ennustepäivää 1.10.–23.12.2026'
-          : 'Temperature · 84 forecast dates, 1 Oct – 23 Dec 2026'}
-      </p>
-      <div className="benchmark-config">
-        <div>
-          <h3>{fi ? 'Keskimääräinen itseisarvovirhe' : 'Mean absolute error'} · °C</h3>
-          <span className="muted">
-            {fi ? 'Pienempi luku on parempi.' : 'Lower is better.'} {m.n} / {m.possible}{' '}
-            {fi ? 'ennusteparia' : 'matched forecasts'}
-          </span>
-        </div>
-      </div>
-      <ErrorBars
-        lang={lang}
-        digits={3}
-        names={[fi ? 'Luoto, arkistoajo' : 'Luoto replay', 'MET Norway · 1 km']}
-        rows={blocks.map((b, i) => ({ label: labels[i], values: [b.luoto.mae, b.reference.mae] }))}
-      />
-      <div className="study-verdict">
-        <h3>{sentence}</h3>
-        <p>
-          {fi
-            ? 'Luoto oli lähempänä havaintoa ' +
-              m.luoto_closer +
-              ' kertaa ja MET Norway ' +
-              m.reference_closer +
-              ' kertaa. Tasatuloksia oli ' +
-              m.tied +
-              '.'
-            : 'Luoto was closer ' +
-              m.luoto_closer +
-              ' times and MET Norway ' +
-              m.reference_closer +
-              ' times. There were ' +
-              m.tied +
-              ' ties.'}
-        </p>
-      </div>
-      <p className="hint">
-        {fi
-          ? 'Vertailussa käytettiin MET Norwayn pohjoismaista 1 km:n hilaennustetta. Luodon arkistoajosta puuttuvat tuoreet havainnot ja erilliset piste-ennusteet. Tulokset koskevat tätä asemaa ja ajanjaksoa.'
-          : 'The reference is MET Norway’s 1 km Nordic forecast grid. The Luoto replay lacks live observations and separate point forecasts. These results apply to this station and season.'}
-      </p>
-      <details>
-        <summary>{fi ? 'Samat ajankohdat ja aineiston kattavuus' : 'Timing & missing cases'}</summary>
-        <p className="hint">
-          {fi
-            ? 'Aikaraja oli päivittäin klo 00.55 UTC. Luoto käytti edellisen päivän klo 12 UTC malliajoja. MET Norwayn klo 00 UTC ennuste hyväksyttiin vain, jos tiedosto luotiin ajoissa. Kaikkien mallien julkaisuhetkeä ei tiedetä. Samalta syksyltä on tehty muitakin vertailuja.'
-            : 'The cutoff was 00:55 UTC. Luoto used the preceding day’s 12 UTC models. MET Norway had the newer 00 UTC run if its file was created by the cutoff. Some publication times are unknown. This autumn was also used for earlier checks.'}
-        </p>
-        <p className="hint">
-          {fi
-            ? 'Verrattiin seuraavia 48 tasatuntia. Sama havainto voi tarkistaa kahta eri aikaan laadittua ennustetta.'
-            : 'Each issue covers the next 48 clock hours. The same reading can verify forecasts from two different dates.'}{' '}
-          {fi ? 'Eri havaintotunteja' : 'Distinct hours'} · {m.unique_valid_hours}
-        </p>
-        <table className="numbers">
-          <thead>
-            <tr>
-              <th>{fi ? 'Jakso' : 'Period'}</th>
-              <th>{fi ? 'Mukana' : 'Included'}</th>
-              <th>{fi ? 'Puuttuu' : 'Missing'}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {blocks.map((b, i) => (
-              <tr key={i}>
-                <th>{labels[i]}</th>
-                <td>{b.n}</td>
-                <td>{b.possible - b.n}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-      <details>
-        <summary>{fi ? 'Epävarmuus ja viikkojen vaihtelu' : 'Uncertainty & weekly differences'}</summary>
-        <p className="hint">
-          {fi
-            ? 'Positiivinen ero tarkoittaa Luodon pienempää virhettä. Arvioimme 95 %:n välit ottamalla kokonaisia viikkoja uudelleen mukaan 10 000 kertaa.'
-            : 'A positive difference favours Luoto. We estimated 95% intervals by resampling whole weeks together 10,000 times.'}
-        </p>
-        <ul className="study-intervals">
-          <li>
-            {fi ? '7 päivän jaksot' : '7-day blocks'} · {range(m.ci7)}
-          </li>
-          <li>
-            {fi ? '14 päivän jaksot' : '14-day blocks'} · {range(m.ci14)}
-          </li>
-        </ul>
-        <table className="numbers">
-          <thead>
-            <tr>
-              <th>{fi ? 'Viikko alkaa' : 'Week starting'}</th>
-              <th>{fi ? 'Pareja' : 'Pairs'}</th>
-              <th>{fi ? 'Ero' : 'Difference'} · °C</th>
-            </tr>
-          </thead>
-          <tbody>
-            {weekly.map((w) => (
-              <tr key={w.from}>
-                <th>{w.from}</th>
-                <td>{w.n}</td>
-                <td>{num(w.gain ?? undefined, lang, 3)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-      <details>
-        <summary>{fi ? 'Suuret virheet ja harha' : 'Large misses & bias'}</summary>
-        <table className="numbers">
-          <thead>
-            <tr>
-              <th>°C</th>
-              <th>Luoto</th>
-              <th>MET Norway</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(['bias', 'rmse', 'p90', 'worst'] as const).map((field, i) => (
-              <tr key={field}>
-                <th>
-                  {
-                    (fi
-                      ? ['Harha', 'RMSE', '90. prosenttipiste', 'Suurin virhe']
-                      : ['Bias', 'RMSE', '90th percentile', 'Worst miss'])[i]
-                  }
-                </th>
-                {sides.map((s, k) => (
-                  <td key={k}>{num(s[field], lang, 2)}</td>
+      {metric === 'temp' ? (
+        <>
+          <p className="subtle">
+            {fi
+              ? 'Lämpötila · 84 ennustepäivää 1.10.–23.12.2026'
+              : 'Temperature · 84 forecast dates, 1 Oct – 23 Dec 2026'}
+          </p>
+          <div className="benchmark-config">
+            <div>
+              <h3>{fi ? 'Keskimääräinen itseisarvovirhe' : 'Mean absolute error'} · °C</h3>
+              <span className="muted">
+                {fi ? 'Pienempi luku on parempi.' : 'Lower is better.'} {m.n} / {m.possible}{' '}
+                {fi ? 'ennusteparia' : 'matched forecasts'}
+              </span>
+            </div>
+          </div>
+          <ErrorBars
+            lang={lang}
+            digits={3}
+            names={[fi ? 'Luoto, arkistoajo' : 'Luoto replay', 'MET Norway · 1 km']}
+            rows={blocks.map((b, i) => ({ label: labels[i], values: [b.luoto.mae, b.reference.mae] }))}
+          />
+          <div className="study-verdict">
+            <h3>{sentence}</h3>
+            <p>
+              {fi
+                ? 'Luoto oli lähempänä havaintoa ' +
+                  m.luoto_closer +
+                  ' kertaa ja MET Norway ' +
+                  m.reference_closer +
+                  ' kertaa. Tasatuloksia oli ' +
+                  m.tied +
+                  '.'
+                : 'Luoto was closer ' +
+                  m.luoto_closer +
+                  ' times and MET Norway ' +
+                  m.reference_closer +
+                  ' times. There were ' +
+                  m.tied +
+                  ' ties.'}
+            </p>
+          </div>
+          <p className="hint">
+            {fi
+              ? 'Vertailussa käytettiin MET Norwayn pohjoismaista 1 km:n hilaennustetta. Luodon arkistoajosta puuttuvat tuoreet havainnot ja erilliset piste-ennusteet. Tulokset koskevat tätä asemaa ja ajanjaksoa.'
+              : 'The reference is MET Norway’s 1 km Nordic forecast grid. The Luoto replay lacks live observations and separate point forecasts. These results apply to this station and season.'}
+          </p>
+          <details>
+            <summary>{fi ? 'Samat ajankohdat ja aineiston kattavuus' : 'Timing & missing cases'}</summary>
+            <p className="hint">
+              {fi
+                ? 'Aikaraja oli päivittäin klo 00.55 UTC. Luoto käytti edellisen päivän klo 12 UTC malliajoja. MET Norwayn klo 00 UTC ennuste hyväksyttiin vain, jos tiedosto luotiin ajoissa. Kaikkien mallien julkaisuhetkeä ei tiedetä. Samalta syksyltä on tehty muitakin vertailuja.'
+                : 'The cutoff was 00:55 UTC. Luoto used the preceding day’s 12 UTC models. MET Norway had the newer 00 UTC run if its file was created by the cutoff. Some publication times are unknown. This autumn was also used for earlier checks.'}
+            </p>
+            <p className="hint">
+              {fi
+                ? 'Verrattiin seuraavia 48 tasatuntia. Sama havainto voi tarkistaa kahta eri aikaan laadittua ennustetta.'
+                : 'Each issue covers the next 48 clock hours. The same reading can verify forecasts from two different dates.'}{' '}
+              {fi ? 'Eri havaintotunteja' : 'Distinct hours'} · {m.unique_valid_hours}
+            </p>
+            <table className="numbers">
+              <thead>
+                <tr>
+                  <th>{fi ? 'Jakso' : 'Period'}</th>
+                  <th>{fi ? 'Mukana' : 'Included'}</th>
+                  <th>{fi ? 'Puuttuu' : 'Missing'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {blocks.map((b, i) => (
+                  <tr key={i}>
+                    <th>{labels[i]}</th>
+                    <td>{b.n}</td>
+                    <td>{b.possible - b.n}</td>
+                  </tr>
                 ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="hint">
-          {fi
-            ? 'Harha kertoo, oliko ennuste keskimäärin liian lämmin vai kylmä. RMSE painottaa isoja virheitä.'
-            : 'Positive bias means a forecast ran warm. Root mean square error (RMSE) gives extra weight to large misses.'}
-        </p>
-      </details>
-      <Supplement lang={lang} />
-      <div className="study-links">
-        <External href={repo + '/blob/main/docs/comparison.md'}>
-          {fi ? 'Kaikki tulokset' : 'All results'}
-        </External>
-        <External href={planLink}>{fi ? 'Ennalta sovitut säännöt' : 'Pre-set rules'}</External>
-        <External href={dataLink}>{fi ? 'Ennusteparit ja havainnot' : 'Forecasts & observations'}</External>
-      </div>
+              </tbody>
+            </table>
+          </details>
+          <details>
+            <summary>{fi ? 'Epävarmuus ja viikkojen vaihtelu' : 'Uncertainty & weekly differences'}</summary>
+            <p className="hint">
+              {fi
+                ? 'Positiivinen ero tarkoittaa Luodon pienempää virhettä. Arvioimme 95 %:n välit ottamalla kokonaisia viikkoja uudelleen mukaan 10 000 kertaa.'
+                : 'A positive difference favours Luoto. We estimated 95% intervals by resampling whole weeks together 10,000 times.'}
+            </p>
+            <ul className="study-intervals">
+              <li>
+                {fi ? '7 päivän jaksot' : '7-day blocks'} · {range(m.ci7)}
+              </li>
+              <li>
+                {fi ? '14 päivän jaksot' : '14-day blocks'} · {range(m.ci14)}
+              </li>
+            </ul>
+            <table className="numbers">
+              <thead>
+                <tr>
+                  <th>{fi ? 'Viikko alkaa' : 'Week starting'}</th>
+                  <th>{fi ? 'Pareja' : 'Pairs'}</th>
+                  <th>{fi ? 'Ero' : 'Difference'} · °C</th>
+                </tr>
+              </thead>
+              <tbody>
+                {weekly.map((w) => (
+                  <tr key={w.from}>
+                    <th>{w.from}</th>
+                    <td>{w.n}</td>
+                    <td>{num(w.gain ?? undefined, lang, 3)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+          <details>
+            <summary>{fi ? 'Suuret virheet ja harha' : 'Large misses & bias'}</summary>
+            <table className="numbers">
+              <thead>
+                <tr>
+                  <th>°C</th>
+                  <th>Luoto</th>
+                  <th>MET Norway</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(['bias', 'rmse', 'p90', 'worst'] as const).map((field, i) => (
+                  <tr key={field}>
+                    <th>
+                      {
+                        (fi
+                          ? ['Harha', 'RMSE', '90. prosenttipiste', 'Suurin virhe']
+                          : ['Bias', 'RMSE', '90th percentile', 'Worst miss'])[i]
+                      }
+                    </th>
+                    {sides.map((s, k) => (
+                      <td key={k}>{num(s[field], lang, 2)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="hint">
+              {fi
+                ? 'Harha kertoo, oliko ennuste keskimäärin liian lämmin vai kylmä. RMSE painottaa isoja virheitä.'
+                : 'Positive bias means a forecast ran warm. Root mean square error (RMSE) gives extra weight to large misses.'}
+            </p>
+          </details>
+          <Supplement lang={lang} />
+          <PointCheck lang={lang} metric="temp" />
+          <div className="study-links">
+            <External href={repo + '/blob/main/docs/comparison.md'}>
+              {fi ? 'Kaikki tulokset' : 'All results'}
+            </External>
+            <External href={planLink}>{fi ? 'Ennalta sovitut säännöt' : 'Pre-set rules'}</External>
+            <External href={dataLink}>
+              {fi ? 'Ennusteparit ja havainnot' : 'Forecasts & observations'}
+            </External>
+          </div>
+        </>
+      ) : (
+        <OtherElements key={metric} lang={lang} metric={metric} study={weather[metric]} />
+      )}
     </div>
   )
 }

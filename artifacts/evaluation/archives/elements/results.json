@@ -1,0 +1,426 @@
+{
+  "temp": {
+    "all": {
+      "possible": 4032,
+      "n": 3884,
+      "distinct_hours": 1966,
+      "issues": 83,
+      "luoto": {
+        "mae": 0.56447465,
+        "bias": -0.14500942,
+        "rmse": 0.73941316
+      },
+      "met": {
+        "mae": 0.68311552,
+        "bias": 0.24003998,
+        "rmse": 0.93303737
+      },
+      "gain": 0.11864087,
+      "closer": 2207,
+      "farther": 1677,
+      "ties": 0,
+      "ci7": [
+        0.0415877,
+        0.19796945
+      ],
+      "ci14": [
+        0.04426821,
+        0.20507671
+      ],
+      "decision": "lower_luoto",
+      "counts": {
+        "eligible": 3884,
+        "missing_observed": 100,
+        "missing_run": 48
+      }
+    },
+    "first": {
+      "possible": 2016,
+      "n": 1942,
+      "distinct_hours": 1942,
+      "issues": 83,
+      "luoto": {
+        "mae": 0.5194243,
+        "bias": -0.11612787,
+        "rmse": 0.6882869
+      },
+      "met": {
+        "mae": 0.62406238,
+        "bias": 0.24813698,
+        "rmse": 0.8753271
+      },
+      "gain": 0.10463808,
+      "closer": 1086,
+      "farther": 856,
+      "ties": 0
+    },
+    "second": {
+      "possible": 2016,
+      "n": 1942,
+      "distinct_hours": 1942,
+      "issues": 83,
+      "luoto": {
+        "mae": 0.609525,
+        "bias": -0.17389098,
+        "rmse": 0.78722601
+      },
+      "met": {
+        "mae": 0.74216867,
+        "bias": 0.23194297,
+        "rmse": 0.98738034
+      },
+      "gain": 0.13264367,
+      "closer": 1121,
+      "farther": 821,
+      "ties": 0
+    },
+    "shared": {
+      "possible": 3366,
+      "n": 3366,
+      "distinct_hours": 1707,
+      "issues": 80,
+      "luoto": {
+        "mae": 0.54713589,
+        "bias": -0.11383627,
+        "rmse": 0.71539741
+      },
+      "met": {
+        "mae": 0.6818332,
+        "bias": 0.24450602,
+        "rmse": 0.92105947
+      },
+      "gain": 0.13469731,
+      "closer": 1966,
+      "farther": 1400,
+      "ties": 0
+    }
+  },
+  "wind": {
+    "all": {
+      "possible": 4032,
+      "n": 3556,
+      "distinct_hours": 1802,
+      "issues": 82,
+      "luoto": {
+        "mae": 0.73216655,
+        "bias": -0.06996339,
+        "rmse": 0.93911107
+      },
+      "met": {
+        "mae": 1.66660285,
+        "bias": 1.48827295,
+        "rmse": 2.09015998
+      },
+      "gain": 0.9344363,
+      "closer": 2684,
+      "farther": 872,
+      "ties": 0,
+      "ci7": [
+        0.61683445,
+        1.36792025
+      ],
+      "ci14": [
+        0.65148618,
+        1.29575988
+      ],
+      "decision": "insufficient_coverage",
+      "counts": {
+        "eligible": 3556,
+        "missing_observed": 428,
+        "missing_run": 48
+      }
+    },
+    "first": {
+      "possible": 2016,
+      "n": 1778,
+      "distinct_hours": 1778,
+      "issues": 81,
+      "luoto": {
+        "mae": 0.70627057,
+        "bias": 0.03852965,
+        "rmse": 0.90048542
+      },
+      "met": {
+        "mae": 1.66007192,
+        "bias": 1.50708938,
+        "rmse": 2.06532426
+      },
+      "gain": 0.95380135,
+      "closer": 1384,
+      "farther": 394,
+      "ties": 0
+    },
+    "second": {
+      "possible": 2016,
+      "n": 1778,
+      "distinct_hours": 1778,
+      "issues": 81,
+      "luoto": {
+        "mae": 0.75806252,
+        "bias": -0.17845642,
+        "rmse": 0.97620962
+      },
+      "met": {
+        "mae": 1.67313378,
+        "bias": 1.46945651,
+        "rmse": 2.11470403
+      },
+      "gain": 0.91507126,
+      "closer": 1300,
+      "farther": 478,
+      "ties": 0
+    },
+    "shared": {
+      "possible": 3366,
+      "n": 3366,
+      "distinct_hours": 1707,
+      "issues": 80,
+      "luoto": {
+        "mae": 0.72441467,
+        "bias": -0.06390798,
+        "rmse": 0.92974265
+      },
+      "met": {
+        "mae": 1.68732187,
+        "bias": 1.52518645,
+        "rmse": 2.11572747
+      },
+      "gain": 0.9629072,
+      "closer": 2559,
+      "farther": 807,
+      "ties": 0
+    }
+  },
+  "rain": {
+    "all": {
+      "possible": 4032,
+      "n": 3794,
+      "distinct_hours": 1921,
+      "issues": 81,
+      "luoto": {
+        "mae": 0.09042561,
+        "bias": -0.00417489,
+        "rmse": 0.22678769
+      },
+      "met": {
+        "mae": 0.09653446,
+        "bias": 0.0028319,
+        "rmse": 0.25738616
+      },
+      "gain": 0.00610885,
+      "closer": 1176,
+      "farther": 1837,
+      "ties": 781,
+      "events": {
+        "0.1": {
+          "luoto": {
+            "hits": 626,
+            "misses": 164,
+            "false_alarms": 376,
+            "below": 2628,
+            "csi": 0.53687822
+          },
+          "met": {
+            "hits": 531,
+            "misses": 259,
+            "false_alarms": 229,
+            "below": 2775,
+            "csi": 0.52109912
+          }
+        },
+        "1.0": {
+          "luoto": {
+            "hits": 18,
+            "misses": 100,
+            "false_alarms": 9,
+            "below": 3667,
+            "csi": 0.14173228
+          },
+          "met": {
+            "hits": 38,
+            "misses": 80,
+            "false_alarms": 41,
+            "below": 3635,
+            "csi": 0.23899371
+          }
+        }
+      },
+      "ci7": [
+        -0.00177621,
+        0.01397184
+      ],
+      "ci14": [
+        -0.00210678,
+        0.01157341
+      ],
+      "decision": "unresolved",
+      "counts": {
+        "eligible": 3794,
+        "missing_observed": 190,
+        "missing_run": 48
+      }
+    },
+    "first": {
+      "possible": 2016,
+      "n": 1897,
+      "distinct_hours": 1897,
+      "issues": 80,
+      "luoto": {
+        "mae": 0.08239952,
+        "bias": -0.00248685,
+        "rmse": 0.20900259
+      },
+      "met": {
+        "mae": 0.08201951,
+        "bias": 0.00357591,
+        "rmse": 0.22103393
+      },
+      "gain": -0.00038001,
+      "closer": 566,
+      "farther": 920,
+      "ties": 411,
+      "events": {
+        "0.1": {
+          "luoto": {
+            "hits": 318,
+            "misses": 75,
+            "false_alarms": 165,
+            "below": 1339,
+            "csi": 0.56989247
+          },
+          "met": {
+            "hits": 275,
+            "misses": 118,
+            "false_alarms": 94,
+            "below": 1410,
+            "csi": 0.56468172
+          }
+        },
+        "1.0": {
+          "luoto": {
+            "hits": 12,
+            "misses": 47,
+            "false_alarms": 3,
+            "below": 1835,
+            "csi": 0.19354839
+          },
+          "met": {
+            "hits": 25,
+            "misses": 34,
+            "false_alarms": 18,
+            "below": 1820,
+            "csi": 0.32467532
+          }
+        }
+      }
+    },
+    "second": {
+      "possible": 2016,
+      "n": 1897,
+      "distinct_hours": 1897,
+      "issues": 80,
+      "luoto": {
+        "mae": 0.0984517,
+        "bias": -0.00586292,
+        "rmse": 0.24327605
+      },
+      "met": {
+        "mae": 0.11104942,
+        "bias": 0.0020879,
+        "rmse": 0.28920454
+      },
+      "gain": 0.01259771,
+      "closer": 610,
+      "farther": 917,
+      "ties": 370,
+      "events": {
+        "0.1": {
+          "luoto": {
+            "hits": 308,
+            "misses": 89,
+            "false_alarms": 211,
+            "below": 1289,
+            "csi": 0.50657895
+          },
+          "met": {
+            "hits": 256,
+            "misses": 141,
+            "false_alarms": 135,
+            "below": 1365,
+            "csi": 0.48120301
+          }
+        },
+        "1.0": {
+          "luoto": {
+            "hits": 6,
+            "misses": 53,
+            "false_alarms": 6,
+            "below": 1832,
+            "csi": 0.09230769
+          },
+          "met": {
+            "hits": 13,
+            "misses": 46,
+            "false_alarms": 23,
+            "below": 1815,
+            "csi": 0.15853659
+          }
+        }
+      }
+    },
+    "shared": {
+      "possible": 3366,
+      "n": 3366,
+      "distinct_hours": 1707,
+      "issues": 80,
+      "luoto": {
+        "mae": 0.09871607,
+        "bias": -0.00506383,
+        "rmse": 0.23931876
+      },
+      "met": {
+        "mae": 0.10448769,
+        "bias": 0.00115447,
+        "rmse": 0.26978268
+      },
+      "gain": 0.00577162,
+      "closer": 1070,
+      "farther": 1658,
+      "ties": 638,
+      "events": {
+        "0.1": {
+          "luoto": {
+            "hits": 604,
+            "misses": 142,
+            "false_alarms": 363,
+            "below": 2257,
+            "csi": 0.54463481
+          },
+          "met": {
+            "hits": 506,
+            "misses": 240,
+            "false_alarms": 216,
+            "below": 2404,
+            "csi": 0.52598753
+          }
+        },
+        "1.0": {
+          "luoto": {
+            "hits": 18,
+            "misses": 100,
+            "false_alarms": 9,
+            "below": 3239,
+            "csi": 0.14173228
+          },
+          "met": {
+            "hits": 38,
+            "misses": 80,
+            "false_alarms": 40,
+            "below": 3208,
+            "csi": 0.24050633
+          }
+        }
+      }
+    }
+  }
+}
