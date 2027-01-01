@@ -34,7 +34,7 @@ The first day also includes regional guidance. Recent observations adjust near-t
 ### Checks that changed the method
 
 - The newer FM94_1 precipitation field in a second international archive differed from FMI's hourly gauge in about 19% of 5,460 overlapping records. The largest disagreement was 20.2 mm. The final fit and test use the direct FMI measurements.
-- The archived AIFS European ensemble mean contained implausible hourly precipitation early in the series. Its July 2026 mean was about 66.5 mm per hour. This field is excluded before September 2026. Other variables are retained.
+- The archived AIFS European ensemble mean contained implausible hourly precipitation early in the series. Its July 2026 mean was about 66.5 mm per hour. This field is excluded before September 2026. Other variables are retained. The [live quality check](../src/core/quality.ts) also guards against sustained scaling errors. It requires a six-hour sum of at least 200 mm with four or more hours of at least 25 mm each, complete data from at least four other centres, and no product from the comparison set above 10 mm within the window including a two-hour margin. The check uses the median for ensembles. It keeps official forecasts, preserves raw comparisons and displays any exclusion under Data sources.
 - The [amount trials](../artifacts/evaluation/rain-validation.txt) compared the family mean/median blend against alternative statistical estimates. The existing blend had lower daily absolute error in all five lead groups. The [temperature and wind trials](../artifacts/evaluation/validation.txt) support additional model complexity primarily at short temperature leads.
 
 ## 2. Calendar-day test

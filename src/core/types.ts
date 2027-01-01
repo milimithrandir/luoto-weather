@@ -235,5 +235,6 @@ export interface Report {
   warnings?: Warning[]
   nowcast?: Nowcast
   ensembleSize: number
+  omittedRain: string[]
   stale: boolean
 }

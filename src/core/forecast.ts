@@ -13,6 +13,7 @@ import { HELSINKI, MODEL_INFO, models, groups } from './types.ts'
 import { clamp, feels, isNum, last, mean, quantile, vector, weighted } from './math.ts'
 import { atHour, distance, HOUR, isDay, localDate, midnight, MIN, solar } from './time.ts'
 import { condition, dayCondition, observedCondition } from './conditions.ts'
+import { rainOutliers, screenedBundle } from './quality.ts'
 import { likelihood } from './scenarios.ts'
 import { localEstimate, type Inputs } from './local.ts'
 
@@ -319,6 +320,8 @@ export function makeReport(b: Bundle, now = Date.now()): Report | undefined {
   const asOf = Math.max(0, ...freshReceipts.map(([, v]) => v!.at)) || b.at
   const stale = now - asOf > 3 * HOUR || b.at < now - 45 * MIN || now < b.at - 5 * MIN
   const at = stale ? Math.min(b.at, asOf) : now
+  const omittedRain = rainOutliers(b, atHour(at))
+  b = screenedBundle(b, omittedRain)
   const local = distance(b.place, HELSINKI) < 2.5
   const sourceObs = last(b.observations.filter((o) => o.time <= at + MIN))
   const station =
@@ -369,6 +372,7 @@ export function makeReport(b: Bundle, now = Date.now()): Report | undefined {
     asOf,
     sources,
     ensembleSize,
+    omittedRain,
     stale,
   }
 }

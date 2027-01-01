@@ -1,4 +1,5 @@
 import { ChevronRight, Database, MapPin } from 'lucide-react'
+import { rainLabels } from '../core/quality.ts'
 import { isNum } from '../core/math.ts'
 import { clock, dayMonth, localDate } from '../core/time.ts'
 import { models, sourceNames, type Bundle, type FeedKey, type Lang, type Report } from '../core/types.ts'
@@ -37,6 +38,14 @@ function Sources({ r, b, lang, close }: Props) {
           ? `Käytössä on ${r.sources.length} ennustetuotetta ja ${r.ensembleSize} parvien jäsentä. Sama säämalli voi esiintyä useassa tuotteessa.`
           : `${r.sources.length} forecast products have data for this location. ${r.ensembleSize} ensemble members have a temperature for the next hour. Several products share an underlying model.`}
       </p>
+      {!!r.omittedRain.length && (
+        <p className="notice">
+          {fi
+            ? 'Luoto ei käytä seuraavien tuotteiden poikkeuksellisia sademääriä. Muut mallit eivät tue arvoja.'
+            : 'Luoto excluded unusually large precipitation amounts from the following products. Other centres showed little precipitation.'}{' '}
+          {rainLabels(r.omittedRain)}
+        </p>
+      )}
       {isStandalone() && (
         <p className="notice">
           {fi

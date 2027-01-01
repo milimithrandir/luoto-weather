@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CloudDrizzle, CloudRain, CloudRainWind, Droplets, Snowflake, Wind } from 'lucide-react'
 import { type Bundle, type Day, type Lang, type Report } from '../core/types.ts'
 import { HOUR, dayMonth, weekday } from '../core/time.ts'
+import { screenedGroups } from '../core/quality.ts'
 import { isNum } from '../core/math.ts'
 import {
   dailyRanges,
@@ -32,7 +33,8 @@ export function Risks({
   const [picked, setPicked] = useState(day.date)
   const d = r.days.find((v) => v.date === picked) ?? day
   const fi = lang === 'fi'
-  const table = riskTable(b.ensemble, d, r.at)
+  const groups = screenedGroups(b.ensemble, r.omittedRain)
+  const table = riskTable(groups, d, r.at)
   const labels = fi
     ? [
         'Sadetta vähintään 0,1 mm tunnissa',
@@ -91,7 +93,7 @@ export function Risks({
           · {dayMonth(d.start + 12 * HOUR, lang)}
         </h3>
         {ranges ? (
-          <RangeValues b={b} d={d} at={r.at} lang={lang} />
+          <RangeValues groups={groups} d={d} at={r.at} lang={lang} />
         ) : (
           <>
             <p className="hint">
@@ -152,7 +154,7 @@ export function Risks({
               </tr>
             </thead>
             <tbody>
-              {(b.ensemble ?? []).map((g) => (
+              {(groups ?? []).map((g) => (
                 <tr key={g.name}>
                   <th>{ensembleNames[g.name] ?? g.name}</th>
                   {(['one', 'five', 'freeze'] as const).map((k) => (
@@ -168,9 +170,19 @@ export function Risks({
   )
 }
 
-function RangeValues({ b, d, at, lang }: { b: Bundle; d: Day; at: number; lang: Lang }) {
+function RangeValues({
+  groups,
+  d,
+  at,
+  lang,
+}: {
+  groups: Bundle['ensemble']
+  d: Day
+  at: number
+  lang: Lang
+}) {
   const fi = lang === 'fi'
-  const values = dailyRanges(b.ensemble, d, at)
+  const values = dailyRanges(groups, d, at)
   const labels: Record<RangeKey, [string, string]> = {
     high: [fi ? 'Ylin' : 'High', '°C'],
     low: [fi ? 'Alin' : 'Low', '°C'],

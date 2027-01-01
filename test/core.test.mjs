@@ -469,3 +469,49 @@ test('Each system contributes equal mass to full 25-hour day ranges', async () =
     }
   }
 })
+
+test('Sustained precipitation scale errors are isolated without changing raw data', async () => {
+  const { rainOutliers, screenedBundle } = await import('../src/core/quality.ts')
+  const b = bundle(),
+    t = atHour(T)
+  const times = Array.from({ length: 6 }, (_, i) => t + i * HOUR)
+  const g = b.ensemble.find((g) => g.name.includes('aifs'))
+  assert.deepEqual(makeReport(b, T).omittedRain, [])
+  for (const time of times) {
+    for (const table of Object.values(b.members)) if (table[time]) table[time].rain = 0
+    b.members.aifsmean[time].rain = 80
+    g.rain[time] = Array(g.count).fill(70)
+  }
+  const bad = ['aifsmean', g.name]
+  assert.deepEqual(rainOutliers(b, t), bad)
+  const filtered = screenedBundle(b, bad)
+  assert.equal(filtered.members.aifsmean[t].temp, b.members.aifsmean[t].temp)
+  assert.equal(filtered.members.aifsmean[t].rain, undefined)
+  assert.equal(filtered.ensemble.find((x) => x.name === g.name).rain[t], undefined)
+  assert.equal(b.members.aifsmean[t].rain, 80)
+  assert.equal(g.rain[t][0], 70)
+  const r = makeReport(b, T),
+    cleanReport = makeReport(filtered, T)
+  assert.deepEqual(r.omittedRain, bad)
+  assert.equal(r.days[0].rain, cleanReport.days[0].rain)
+  assert.equal(r.days[0].pop, cleanReport.days[0].pop)
+  b.members.fmi[t + HOUR].rain = 16
+  assert.deepEqual(rainOutliers(b, t), [])
+  b.members.fmi[t + HOUR].rain = 0
+  b.members = { aifsmean: b.members.aifsmean, ifs: b.members.ifs, icon: b.members.icon, gfs: b.members.gfs }
+  assert.deepEqual(rainOutliers(b, t), [])
+})
+test('Keep credible isolated cloudbursts, official forecasts and individual extreme simulations', async () => {
+  const { rainOutliers } = await import('../src/core/quality.ts')
+  const b = bundle(),
+    t = atHour(T)
+  for (const i of [0, 1, 2, 3, 4, 5]) {
+    const time = t + i * HOUR
+    b.members.fmi[time].rain = 60
+    b.members.aifsmean[time].rain = i === 0 ? 215 : 0
+    b.ensemble[0].rain[time][0] = 200
+  }
+  assert.deepEqual(rainOutliers(b, t), [])
+  delete b.members.fmi
+  assert.deepEqual(rainOutliers(b, t), [])
+})
