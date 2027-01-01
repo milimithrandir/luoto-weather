@@ -465,3 +465,42 @@ select {
     overflow-wrap: anywhere;
   }
 }
+
+.station-study .benchmark-config {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  margin: 16px 0 22px;
+  padding-top: 16px;
+}
+.station-study .benchmark-config select {
+  min-width: 0;
+  width: 100%;
+}
+.station-study .subtle,
+.station-study .hint + .hint {
+  margin-bottom: 10px;
+}
+.site-errors .peer-board {
+  margin: 15px 0 19px;
+}
+.station-study .regional-sites {
+  margin: 12px 0 17px;
+}
+.regional-sites th:first-child {
+  overflow-wrap: anywhere;
+}
+.regional-sites small {
+  color: var(--muted);
+}
+.regional-sites td {
+  white-space: nowrap;
+}
+.regional-extra {
+  margin-block: 9px;
+}
+@media (max-width: 540px) {
+  .station-study .benchmark-config {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
