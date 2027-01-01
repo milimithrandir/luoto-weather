@@ -60,6 +60,8 @@ node scripts/station-inputs.mjs
 
 To create these files from scratch, first retrieve the raw inputs in a checkout without the generated outputs. Run the fitting command with `--pack --write`, the MET reader with `--pack` and the prediction program with `--pack --write`. The writing modes refuse to replace the original data. Numerical solvers can differ slightly across processors. The fitting check tolerates small floating-point differences and inference always uses the public coefficient file.
 
+The [Linux replay](https://github.com/milimithrandir/luoto-weather/actions/runs/53091171582) detected a byte difference after two versions of Node on macOS regenerated identical forecasts. The check now verifies the original bytes using the [published hashes](inputs.sha256), reports the number and maximum of any replay differences, and requires exact equality for every field except the regenerated station estimate. Only for that calculation, which includes trigonometric functions, is an absolute difference up to 10⁻¹² °C allowed. Any missing or changed nonnumeric value still fails. Scoring always uses the exact stored forecast bytes. This numerical check does not alter a score, pair or threshold.
+
 ## Test readings and results
 
 The [public seal](https://github.com/milimithrandir/luoto-weather/tree/925bf7e1f56497e0bbe361ee98da548bb0eb91e4/artifacts/evaluation/stations) contains the inputs and both sets of forecasts. Only after verifying this commit on the remote branch did we retrieve the later observations. The [readings](observations.json.gz) include the original hourly responses and query parameters, grouped by site and month. FMI may make corrections in its public database later.

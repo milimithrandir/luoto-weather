@@ -21,9 +21,49 @@ const raw = async (name) => {
   const data = await readFile(name)
   return name.endsWith('.gz') ? gunzipSync(data) : data
 }
+// The immutable ledger is the only input to scoring, on every platform.
+// For the independent replay, some V8 builds round trig functions differently.
+// Report the largest discrepancy. Reject changes to any other field or to a
+// single stored byte (including in every model's original archived forecast).
+const seal = await readFile(dir + 'inputs.sha256')
+assert.equal(sha(seal), 'a5f6e1706d4dedf00ba1d4654ef0048c765a19f8006b9a28d134f5c00376da1d')
+if (!write && !testOnly) {
+  for (const line of seal.toString().trim().split('\n')) {
+    const [expected, file] = line.split('  ')
+    assert.equal(sha(await readFile(file)), expected, file)
+  }
+}
+function compareCandidate(expected, actual) {
+  const saved = expected.toString().split('\n'),
+    fresh = actual.toString().split('\n')
+  assert.equal(fresh.length, saved.length)
+  assert.equal(saved[0].split(',')[7], 'candidate')
+  let n = 0,
+    largest = 0
+  for (let i = 0; i < saved.length; i++) {
+    if (saved[i] === fresh[i]) continue
+    const a = saved[i].split(','),
+      b = fresh[i].split(',')
+    const x = a[7],
+      y = b[7]
+    assert.ok(i > 0 && x && y && isNum(+x) && isNum(+y), 'Missing station adjustment on row ' + i)
+    b[7] = x
+    assert.deepEqual(b, a, 'Different non-station field on row ' + i)
+    n++
+    largest = Math.max(largest, Math.abs(+x - +y))
+  }
+  console.log(
+    'Station estimate replay differences:',
+    n,
+    'of 45360. Maximum absolute difference in °C:',
+    largest,
+  )
+  assert.ok(largest <= 1e-12, 'Station estimate mismatch in °C: ' + largest)
+}
 async function save(name, bytes) {
   const b = Buffer.from(bytes)
   if (write) await writeFile(dir + name, name.endsWith('.gz') ? gzipSync(b, { level: 9 }) : b, { flag: 'wx' })
+  else if (name === 'forecasts.csv.gz') compareCandidate(await raw(dir + name), b)
   else assert.ok((await raw(dir + name)).equals(b), 'Different ' + name)
   console.log(name, sha(b))
 }
