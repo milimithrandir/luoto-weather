@@ -18,6 +18,7 @@ import { Atmosphere } from './Atmosphere.tsx'
 import { StationOutlook } from './StationOutlook.tsx'
 import { stationFor } from '../data/pointStations.ts'
 import { History } from './History.tsx'
+import { initialPlan } from '../core/outdoor.ts'
 import { Daylight, Planner, ShortRain } from './Planning.tsx'
 import { RadarMap } from './Map.tsx'
 import { Compare } from './Compare.tsx'
@@ -150,6 +151,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle, choose }: Re
   const fi = lang === 'fi'
   const { r, b, now, busy, book, copies, stored, offline, refresh } = useWeather(place)
   const [view, setView] = useState<string>()
+  const [plan, updatePlan] = useState(initialPlan)
   const day = r?.days.find((d) => d.date === view) ?? r?.days[0]
   const props = r && { r, lang, open }
   const current = props && day && { ...props, day }
@@ -216,7 +218,9 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle, choose }: Re
             {props && (
               <div className="below-map">
                 <ShortRain {...props} />
-                {current && <Planner {...current} groups={b?.ensemble} earlier={copies} />}
+                {current && (
+                  <Planner {...current} b={b} earlier={copies} plan={plan} updatePlan={updatePlan} />
+                )}
               </div>
             )}
           </>
@@ -248,7 +252,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle, choose }: Re
                 <RadarMap place={place} lang={lang} at={now} lightning={b?.lightning} mini />
                 <div className="column charts">
                   <Hourly key={current.day.date} {...current} b={b} />
-                  <Planner {...current} groups={b?.ensemble} earlier={copies} />
+                  <Planner {...current} b={b} earlier={copies} plan={plan} updatePlan={updatePlan} />
                 </div>
                 <div className="column extras">
                   <ShortRain {...props} />
@@ -296,7 +300,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle, choose }: Re
           </section>
         )}
       </main>
-      {r && b && <PrintReport r={r} b={b} lang={lang} />}
+      {r && b && <PrintReport r={r} b={b} lang={lang} plan={plan} />}
       <Footer r={r} lang={lang} open={open} />
       {sheet === 'warnings' ? (
         <Warnings r={r} lang={lang} close={close} />

@@ -14,7 +14,9 @@ import { Changes } from './Changes.tsx'
 import { useRadarGuidance } from './radarGuidance.ts'
 import { dailyBrief } from './outlook.ts'
 import { noWindow, outdoorWindow } from '../core/outdoor.ts'
-import type { EnsembleGroup } from '../core/types.ts'
+import { PlanningLimits, withinLabel, type PlanProps } from './PlanningLimits.tsx'
+import { periodReader, riskLabels, offered } from './periods.ts'
+import type { Bundle } from '../core/types.ts'
 import { likelihood } from '../core/scenarios.ts'
 import { screenedGroups } from '../core/quality.ts'
 import { bySeverity } from '../core/warnings.ts'
@@ -341,14 +343,18 @@ export function Planner({
   day,
   lang,
   open,
-  groups,
+  b,
   earlier,
-}: DayProps & { groups?: EnsembleGroup[]; earlier: PreviousForecast[] }) {
-  const [length, setLength] = useState<1 | 2 | 3>(3)
-  const [daylightOnly, setDaylight] = useState(false)
+  plan,
+  updatePlan,
+}: DayProps & PlanProps & { b?: Bundle; earlier: PreviousForecast[] }) {
+  const { length, daylightOnly } = plan
   const fi = lang === 'fi',
-    { slot, reason } = outdoorWindow(day, r.at, { length, daylightOnly, warnings: r.warnings })
-  const simulations = screenedGroups(groups, r.omittedRain)
+    { slot, reason } = outdoorWindow(day, r.at, { ...plan, warnings: r.warnings })
+  const simulations = screenedGroups(b?.ensemble, r.omittedRain)
+  const probs = slot && length === 3 && b ? periodReader(b, r)(slot.start).probabilities : {}
+  const labels = riskLabels(lang)
+  const known = offered.filter((k) => isNum(probs[k]))
   const risk = slot && likelihood(simulations, slot.times, 'wet').pop
   // A local shower can disappear in the blended amount. Keep each complete
   // simulation together, then give each eligible ensemble equal weight.
@@ -358,7 +364,7 @@ export function Planner({
   const spread = day.uncertainty
   const title = day.isToday && !r.stale ? (fi ? 'Tänään' : 'Today') : weekday(day.start + 12 * HOUR, lang)
   const label = slot
-    ? slot.rain < 0.2 && slot.pop < 35 && (risk ?? 100) < 35
+    ? slot.rain < 0.1 && slot.pop < 35 && (risk ?? probs.wet ?? 100) < 35 && (probs.wet ?? 0) < 35
       ? fi
         ? 'Todennäköisesti poutaa'
         : 'Likely dry'
@@ -413,86 +419,116 @@ export function Planner({
           )}
         </div>
       )}
-      <div className="window-settings">
-        <div className="segments" role="group" aria-label={fi ? 'Ajanjakson pituus' : 'Window length'}>
-          {([1, 2, 3] as const).map((n) => (
-            <button
-              type="button"
-              className={n === length ? 'active' : ''}
-              key={n}
-              aria-pressed={n === length}
-              onClick={() => setLength(n)}
-            >
-              {n} {fi ? 't' : 'h'}
-            </button>
-          ))}
-        </div>
-        <label>
-          <input
-            type="checkbox"
-            name="daylight"
-            checked={daylightOnly}
-            onChange={(e) => setDaylight(e.target.checked)}
-          />
-          {fi ? 'Vain päivänvalossa' : 'Daylight only'}
-        </label>
-      </div>
-      <div aria-live="polite">
-        {slot ? (
-          <div className="slot">
-            <div className="slot-icon">
-              <Footprints size={22} />
+      {r.stale ? (
+        <p className="hint">
+          {fi
+            ? 'Päivitä ennuste, niin voit etsiä sopivaa ulkoiluaikaa.'
+            : 'Refresh the forecast to find a time to go outside.'}
+        </p>
+      ) : (
+        <>
+          <div className="window-settings">
+            <div className="segments" role="group" aria-label={fi ? 'Ajanjakson pituus' : 'Window length'}>
+              {([1, 2, 3] as const).map((n) => (
+                <button
+                  type="button"
+                  className={n === length ? 'active' : ''}
+                  key={n}
+                  aria-pressed={n === length}
+                  onClick={() => updatePlan({ ...plan, length: n })}
+                >
+                  {n} {fi ? 't' : 'h'}
+                </button>
+              ))}
             </div>
-            <div>
-              <span className="muted">{label}</span>
-              <strong>{period}</strong>
-              <span>{indicator}</span>
-            </div>
-            <div className="slot-details">
-              <span>
-                <CloudRain size={17} />
-                {amount(slot.rain, lang)}
-              </span>
-              <span>
-                <Wind size={17} />
-                {windText(slot.wind, lang)}
-              </span>
-            </div>
+            <label>
+              <input
+                type="checkbox"
+                name="daylight"
+                checked={daylightOnly}
+                onChange={(e) => updatePlan({ ...plan, daylightOnly: e.target.checked })}
+              />
+              {fi ? 'Vain päivänvalossa' : 'Daylight only'}
+            </label>
           </div>
-        ) : (
-          <p className="hint">{noWindow(reason, lang)}</p>
-        )}
-        {slot && (
-          <p className="hint">
-            {isNum(risk) &&
-              (fi
-                ? chance(risk, lang) + ' parvien jäsenistä ennustaa sadetta jaksolle. '
-                : chance(risk, lang) + ' of simulations show precipitation during this window. ')}
-            {fi
-              ? 'Valinta huomioi sateen, tuulen ja päivänvalon.'
-              : 'Chosen for precipitation, wind and daylight.'}
-            {warning && (fi ? ' Varoitusajat on rajattu pois.' : ' Times under warning are excluded.')}
-          </p>
-        )}
-        {isNum(burst) && burst >= 10 && (
-          <p className="hint conflict window-peak">
-            {fi
-              ? 'Keskimäärin ' +
-                chance(burst, lang) +
-                ' parvien jäsenistä ennustaa vähintään 2 mm sadetta jollekin jakson tunnille. Jokainen parvi painaa yhtä paljon.'
-              : chance(burst, lang) +
-                ' of simulations show at least 2 mm of precipitation in one hour of this window. Each ensemble has equal weight.'}
-          </p>
-        )}
-        {slot && !r.warnings && (
-          <p className="hint conflict">
-            {fi
-              ? 'Varoituksia ei saatu, joten niitä ei ole huomioitu.'
-              : 'FMI warnings are unavailable, so this period has not been checked against them.'}{' '}
-            <External href={warningLink(lang)}>{fi ? 'Tarkista varoitukset' : 'Check warnings'}</External>
-          </p>
-        )}
-      </div>
+          <PlanningLimits plan={plan} updatePlan={updatePlan} lang={lang} at={day.start} />
+          <div aria-live="polite">
+            {slot ? (
+              <div className="slot">
+                <div className="slot-icon">
+                  <Footprints size={22} />
+                </div>
+                <div>
+                  <span className="muted">{label}</span>
+                  <strong>{period}</strong>
+                  <span>{indicator}</span>
+                </div>
+                <div className="slot-details">
+                  <span>
+                    <CloudRain size={17} />
+                    {withinLabel('rain', slot.rain, plan, lang)}
+                  </span>
+                  <span>
+                    <Wind size={17} />
+                    {withinLabel('wind', slot.wind, plan, lang)}
+                  </span>
+                  <span className="slot-gust">
+                    {fi ? 'Puuskat' : 'Gusts'} {withinLabel('gust', slot.gust, plan, lang)}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <p className="hint">{noWindow(reason, lang)}</p>
+            )}
+            {known.length > 0 && (
+              <div className="slot-risks">
+                <span>{fi ? 'Helsingin arvio · 3 tuntia' : 'Helsinki chances · 3 hours'}</span>
+                {known.map((k) => (
+                  <span key={k}>
+                    {labels[k]} <b>{chance(probs[k], lang)}</b>
+                  </span>
+                ))}
+              </div>
+            )}
+            {slot && (
+              <p className="hint">
+                {!isNum(probs.wet) &&
+                  isNum(risk) &&
+                  (fi
+                    ? chance(risk, lang) + ' parvien jäsenistä ennustaa sadetta jaksolle. '
+                    : chance(risk, lang) + ' of simulations show precipitation during this window. ')}
+                {fi
+                  ? 'Valinta huomioi sateen, tuulen ja päivänvalon.'
+                  : 'Chosen for precipitation, wind and daylight.'}
+                {!isNum(slot.gust) &&
+                  (fi ? ' Osa puuskaennusteista puuttuu.' : ' Some gust forecasts are missing.')}
+                {warning && (fi ? ' Varoitusajat on rajattu pois.' : ' Times under warning are excluded.')}
+              </p>
+            )}
+            {isNum(burst) && burst >= 10 && (
+              <p className="hint conflict window-peak">
+                {known.length > 0 && (
+                  <b>{fi ? 'Erillinen parviennuste. ' : 'Separate ensemble forecast. '}</b>
+                )}
+                {fi
+                  ? 'Keskimäärin ' +
+                    chance(burst, lang) +
+                    ' parvien jäsenistä ennustaa vähintään 2 mm sadetta jollekin jakson tunnille. Jokainen parvi painaa yhtä paljon.'
+                  : chance(burst, lang) +
+                    ' of simulations show at least 2 mm of precipitation in one hour of this window. Each ensemble has equal weight.'}
+              </p>
+            )}
+            {slot && !r.warnings && (
+              <p className="hint conflict">
+                {fi
+                  ? 'Varoituksia ei saatu, joten niitä ei ole huomioitu.'
+                  : 'FMI warnings are unavailable, so this period has not been checked against them.'}{' '}
+                <External href={warningLink(lang)}>{fi ? 'Tarkista varoitukset' : 'Check warnings'}</External>
+              </p>
+            )}
+          </div>
+        </>
+      )}
       <div className="spread-summary">
         <div>
           <h3>{fi ? 'Lämpötilaennusteiden hajonta' : 'Temperature spread'}</h3>

@@ -1070,8 +1070,90 @@ footer .external {
   height: 16px;
   margin: 0;
 }
-.window-settings + .slot,
-.window-settings + div .slot {
+.planning-limits {
+  margin-bottom: 12px;
+  color: var(--sub);
+  border-block: 1px solid var(--line);
+}
+.planning-limits summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
+  gap: 10px;
+  padding: 7px 0;
+  color: var(--link);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 610;
+  list-style: none;
+}
+.planning-limits summary::-webkit-details-marker {
+  display: none;
+}
+.planning-limits[open] summary svg {
+  transform: rotate(180deg);
+}
+.planning-limits small {
+  display: block;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 520;
+  margin-top: 3px;
+  line-height: 1.55;
+}
+.planning-limits .link {
+  margin: 0 0 10px;
+  font-size: 13px;
+  gap: 5px;
+}
+.limit-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 10px;
+  padding: 6px 0 3px;
+}
+.limit-fields label {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: end;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.limit-fields select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  font-size: 14px;
+}
+.slot-details .slot-gust {
+  display: block;
+  color: var(--sub);
+  font-size: 12px;
+}
+.slot-risks {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 6px;
+  font-size: 13px;
+  color: var(--sub);
+  font-weight: 500;
+  margin: 14px 0 8px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+.slot-risks span:first-child {
+  flex-basis: 100%;
+  font-weight: 620;
+  color: var(--text);
+}
+.slot-risks b {
+  color: var(--text);
+}
+.planning-limits + div .slot {
   margin-top: 13px;
 }
 

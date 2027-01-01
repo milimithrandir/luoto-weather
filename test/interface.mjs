@@ -353,7 +353,7 @@ async function widthCheck(p, label) {
     if (document.documentElement.scrollWidth > window.innerWidth + 1)
       problems.push('body ' + document.documentElement.scrollWidth + '/' + innerWidth)
     for (const node of document.querySelectorAll(
-      'h1,h2,.day,.hour-col,.hero-data,.segments,.hour-grid,.panel,.day-temps,nav,.hero-actions,.day-caption,.hero-title,.alert-tiny,.sky,.slot,.window-settings,.sun-labels,.rate-labels',
+      'h1,h2,.day,.hour-col,.hero-data,.segments,.hour-grid,.panel,.day-temps,nav,.hero-actions,.day-caption,.hero-title,.alert-tiny,.sky,.slot,.window-settings,.planning-limits,.slot-risks,.sun-labels,.rate-labels',
     )) {
       const r = node.getBoundingClientRect()
       if (!r.width || node.closest('dialog:not([open])')) continue
@@ -482,7 +482,25 @@ try {
   assert.doesNotMatch(await p.locator('.planning').innerText(), /has not been checked/)
   await p.locator('.window-settings input').uncheck()
   await p.locator('.window-settings button').last().click()
-  mark('Daylight and duration constraints, full periods outside warning times and print action')
+  await p.locator('.planning-limits summary').click()
+  assert.match(await p.locator('.slot-risks').innerText(), /Wind ≥6 m\/s/)
+  await p.locator('select[name="limit-wind"]').selectOption('4')
+  assert.match(await p.locator('.slot-details').innerText(), /<4 m\/s/)
+  assert.match(await p.locator('.paper-days').textContent(), /Wind speed <4 m\/s/)
+  await p.locator('select[name="limit-gust"]').selectOption('8')
+  assert.equal(await p.locator('.slot').count(), 0)
+  assert.match(await p.locator('.planning').innerText(), /within your limits/)
+  await p.locator('select[name="limit-rain"]').selectOption('0.1')
+  await p.locator('.day-list button').nth(4).click()
+  assert.equal(await p.locator('select[name="limit-gust"]').inputValue(), '8')
+  assert.match(await p.locator('.slot-gust').innerText(), /Gusts [67] m\/s/)
+  assert.match(await p.locator('.paper-days').textContent(), /Total precipitation <0.1 mm/)
+  await p.locator('.day-list button').nth(3).click()
+  await p.locator('.planning-limits button').click()
+  assert.equal(await p.locator('select[name="limit-wind"]').inputValue(), '')
+  assert.equal(await p.locator('.slot').count(), 1)
+  await p.locator('.planning-limits summary').click()
+  mark('Daylight, duration, rain and wind limits, exclusions and matching print suggestions')
   assert.match(await p.locator('.hourly .title-pair').innerText(), /3 Jan/)
   await p.locator('.plan-warning').click()
   await p.keyboard.press('Escape')
@@ -1062,7 +1080,9 @@ try {
   assert.match(await stale.locator('main>.notice').innerText(), /Saved forecast/)
   assert.equal(await stale.locator('main').getAttribute('data-warnings'), 'missing')
   assert.equal(await stale.locator('main').getAttribute('data-nowcast'), '0')
-  assert.equal(await stale.locator('.window-risk, .paper-chance').count(), 0)
+  assert.equal(await stale.locator('.window-risk, .paper-chance, .slot, .planning-limits').count(), 0)
+  assert.doesNotMatch(await stale.locator('.paper-days').textContent(), /Suggested/)
+  assert.match(await stale.locator('.planning').innerText(), /Refresh the forecast/)
   assert.doesNotMatch(
     await stale.locator('.forecast-grid').innerText(),
     /\b(Now|Today|Next \d+ h|Past 24 hours)\b/i,
@@ -1109,7 +1129,14 @@ try {
   await showers.getByRole('button', { name: 'Suomi' }).click()
   assert.match(await showers.locator('.window-peak').innerText(), /vähintään 2 mm sadetta/)
   assert.doesNotMatch(await showers.locator('.window-peak').innerText(), /rankkasade/i)
+  await showers.locator('.planning-limits summary').click()
+  await showers.locator('select[name="limit-rain"]').selectOption('0.1')
+  await showers.locator('select[name="limit-gust"]').selectOption('8')
+  await showers.locator('select[name="limit-wind"]').selectOption('4')
+  assert.match(await showers.locator('.planning-limits summary').innerText(), /Sademäärä <0,1 mm/)
   await widthCheck(showers, 'Finnish precipitation peak at 320 pixels')
+  await audit(showers, 'Rain and wind controls at 320 pixels')
+  await showers.locator('.planning').screenshot({ path: checksFolder + 'limits-fi.png' })
   await showers.close()
   const settled = await showery(0)
   assert.equal(await settled.locator('.window-peak').count(), 0)

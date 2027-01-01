@@ -1,7 +1,8 @@
 import type { Bundle, Day, Lang, Report } from '../core/types.ts'
 import { isNum } from '../core/math.ts'
 import { HOUR, clock, dayMonth, formatted, localDate, weekday } from '../core/time.ts'
-import { outdoorWindow } from '../core/outdoor.ts'
+import { planDescription } from './PlanningLimits.tsx'
+import { outdoorWindow, type Plan } from '../core/outdoor.ts'
 import { bySeverity } from '../core/warnings.ts'
 import { Brand, WeatherIcon } from './icons.tsx'
 import { amount, briefDate, chance, degree, describe, headline, num, windText } from './format.ts'
@@ -142,13 +143,13 @@ function TimeStrip({ b, r, lang }: Props & { b: Bundle }) {
   )
 }
 
-function DayLine({ d, lang, r }: { d: Day; lang: Lang; r: Report }) {
+function DayLine({ d, lang, r, plan }: { d: Day; lang: Lang; r: Report; plan: Plan }) {
   const at = r.at
   const fi = lang === 'fi',
     sun = d.sun
   const wet = wettestPeriod(d.hours, at)
   const ice = freezingPeriods(d, at)
-  const slot = !d.partial && outdoorWindow(d, at, { warnings: r.warnings }).slot
+  const slot = !r.stale && !d.partial && outdoorWindow(d, at, { ...plan, warnings: r.warnings }).slot
   const daylight =
     sun.polar === 'up'
       ? fi
@@ -220,7 +221,7 @@ function DayLine({ d, lang, r }: { d: Day; lang: Lang; r: Report }) {
   )
 }
 
-export function PrintReport({ r, b, lang }: Props & { b: Bundle }) {
+export function PrintReport({ r, b, lang, plan }: Props & { b: Bundle; plan: Plan }) {
   const fi = lang === 'fi',
     h = r.current
   const date = formatted(r.at, lang, { day: 'numeric', month: 'long', year: 'numeric' })
@@ -285,20 +286,25 @@ export function PrintReport({ r, b, lang }: Props & { b: Bundle }) {
           </thead>
           <tbody>
             {r.days.map((d) => (
-              <DayLine d={d} key={d.date} lang={lang} r={r} />
+              <DayLine d={d} key={d.date} lang={lang} r={r} plan={plan} />
             ))}
           </tbody>
         </table>
         <p className="paper-fine">
-          {fi
-            ? 'Ensimmäinen päivä kattaa jäljellä olevat tunnit. Osuus kertoo, kuinka monessa ennusteessa sataa vähintään 0,1 mm tunnissa. Tuuli ja puuskat ovat jakson suurimmat nopeudet (m/s). Ehdotettu jakso huomioi sateen, tuulen ja valoisuuden. ' +
-              (warnings
-                ? 'Tiedossa olevat varoitusajat on rajattu pois.'
-                : 'Varoituksia ei saatu, joten niitä ei ole huomioitu.')
-            : 'The first day covers the hours left. Wet share is the fraction of simulations with at least 0.1 mm in any hour. Wind and gusts show peak speeds in m/s. Suggested periods balance precipitation, wind and daylight' +
-              (warnings
-                ? ' and exclude known warnings.'
-                : '. They have not been checked against warnings, which were unavailable.')}
+          {r.stale
+            ? fi
+              ? 'Tuuli ja puuskat ovat jakson suurimmat nopeudet (m/s). Päivitä ennuste ennen ulkoiluajan valintaa.'
+              : 'Wind and gusts show peak speeds in m/s. Refresh this forecast before choosing a time to go outside.'
+            : fi
+              ? 'Ensimmäinen päivä kattaa jäljellä olevat tunnit. Osuus kertoo, kuinka monessa ennusteessa sataa vähintään 0,1 mm tunnissa. Tuuli ja puuskat ovat jakson suurimmat nopeudet (m/s). Ehdotettu jakso huomioi sateen, tuulen ja valoisuuden. ' +
+                (warnings
+                  ? 'Tiedossa olevat varoitusajat on rajattu pois.'
+                  : 'Varoituksia ei saatu, joten niitä ei ole huomioitu.')
+              : 'The first day covers the hours left. Wet share is the fraction of simulations with at least 0.1 mm in any hour. Wind and gusts show peak speeds in m/s. Suggested periods balance precipitation, wind and daylight' +
+                (warnings
+                  ? ' and exclude known warnings.'
+                  : '. They have not been checked against warnings, which were unavailable.')}{' '}
+          {!r.stale && planDescription(plan, lang)}
         </p>
       </section>
       <TimeStrip r={r} b={b} lang={lang} />
