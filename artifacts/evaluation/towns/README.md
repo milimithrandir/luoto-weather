@@ -21,3 +21,16 @@ The 10 km limit leaves seven towns. The selection skews south. The maximum possi
 Reproduce the selection from the repository root with `node scripts/town-stations.mjs`. The 54 historical forecast runs reuse the original seven-station protocol, dates and provider error messages for previously unavailable products. Only locations change. The new requests appear in [the separate reader](../../../calibration/towns.py).
 
 [FMI open data](https://en.ilmatieteenlaitos.fi/open-data) and model providers via [Open-Meteo](https://open-meteo.com/en/docs/single-runs-api) · [Credits and terms](../../../DATA.md).
+
+## One fit for all towns
+
+The [earlier instrument data](../stations/training.json.gz) supplied 75,021 valid temperatures at 75,432 possible station-hours from January 2025 through 25 March 2026. All five training leads used those same hours. The [training coverage](training.csv) lists every site’s contribution and model eligibility. The [coefficients](fit.json) have no parameters for any test town. The direct relationships between the predictors and observations were fixed on the earlier seven stations. The app’s [general estimate](../../../src/core/forecast.ts) and the pooled estimate use [the same replay](../../../scripts/temperature-ledger.mjs) as the previous evaluation.
+
+Inspect the [list of frozen inputs and code](frozen.sha256). Check the selection, fit and shared replay from the repository root without a network connection.
+
+```sh
+node scripts/town-stations.mjs
+.venv/bin/python calibration/town_fit.py
+node scripts/town-inputs.mjs --fit-only
+node scripts/station-inputs.mjs
+```
