@@ -4,9 +4,8 @@
 import assert from 'node:assert/strict'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { observationUrl, USER_AGENT } from '../src/data/load.ts'
-import { parseStations } from '../src/data/parsers.ts'
 import { HOUR, iso } from '../src/core/time.ts'
-import { isNum, mean } from '../src/core/math.ts'
+import { clean, isNum, mean } from '../src/core/math.ts'
 
 const dir = 'artifacts/evaluation/'
 const fields = ['temp', 'wind', 'rain']
@@ -43,6 +42,13 @@ if (process.argv[2] === 'seal') {
 } else {
   const { sets } = await read(path)
   const latest = Date.now()
+  // Keep the five-day check reproducible even after the live six-day
+  // window has rolled past these observations. The pilot shares a site
+  // with Helsinki so cover all samples in one query per station.
+  const end = Math.min(
+    latest,
+    Math.max(...Object.values(sets).map((s) => Date.parse(s.values.at(-1)[0]))) + HOUR,
+  )
   const file = dir + 'measurements.json'
   const download = process.argv[2] === 'verify'
   const data = download ? { retrieved: iso(latest), readings: {} } : await read(file)
@@ -52,19 +58,31 @@ if (process.argv[2] === 'seal') {
     const { place, station, issued, values } = sets[key]
     assert.ok(station.distance <= 10)
     if (download && !data.readings[station.id]) {
-      const res = await fetch(observationUrl(place, latest, station.id), {
+      const res = await fetch(observationUrl(place, end, station.id), {
         headers: { 'User-Agent': USER_AGENT },
         signal: AbortSignal.timeout(16000),
       })
       if (!res.ok) throw Error('Station lookup failed for ' + station.id)
-      const readings = parseStations(await res.json(), place, latest)
-      const onTime = readings.filter(
-        (v) =>
-          v.station.id === station.id &&
-          v.time % HOUR === 0 &&
-          v.time >= Date.parse(issued) &&
-          v.time <= latest,
-      )
+      // Missing temperature cannot erase a measured wind or rain total.
+      const readings = await res.json()
+      const onTime = readings.flatMap((v) => {
+        const time = Date.parse(
+          String(v.utctime).replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)$/, '$1-$2-$3T$4:$5:$6Z'),
+        )
+        if (
+          v.fmisid !== station.id ||
+          !Number.isFinite(time) ||
+          time % HOUR !== 0 ||
+          time < Date.parse(issued) ||
+          time > end
+        )
+          return []
+        const temp = clean(v.t2m, -70, 55),
+          wind = clean(v.ws_10min, 0, 90),
+          amount = clean(v.r_1h, -1, 300)
+        const previousRain = isNum(amount) ? Math.max(0, amount) : undefined
+        return [temp, wind, previousRain].some(isNum) ? [{ time, temp, wind, previousRain }] : []
+      })
       if (!onTime.length)
         throw Error('No matching station history for ' + key + '. Use replay for existing observations.')
       data.readings[station.id] = Object.fromEntries(
@@ -76,10 +94,10 @@ if (process.argv[2] === 'seal') {
       const t = Date.parse(stamp)
       assert.ok(t > Date.parse(issued))
       const obs = lookup[stamp]
-      if (!obs || t > retrieved) continue
+      if (t > retrieved) continue
       const measured = [
-        obs.temp,
-        obs.wind,
+        obs?.temp,
+        obs?.wind,
         t + HOUR <= retrieved ? lookup[iso(t + HOUR)]?.previousRain : undefined,
       ]
       for (const [i, field] of fields.entries()) {
@@ -118,8 +136,20 @@ if (process.argv[2] === 'seal') {
     )
   }
   const scores = Object.fromEntries(runNames.map((key) => [key, metrics(rows.filter((r) => r.key === key))]))
-  const pooled = metrics(rows.filter((v) => v.key !== 'pilot'))
-  const results = { retrieved: data.retrieved, scores, pooled }
+  const january = rows.filter((v) => v.key !== 'pilot')
+  const pooled = metrics(january)
+  const leads = [0, 6, 12, 24, 48, 72, 96, 120]
+  const byLead = leads.slice(1).map((through, i) => ({
+    above: leads[i],
+    through,
+    ...metrics(january.filter((v) => v.lead > leads[i] && v.lead <= through)),
+  }))
+  for (const field of fields)
+    assert.equal(
+      byLead.reduce((sum, g) => sum + g[field].n, 0),
+      pooled[field].n,
+    )
+  const results = { retrieved: data.retrieved, scores, pooled, byLead }
   const csv =
     [
       'cohort,station_id,issued_utc,valid_utc,lead_hours,field,observed,luoto,fmi,met_norway',

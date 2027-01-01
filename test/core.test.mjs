@@ -417,3 +417,211 @@ test('The five-day narrative compares full days only, honours gaps and gives an 
   assert.match(dailyBrief({ ...d, hours }, T, 'fi'), /10:00–13:00.*2,4 mm/)
   assert.equal(dailyBrief({ ...d, partial: true }, T, 'fi'), '')
 })
+
+test('Daily ranges follow members across shifted showers and exclude incomplete paths', async () => {
+  const { dailyRanges } = await import('../src/core/scenarios.ts')
+  const t = atHour(T)
+  const d = { hours: [{ time: t }, { time: t + HOUR }] }
+  const a = {
+    count: 4,
+    temp: { [t]: [-2, 5, 0, 100], [t + HOUR]: [2, 0, 5, null] },
+    rain: { [t]: [1, 2, 0, 2], [t + HOUR]: [1, 0, 2, undefined] },
+    wind: { [t]: [1, 3, 5, 2], [t + HOUR]: [2, 4, 0, 1] },
+  }
+  const v = dailyRanges([a], d, t)
+  assert.deepEqual(v.high, { count: 3, systems: 1, p10: 2, median: 5, p90: 5 })
+  assert.deepEqual(v.low, { count: 3, systems: 1, p10: -2, median: 0, p90: 0 })
+  assert.deepEqual(v.rain, { count: 3, systems: 1, p10: 2, median: 2, p90: 2 })
+  assert.deepEqual(v.wind, { count: 4, systems: 1, p10: 2, median: 2, p90: 5 })
+  assert.deepEqual(dailyRanges([a], d, t + 30 * MIN).rain, {
+    count: 3,
+    systems: 1,
+    p10: 1,
+    median: 1.5,
+    p90: 2,
+  })
+  assert.equal(dailyRanges([a], { ...d, partial: true }, t).high.count, 0)
+  assert.equal(dailyRanges(undefined, d, t).rain.median, undefined)
+  a.rain[t + HOUR][0] = NaN
+  assert.deepEqual(dailyRanges([a], d, t).rain, { count: 0, systems: 0 })
+  assert.equal(dailyRanges([a], d, t).wind.count, 4)
+})
+test('Each system contributes equal mass to full 25-hour day ranges', async () => {
+  const { dailyRanges } = await import('../src/core/scenarios.ts')
+  const start = midnight(utc('2026-10-25T10:00Z'))
+  const hours = Array.from({ length: 25 }, (_, i) => ({ time: start + i * HOUR }))
+  const scenarios = (count, x) => ({
+    count,
+    rain: Object.fromEntries(hours.map((h) => [h.time, Array(count).fill(x)])),
+    temp: {},
+  })
+  const groups = [scenarios(3, 0), scenarios(3, 1), scenarios(51, 4)]
+  const { rain, wind } = dailyRanges(groups, { hours }, start)
+  assert.deepEqual(rain, { count: 57, systems: 3, p10: 0, median: 25, p90: 100 })
+  assert.deepEqual(wind, { count: 0, systems: 0 })
+  const b = bundle(),
+    r = makeReport(b, T)
+  for (const d of r.days) {
+    for (const range of Object.values(dailyRanges(b.ensemble, d, r.at))) {
+      assert.equal(range.count, 212)
+      assert.equal(range.systems, 6)
+      assert.ok(range.p10 <= range.median && range.median <= range.p90)
+    }
+  }
+})
+
+test('Sustained precipitation scale errors are isolated without changing raw data', async () => {
+  const { rainOutliers, screenedBundle } = await import('../src/core/quality.ts')
+  const b = bundle(),
+    t = atHour(T)
+  const times = Array.from({ length: 6 }, (_, i) => t + i * HOUR)
+  const g = b.ensemble.find((g) => g.name.includes('aifs'))
+  assert.deepEqual(makeReport(b, T).omittedRain, [])
+  for (const time of times) {
+    for (const table of Object.values(b.members)) if (table[time]) table[time].rain = 0
+    b.members.aifsmean[time].rain = 80
+    g.rain[time] = Array(g.count).fill(70)
+  }
+  const bad = ['aifsmean', g.name]
+  assert.deepEqual(rainOutliers(b, t), bad)
+  const filtered = screenedBundle(b, bad)
+  assert.equal(filtered.members.aifsmean[t].temp, b.members.aifsmean[t].temp)
+  assert.equal(filtered.members.aifsmean[t].rain, undefined)
+  assert.equal(filtered.ensemble.find((x) => x.name === g.name).rain[t], undefined)
+  assert.equal(b.members.aifsmean[t].rain, 80)
+  assert.equal(g.rain[t][0], 70)
+  const r = makeReport(b, T),
+    cleanReport = makeReport(filtered, T)
+  assert.deepEqual(r.omittedRain, bad)
+  assert.equal(r.days[0].rain, cleanReport.days[0].rain)
+  assert.equal(r.days[0].pop, cleanReport.days[0].pop)
+  b.members.fmi[t + HOUR].rain = 16
+  assert.deepEqual(rainOutliers(b, t), [])
+  b.members.fmi[t + HOUR].rain = 0
+  b.members = { aifsmean: b.members.aifsmean, ifs: b.members.ifs, icon: b.members.icon, gfs: b.members.gfs }
+  assert.deepEqual(rainOutliers(b, t), [])
+})
+test('Keep credible isolated cloudbursts, official forecasts and individual extreme simulations', async () => {
+  const { rainOutliers } = await import('../src/core/quality.ts')
+  const b = bundle(),
+    t = atHour(T)
+  for (const i of [0, 1, 2, 3, 4, 5]) {
+    const time = t + i * HOUR
+    b.members.fmi[time].rain = 60
+    b.members.aifsmean[time].rain = i === 0 ? 215 : 0
+    b.ensemble[0].rain[time][0] = 200
+  }
+  assert.deepEqual(rainOutliers(b, t), [])
+  delete b.members.fmi
+  assert.deepEqual(rainOutliers(b, t), [])
+})
+
+test('The short summary distinguishes a dry start, early drizzle and later changing phase', () => {
+  const t = utc('2027-01-02T03:00Z')
+  const rows = Array.from({ length: 10 }, (_, i) => ({
+    time: t + i * HOUR,
+    temp: 3,
+    gust: 7,
+    pop: 0,
+    rain: 0,
+    condition: 'cloudy',
+  }))
+  for (const i of [3, 4, 5]) Object.assign(rows[i], { pop: 85, rain: 0.5, condition: 'rain' })
+  Object.assign(rows[5], { rain: 1.5, condition: 'snow' })
+  assert.match(headline(rows, 'en', t), /Rain is likely around 08:00.*drier spell starts around 11:00/)
+  Object.assign(rows[1], { condition: 'drizzle', pop: 40, rain: 0.1 })
+  assert.match(headline(rows, 'en', t), /Snow looks heaviest around 10:00/)
+  assert.match(headline(rows, 'fi', t), /Lumisade.*10:00/)
+  Object.assign(rows[8], { condition: 'rain', pop: 90, rain: 0.7 })
+  assert.doesNotMatch(headline(rows, 'en', t), /drier spell/)
+  const sparse = rows.filter((_, i) => i !== 2)
+  assert.doesNotMatch(headline(sparse, 'en', t), /Temperatures stay/)
+})
+
+test('Planner uses complete future hours, excludes warning overlaps and respects exact sunrise and sunset', () => {
+  const t = utc('2027-01-03T07:00Z')
+  const h = Array.from({ length: 6 }, (_, i) => ({
+    time: t + i * HOUR,
+    day: true,
+    wind: 2,
+    rain: 0,
+    pop: 1,
+    condition: 'clear',
+  }))
+  const day = { sun: { rise: t + 24 * MIN, set: t + 4 * HOUR + 9 * MIN }, hours: h }
+  const daylightOnly = true
+  assert.equal(bestWindow(day, t, { daylightOnly }).start, t + HOUR)
+  assert.equal(bestWindow(day, t + 20 * MIN, { length: 1 }).start, t + HOUR)
+  const warnings = [{ start: t + 2 * HOUR, end: t + 3 * HOUR }]
+  assert.equal(bestWindow(day, t, { warnings, length: 2 }).end, t + 2 * HOUR)
+  assert.equal(bestWindow(day, t, { warnings, length: 3 }).start, t + 3 * HOUR)
+  assert.equal(bestWindow(day, t, { warnings, daylightOnly }), undefined)
+  assert.equal(bestWindow({ ...day, sun: { polar: 'down' } }, t, { daylightOnly, length: 1 }), undefined)
+  for (const v of h) v.condition = 'thunder'
+  assert.equal(bestWindow(day, t, { length: 1 }), undefined)
+})
+
+test('Calibrate peaks only with all local hours, preserving individual predictions and winter lows', () => {
+  const full = (date, atOffset = 0, index = 1) => {
+    const at = midnight(utc(date)) + atOffset,
+      start = midnight(at, index),
+      end = midnight(at, index + 1)
+    const series = Array.from({ length: (end - start) / HOUR }, (_, i) =>
+      Object.freeze({
+        time: start + i * HOUR,
+        temp: 1 + (i % 6),
+        wind: 3,
+        gust: 7,
+        localModel: true,
+        localWind: true,
+        condition: 'fair',
+      }),
+    )
+    const build = (hs) => makeDay({ place: HELSINKI }, at, index, hs)
+    return { day: build(series), series, build }
+  }
+  const { day, series, build } = full('2026-11-03T11:00Z')
+  assert.deepEqual(day.hourlyPeaks, { high: 6, low: 1, wind: 3 })
+  close(day.high, 6.42063)
+  close(day.wind, 3.73589)
+  assert.equal(day.low, 1)
+  assert.equal(day.gust, 7)
+  const half = full('2026-08-03T11:00Z', 12 * HOUR).day
+  close(half.high, 6 + (0.51551 + 0.42063) / 2)
+  close(half.low, 1 - (0.56014 + 0.57706) / 2)
+  for (const sample of [
+    series.slice(1),
+    series.with(0, { ...series[0], localModel: false }),
+    series.with(0, { ...series[0], observed: true }),
+  ]) {
+    const raw = build(sample)
+    assert.equal(raw.hourlyPeaks, undefined)
+    assert.equal(raw.wind, 3)
+    assert.equal(raw.high, 6)
+  }
+  const missingWind = build(series.with(2, { ...series[2], localWind: false }))
+  assert.equal(missingWind.wind, 3)
+  assert.ok(missingWind.high > 6)
+  close(build(series.map((h) => ({ ...h, gust: 3.1 }))).wind, 3.1)
+  assert.equal(full('2026-08-03T11:00Z', MIN, 0).day.hourlyPeaks, undefined)
+  for (const date of ['2026-03-29T11:00Z', '2026-10-25T11:00Z']) {
+    const onSwitch = full(date, 0, 1)
+    close(onSwitch.day.high, 6.42063)
+  }
+})
+test('The daily diagnostic retains all baseline scores, including lower-performing leads', async () => {
+  const daily = (await import('../src/data/daily.json', { with: { type: 'json' } })).default
+  const estimate = (await import('../src/data/adjusted.json', { with: { type: 'json' } })).default
+  assert.equal(estimate.cohorts, 84)
+  assert.equal(estimate.daily.length, 5)
+  for (const [index, entry] of estimate.daily.entries()) {
+    const raw = daily.daily[index]
+    for (const k of ['low', 'rain']) assert.deepEqual(entry[k], raw[k])
+    for (const k of ['high', 'wind']) {
+      assert.equal(entry[k].n, raw[k].n)
+      assert.deepEqual(entry[k].reference, raw[k].reference)
+      assert.ok(entry[k].model.mae < raw[k].model.mae)
+    }
+  }
+  assert.ok(estimate.daily[4].low.model.mae > estimate.daily[4].low.reference.mae)
+})

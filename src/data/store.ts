@@ -1,4 +1,5 @@
 import type { Bundle, Place, Report } from '../core/types.ts'
+import { keepForecasts, type PreviousForecast } from '../core/changes.ts'
 import type { Ledger } from '../core/score.ts'
 import { match, record, needsReading } from '../core/score.ts'
 import { HOUR, keyFor } from '../core/time.ts'
@@ -66,17 +67,36 @@ export async function savedBundle(p: Place) {
 export async function remember(b: Bundle) {
   // Keep the ten most recent locations; do not retain a location trail forever.
   const key = keyFor(b.place)
-  const order = [key, ...prefs.get<string[]>('places', []).filter((k) => k !== key)]
+  const list = prefs.get<string[]>('places', [])
+  const order = [key, ...(Array.isArray(list) ? list.filter((k) => typeof k === 'string' && k !== key) : [])]
   prefs.set('places', order.slice(0, 10))
   for (const stale of order.slice(10)) {
+    const ids = ['weather:', 'checks:', 'changes:'].map((prefix) => prefix + stale)
+    try {
+      localStorage.removeItem('luoto:history:' + stale)
+      for (const id of ids) localStorage.removeItem('luoto:fallback:' + id)
+    } catch {}
     try {
       const data = await db()
       const tx = data.transaction('reports', 'readwrite').objectStore('reports')
-      tx.delete('weather:' + stale)
-      tx.delete('checks:' + stale)
+      for (const id of ids) tx.delete(id)
     } catch {}
   }
   return save('weather:' + key, b)
+}
+export async function earlier(place: Place): Promise<PreviousForecast[]> {
+  const entries = await load<PreviousForecast[]>('changes:' + keyFor(place))
+  return Array.isArray(entries)
+    ? entries.filter((v) => v && Array.isArray(v.hours) && v.days && v.place === keyFor(place))
+    : []
+}
+export async function saveComparison(r: Report) {
+  const previous = await earlier(r.place)
+  if (r.stale) return { list: previous, stored: true }
+  const list = keepForecasts(previous, r)
+  const same = list.length === previous.length && list[0]?.at === previous[0]?.at
+  const stored = same || (await save('changes:' + keyFor(r.place), list))
+  return { list, stored }
 }
 export async function ledger(place: Place): Promise<Ledger> {
   return (await load<Ledger>('checks:' + keyFor(place))) ?? {}

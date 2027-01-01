@@ -15,6 +15,8 @@ import { atHour, DAY, HOUR, iso, keyFor, MIN, withinFinland } from '../core/time
 import { isNum } from '../core/math.ts'
 import {
   parseAir,
+  parseUrbanAir,
+  parseLightning,
   parseEnsemble,
   parseFmi,
   parseMet,
@@ -71,6 +73,13 @@ export function observationUrl(p: Place, at: number, historyStation?: number) {
 export function urls(place: Place, at: number): Record<FeedKey, string> {
   if (!withinFinland(place)) throw Error('Invalid location')
   const latlon = keyFor(place)
+  function box(km: number) {
+    const dy = (km + 1) / 110,
+      dx = dy / Math.cos(((place.lat + dy) * Math.PI) / 180)
+    return [place.lon - dx, place.lat - dy, place.lon + dx, place.lat + dy].map((v) => v.toFixed(4)).join(',')
+  }
+  const pointObservations = { service: 'WFS', version: '2.0.0', request: 'getFeature' }
+  const through = Math.floor(at / MIN) * MIN
   const fmi = {
     service: 'WFS',
     version: '2.0.0',
@@ -98,6 +107,23 @@ export function urls(place: Place, at: number): Record<FeedKey, string> {
   }
   return {
     obs: observationUrl(place, at),
+    lightning: url(apiUrls.wfs, {
+      ...pointObservations,
+      storedquery_id: 'fmi::observations::lightning::simple',
+      parameters: 'multiplicity',
+      starttime: iso(through - 90 * MIN),
+      endtime: iso(through),
+      bbox: box(60),
+    }),
+    stationAir: url(apiUrls.wfs, {
+      ...pointObservations,
+      storedquery_id: 'urban::observations::airquality::hourly::multipointcoverage',
+      parameters: 'PM25_PT1H_avg,PM10_PT1H_avg,NO2_PT1H_avg,O3_PT1H_avg',
+      starttime: iso(atHour(at) - 3 * HOUR),
+      endtime: iso(atHour(at)),
+      timestep: 60,
+      bbox: box(15),
+    }),
     air: url(apiUrls.air, {
       latitude: om.latitude,
       longitude: om.longitude,
@@ -136,6 +162,8 @@ export function urls(place: Place, at: number): Record<FeedKey, string> {
 }
 export const refreshMins: Record<FeedKey, number> = {
   obs: 5,
+  lightning: 5,
+  stationAir: 30,
   fmi: 30,
   meps: 60,
   met: 30,
@@ -150,6 +178,8 @@ export const refreshMins: Record<FeedKey, number> = {
 }
 const usefulMins: Record<FeedKey, number> = {
   obs: 75,
+  lightning: 10,
+  stationAir: 120,
   fmi: 420,
   meps: 360,
   met: 360,
@@ -169,7 +199,9 @@ type NativeHandler = {
 }
 declare global {
   interface Window {
-    webkit?: { messageHandlers?: { weather?: NativeHandler } }
+    webkit?: {
+      messageHandlers?: { weather?: NativeHandler; printReport?: { postMessage: (body: null) => void } }
+    }
     __snapshot?: Bundle
   }
 }
@@ -215,8 +247,16 @@ function isModelBatch(k: FeedKey) {
   return k === 'globals' || k === 'machine' || k === 'regional' || k === 'ensemble' || k === 'supplement'
 }
 // If a provider explicitly rejects one identifier, repeat the same query
-// without that product. Never fan out a timeout, rate limit or generic error.
-async function loadGroup(loader: Loader, key: FeedKey, link: string, place: Place, signal: AbortSignal) {
+// without that product. A single retry can recover a temporary gateway error
+// on a cold model request. Do not retry rate limits, timeouts or invalid data.
+async function loadGroup(
+  loader: Loader,
+  key: FeedKey,
+  link: string,
+  place: Place,
+  signal: AbortSignal,
+  retry: boolean,
+) {
   const u = new URL(link)
   const models = u.searchParams.get('models')?.split(',') ?? []
   const requested = models.length
@@ -246,6 +286,22 @@ async function loadGroup(loader: Loader, key: FeedKey, link: string, place: Plac
       return { ...payload, partial }
     } catch (error) {
       if (
+        retry &&
+        isModelBatch(key) &&
+        !signal.aborted &&
+        error instanceof Error &&
+        (/^HTTP 50[234]$/.test(error.message) ||
+          (error instanceof TypeError &&
+            /^(Load failed|failed to fetch|fetch failed|networkerror when attempting to fetch resource\.)$/i.test(
+              error.message,
+            ))) &&
+        (typeof navigator === 'undefined' || navigator.onLine !== false)
+      ) {
+        retry = false
+        await new Promise((resolve) => setTimeout(resolve, 450))
+        continue
+      }
+      if (
         !isModelBatch(key) ||
         !(error instanceof UnsupportedProduct) ||
         models.length < 2 ||
@@ -262,6 +318,8 @@ async function loadGroup(loader: Loader, key: FeedKey, link: string, place: Plac
 function copyFeed(target: Bundle, old: Bundle, key: FeedKey) {
   if (key === 'obs') target.observations = old.observations
   else if (key === 'air') target.air = old.air
+  else if (key === 'lightning') target.lightning = old.lightning
+  else if (key === 'stationAir') target.stationAir = old.stationAir
   else if (key === 'alerts') target.warnings = old.warnings
   else if (key === 'ensemble' || key === 'supplement') {
     const prior = (old.ensemble ?? []).filter((s) => (s.feed ?? 'ensemble') === key)
@@ -271,6 +329,14 @@ function copyFeed(target: Bundle, old: Bundle, key: FeedKey) {
 }
 export function fill(bundle: Bundle, key: FeedKey, body: string): number | undefined {
   const { place, at } = bundle
+  if (key === 'lightning') {
+    bundle.lightning = parseLightning(body, place, at)
+    return bundle.lightning.through
+  }
+  if (key === 'stationAir') {
+    bundle.stationAir = parseUrbanAir(body, place, at)
+    return bundle.stationAir?.time
+  }
   if (key === 'air') {
     const table = parseAir(JSON.parse(body))
     if (!Object.keys(table).some((t) => +t >= atHour(at))) throw Error('No recent atmospheric forecasts')
@@ -348,7 +414,8 @@ export async function collect(
       const timer = AbortSignal.timeout(key === 'ensemble' || key === 'supplement' ? 12000 : 9000)
       const signal = externalSignal ? AbortSignal.any([externalSignal, timer]) : timer
       try {
-        const payload = await loadGroup(loader, key, links[key], place, signal)
+        const usable = stamp && (!stamp.error || stamp.cached) && age >= 0 && age < usefulMins[key] * MIN
+        const payload = await loadGroup(loader, key, links[key], place, signal, !usable)
         if (signal.aborted) throw Error('timeout')
         const issued = fill(out, key, payload.body)
         const next = Math.max(
@@ -365,6 +432,7 @@ export async function collect(
           age >= 0 &&
           age < usefulMins[key] * MIN &&
           key !== 'alerts' &&
+          key !== 'lightning' &&
           key !== 'nowcast'
         if (keep && old) copyFeed(out, old, key)
         const state: Receipt = keep ? { ...stamp, cached: true } : { at }

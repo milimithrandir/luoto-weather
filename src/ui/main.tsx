@@ -5,12 +5,14 @@ import { HELSINKI, type Bundle, type Lang, type Place } from '../core/types.ts'
 import { keyFor, MIN, withinFinland } from '../core/time.ts'
 import { makeReport } from '../core/forecast.ts'
 import { collect } from '../data/load.ts'
-import { ledger, logAndVerify, prefs, remember, savedBundle } from '../data/store.ts'
+import type { PreviousForecast } from '../core/changes.ts'
+import { ledger, logAndVerify, prefs, remember, savedBundle, saveComparison } from '../data/store.ts'
 import type { Ledger } from '../core/score.ts'
 import { Header, Languages, LocationSearch, tabs, type Tab, titleFor, type Sheet } from './Shell.tsx'
 import { DayPicker, ForecastStatus, Hero, Warnings, WarningsButton } from './Overview.tsx'
 import { Hourly } from './Hourly.tsx'
 import { Risks } from './Risks.tsx'
+import { RoadWeather } from './RoadWeather.tsx'
 import { Atmosphere } from './Atmosphere.tsx'
 import { History } from './History.tsx'
 import { Daylight, Planner, ShortRain } from './Planning.tsx'
@@ -18,6 +20,7 @@ import { RadarMap } from './Map.tsx'
 import { Compare } from './Compare.tsx'
 import { Accuracy } from './Accuracy.tsx'
 import { Footer, Explanation } from './Sources.tsx'
+import { PrintReport } from './PrintReport.tsx'
 import { Brand } from './icons.tsx'
 
 function startPlace() {
@@ -41,6 +44,7 @@ function useWeather(place: Place) {
   const [now, setNow] = useState(Date.now)
   const [busy, setBusy] = useState(true),
     [offline, setOffline] = useState(false)
+  const [copies, setCopies] = useState<PreviousForecast[]>([])
   const [book, setBook] = useState<Ledger>({}),
     [stored, setStored] = useState(true)
   const update = useRef<() => void>(() => {})
@@ -65,19 +69,22 @@ function useWeather(place: Place) {
           return
         }
         const ok = Object.entries(data.feeds).some(
-          ([k, v]) => !['alerts', 'nowcast', 'ensemble', 'supplement', 'air'].includes(k) && !v.error,
+          ([k, v]) =>
+            !['alerts', 'nowcast', 'ensemble', 'supplement', 'air', 'stationAir', 'lightning'].includes(k) &&
+            !v.error,
         )
         setOffline(!navigator.onLine || !ok)
         if (cache && result.stale && data.at > cache.at && !ok) return
         cache = data
         setBundle(data)
         setNow(ready)
-        const saved = await remember(data)
+        const [saved, history] = await Promise.all([remember(data), saveComparison(result)])
         if (stop) return
+        setCopies(history.list)
         const records = await logAndVerify(data, result, ready)
         if (!stop) {
           setBook(records.book)
-          setStored(records.stored && saved)
+          setStored(records.stored && saved && history.stored)
         }
       } catch {
         if (!stop) setOffline(true)
@@ -123,7 +130,7 @@ function useWeather(place: Place) {
     }
   }, [place])
   const r = useMemo(() => (b ? makeReport(b, now) : undefined), [b, Math.floor(now / MIN)])
-  return { r, b, now, busy, book, offline, stored, refresh: () => update.current() }
+  return { r, b, now, busy, book, copies, offline, stored, refresh: () => update.current() }
 }
 
 type ReportPageProps = {
@@ -137,14 +144,11 @@ type ReportPageProps = {
 }
 function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPageProps) {
   const fi = lang === 'fi'
-  const { r, b, now, busy, book, stored, offline, refresh } = useWeather(place)
+  const { r, b, now, busy, book, copies, stored, offline, refresh } = useWeather(place)
   const [view, setView] = useState<string>()
   const day = r?.days.find((d) => d.date === view) ?? r?.days[0]
   const props = r && { r, lang, open }
   const current = props && day && { ...props, day }
-  const radar = () => {
-    location.hash = 'radar'
-  }
   const close = () => open()
   const msg = busy
     ? fi
@@ -170,6 +174,16 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
         data-nowcast={r?.nowcast?.points.length ?? 0}
         data-checks={Object.keys(book).length}
         data-ensemble={r?.ensembleSize}
+        data-degraded={
+          b &&
+          Object.entries(b.feeds)
+            .filter(([, v]) => v.error || v.partial)
+            .map(
+              ([k, v]) =>
+                k + '=' + (v.error?.match(/^HTTP [45]\d\d$/)?.[0] ?? (v.error ? 'unavailable' : 'partial')),
+            )
+            .join(',')
+        }
       >
         <div role="status" className="sr">
           {msg}
@@ -194,11 +208,11 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
         )}
         {tab === 'radar' ? (
           <>
-            <RadarMap place={place} lang={lang} at={now} />
+            <RadarMap place={place} lang={lang} at={now} lightning={b?.lightning} />
             {props && (
               <div className="below-map">
                 <ShortRain {...props} />
-                {current && <Planner {...current} />}
+                {current && <Planner {...current} groups={b?.ensemble} earlier={copies} />}
               </div>
             )}
           </>
@@ -226,17 +240,25 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
               <Hero {...props} b={b} saved={saved} toggle={toggle} busy={busy} refresh={refresh} />
               <div className="forecast-grid">
                 <DayPicker {...current} choose={setView} />
-                <RadarMap place={place} lang={lang} at={now} mini open={radar} />
+                <RadarMap place={place} lang={lang} at={now} lightning={b?.lightning} mini />
                 <div className="column charts">
                   <Hourly key={current.day.date} {...current} />
-                  <Planner {...current} />
+                  <Planner {...current} groups={b?.ensemble} earlier={copies} />
                 </div>
                 <div className="column extras">
                   <ShortRain {...props} />
                   <Daylight {...current} />
                   <History {...props} b={b} />
                 </div>
-                {b.air && <Atmosphere key={'air-' + current.day.date} {...current} air={b.air} />}
+                {(b.air || b.stationAir) && (
+                  <Atmosphere
+                    key={'air-' + current.day.date}
+                    {...current}
+                    air={b.air ?? {}}
+                    station={b.stationAir}
+                  />
+                )}
+                {!r.stale && <RoadWeather place={place} lang={lang} at={now} />}
               </div>
             </>
           )
@@ -268,6 +290,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
           </section>
         )}
       </main>
+      {r && <PrintReport r={r} lang={lang} />}
       <Footer r={r} lang={lang} open={open} />
       {sheet === 'warnings' ? (
         <Warnings r={r} lang={lang} close={close} />

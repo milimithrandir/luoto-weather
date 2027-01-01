@@ -34,7 +34,7 @@ The first day also includes regional guidance. Recent observations adjust near-t
 ### Checks that changed the method
 
 - The newer FM94_1 precipitation field in a second international archive differed from FMI's hourly gauge in about 19% of 5,460 overlapping records. The largest disagreement was 20.2 mm. The final fit and test use the direct FMI measurements.
-- The archived AIFS European ensemble mean contained implausible hourly precipitation early in the series. Its July 2026 mean was about 66.5 mm per hour. This field is excluded before September 2026. Other variables are retained.
+- The archived AIFS European ensemble mean contained implausible hourly precipitation early in the series. Its July 2026 mean was about 66.5 mm per hour. This field is excluded before September 2026. Other variables are retained. The [live quality check](../src/core/quality.ts) also guards against sustained scaling errors. It requires a six-hour sum of at least 200 mm with four or more hours of at least 25 mm each, complete data from at least four other centres, and no product from the comparison set above 10 mm within the window including a two-hour margin. The check uses the median for ensembles. It keeps official forecasts, preserves raw comparisons and displays any exclusion under Data sources.
 - The [amount trials](../artifacts/evaluation/rain-validation.txt) compared the family mean/median blend against alternative statistical estimates. The existing blend had lower daily absolute error in all five lead groups. The [temperature and wind trials](../artifacts/evaluation/validation.txt) support additional model complexity primarily at short temperature leads.
 
 ## 2. Calendar-day test
@@ -53,6 +53,18 @@ We first diagnosed the problem on the October–December period. This makes any 
 - Check on cycles from 1 July through 18 September. For each variable, retain a correction only if it reduces pooled absolute error by at least 2% and improves at least three of five day numbers.
 - The correction takes the median of observed minus predicted extrema, with one fifth of the weight on the median pooled over leads. Corrections can only expand the range of hourly temperatures or raise the maximum wind. Refit accepted adjustments on the combined development period, ending 23 September.
 
+All three estimates passed the July–September check at each of the five day numbers. Mean absolute error fell from 0.959°C to 0.899°C for highs, from 0.946°C to 0.804°C for lows and from 0.944 to 0.620 m/s for peak sustained wind. The first two comparisons use 400 matched daily values each. Wind has 313. The [fitted adjustments and validation results](../src/data/extremes.json) keep both sets of coefficients.
+
+The October–December diagnostic showed a problem with transferring a summer fit to autumn. The average low error **increased** from 0.796°C to 0.884°C. The high error fell from 0.678°C to 0.571°C and the peak wind error fell from 1.281 to 0.724 m/s. These figures apply the fitted offsets by day number to the [original daily estimates](../artifacts/evaluation/daily.csv).
+
+Before extending any correction to October through March we also require at least 2% improvement and wins on at least three leads on a separate check covering 1 October 2025 to 25 March 2026, plus no pooled regression on the October–December 2026 diagnostic. The low adjustment therefore stays out of the dark half of the year. [Single Runs](https://open-meteo.com/en/docs/single-runs-api) lacks multi-model coverage before April 2026. The earlier seasonal check must group Previous Runs by Finnish date at constant nominal lead. This differs from a single forecast issue, so it only tests whether corrections transfer. The base model in that check is refitted through 23 September 2025. All these decisions are exploratory and need another future winter for confirmation.
+
+The [earlier winter check](../artifacts/evaluation/winter.csv) supported adjustments to highs and peak wind at all five leads. Over 875 valid day and lead combinations per temperature metric, the error for highs fell from 1.058°C to 0.948°C and the error for lows rose from 1.206°C to 1.246°C. On 760 combinations, peak wind error fell from 1.252 to 0.824 m/s. See the [transfer decision](../src/data/winter.json) for all three tests.
+
+Luoto only adjusts complete days in central Helsinki with a local estimate for every hour. It linearly interpolates between lead groups using the remaining fraction of the current Finnish day. A fully observed set of forecast gusts bounds the sustained wind estimate from above. Adjustments to lows are limited to April through September. Temperatures and winds on the hourly chart stay unchanged. These full-day estimates can therefore differ from the highest or lowest points on the chart.
+
+The [new daily scores](../src/data/adjusted.json) and [full comparison](../artifacts/evaluation/adjusted.csv) are beside the original results. Day-five error for the daily high fell to 0.82°C and for peak wind to 1.00 m/s on the October–December diagnostic period. Day-five lows still trailed the simple average. The [forecast tests](../src/ui/Scores.tsx) show both versions wherever they differ.
+
 The original hourly test stays separate. Reproduce this experiment with the following additional commands after the main archive download.
 
 ```sh
@@ -60,6 +72,7 @@ The original hourly test stays separate. Reproduce this experiment with the foll
 node scripts/initializations.mjs --validation
 node scripts/daily.mjs --validation
 .venv/bin/python calibration/extremes.py
+.venv/bin/python calibration/winter.py
 ```
 
 ## 3. Forecasts saved before verification
@@ -68,9 +81,37 @@ The [fixed forecast file](../artifacts/evaluation/issued.json) contains the orig
 
 The comparison requires actual Luoto, edited FMI and MET Norway values for the same valid hour and the same station. No interpolation fills a missing competitor. The model inputs overlap, including public guidance used by Luoto. A short field sample is a check on behaviour in a particular weather pattern. It cannot settle whether one service is better across seasons or all of Finland. Yle [sources weather from FMI and Foreca](https://yle.fi/a/74-20259000). A comparison with MET Norway’s public API cannot establish an exact score for the Yr app.
 
+The [initial public commit](https://github.com/milimithrandir/luoto-weather/commit/786c3558852bc51fa50dbfbf87ddf193792d6cfd) fixed the eight January forecasts before their first target hour. The [archived inputs](../artifacts/evaluation/inputs/) include normalized observations, public forecasts and receipt timestamps. On this release, `node scripts/issued-replay.mjs` reconstructs all 504 common forecast hours and 4,440 available values at the original issue times, including missing MET Norway totals on longer leads. It excludes the separate pilot, which predates the current fit.
+
+The field comparison uses hourly precipitation totals in millimetres. Neither the [MET Norway data model](https://docs.api.met.no/doc/locationforecast/datamodel) nor the [FMI FAQ](https://www.ilmatieteenlaitos.fi/saaennustekysymyksia) establishes the same hourly threshold as the 0.1 mm event used in Luoto’s historical rain test. No ranking is based on those native probability percentages. The lead groups use hours since issuance, with the upper limit included. A group can have fewer gauge readings because the hour must end before its total can be checked.
+
+The [summary and retrieval time](../artifacts/evaluation/field.json), [matched readings](../artifacts/evaluation/paired.csv) and [station inputs](../artifacts/evaluation/measurements.json) record the latest evaluation. Counts of zero mean there is no completed match. Run `node scripts/field.mjs` to verify these files offline. The explicit command `node scripts/field.mjs verify` requests the station data from FMI and writes new results while keeping the original forecasts fixed. Station reports can arrive late. Until the last forecast has expired, the available match count depends on when the command is run.
+
 In the app, the local scorecard separately tracks forecasts issued on the device. It keeps up to 35 days of samples. Reopening within six days lets it match missed observations. A score requires all three forecasts and a station within 10 km. No scheduled tasks run.
 
 ## Reproduce the historical analysis
+
+The [release downloads](https://github.com/milimithrandir/luoto-weather/releases/latest) include `Luoto-verification.zip`. This optional archive contains the 296 weather inputs used for both Helsinki replays, with credits and a per-file checksum list. It keeps reproducibility independent of changing archives and avoids repeat calls to public services.
+
+From the corresponding source checkout, install the Node and Python dependencies, extract the archive at the project root and run the checks. The Node scripts use the model committed with this release.
+
+```sh
+npm ci
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r calibration/requirements.txt
+unzip Luoto-verification.zip
+(cd calibration/cache && shasum -a 256 -c SHA256SUMS)
+.venv/bin/python calibration/replay.py
+node scripts/daily.mjs
+.venv/bin/python calibration/early.py
+node scripts/daily.mjs --validation
+.venv/bin/python calibration/extremes.py
+.venv/bin/python calibration/winter.py
+```
+
+The archive covers temperature, wind and precipitation. The radar and field replays read their paired records from the source checkout. The optional NOAA cross-check needs the separate download below.
+
+### Retrieve from providers and retrain
 
 Use a Python 3.13 environment and the same versions of the numerical libraries. A fresh archive download can take time and use a substantial part of a personal API allowance. Keep the local cache. Upstream archives may be corrected or retired.
 

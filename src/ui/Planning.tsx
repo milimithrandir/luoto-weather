@@ -9,8 +9,14 @@ import {
   Sunset,
   Wind,
 } from 'lucide-react'
+import type { PreviousForecast } from '../core/changes.ts'
+import { Changes } from './Changes.tsx'
+import { useRadarGuidance } from './radarGuidance.ts'
 import { dailyBrief } from './outlook.ts'
 import { bestWindow } from '../core/forecast.ts'
+import type { EnsembleGroup } from '../core/types.ts'
+import { likelihood } from '../core/scenarios.ts'
+import { screenedGroups } from '../core/quality.ts'
 import { isWet } from '../core/conditions.ts'
 import { clamp, isNum } from '../core/math.ts'
 import { atHour, clock, dayMonth, HOUR, MIN, weekday } from '../core/time.ts'
@@ -21,7 +27,15 @@ import { Explain } from './Shell.tsx'
 export function ShortRain({ r, lang, open }: ReportProps) {
   const fi = lang === 'fi'
   const [picked, setPicked] = useState<number>()
-  const ticks = r.nowcast?.points.filter((p) => p.time + 5 * MIN > r.at && p.time < r.at + 2 * HOUR) ?? []
+  const [local, chooseLocal] = useState(false)
+  const guidance = useRadarGuidance(r)
+  const primary = r.nowcast?.points.filter((p) => p.time + 5 * MIN > r.at && p.time < r.at + 2 * HOUR) ?? []
+  const projected =
+    guidance?.points.filter((p, i) => p.time + 5 * MIN > r.at && i < guidance.points.length - 1) ?? []
+  const canCompare = !!primary.length && !!guidance?.motion.tracked
+  const usingLocal = !!projected.length && (!primary.length || (canCompare && local))
+  const steady = usingLocal && !guidance?.motion.tracked
+  const ticks = usingLocal ? projected : primary
   const next = r.hours.slice(0, 3)
   const max = ticks.length ? Math.max(...ticks.map((t) => t.rate)) : 0
   const wet = ticks.find((v) => v.rate >= 0.1)
@@ -37,29 +51,42 @@ export function ShortRain({ r, lang, open }: ReportProps) {
     ((r.station?.rate ?? 0) >= 0.1 || isWet(r.current.condition) || next.some((h) => (h.pop ?? 0) > 60))
   const ending = ticks.at(-1)?.time
   const selected = ticks.find((t) => t.time === picked)
-  const cue = !ticks.length
+  const cue = steady
     ? fi
-      ? 'Käytössä tunnittainen sade-ennuste.'
-      : 'Showing hourly estimates.'
-    : wet && wet.time > r.at + 5 * MIN
+      ? 'Liikesuunta ei erotu. Näytämme viimeisimmän voimakkuuden.'
+      : 'No clear motion. Holding the last radar rate.'
+    : !ticks.length
       ? fi
-        ? `Sateen arvioidaan alkavan klo ${clock(wet.time)}.`
-        : `Precipitation likely from ${clock(wet.time)}.`
-      : wet && dryAfter
+        ? 'Käytössä tunnittainen sade-ennuste.'
+        : 'Showing hourly estimates.'
+      : wet && wet.time > r.at + 5 * MIN
         ? fi
-          ? `Sade heikkenee noin klo ${clock(dryAfter.time)}.`
-          : `Easing around ${clock(dryAfter.time)}.`
-        : wet
+          ? `Sateen arvioidaan alkavan klo ${clock(wet.time)}.`
+          : `Precipitation likely from ${clock(wet.time)}.`
+        : wet && dryAfter
           ? fi
-            ? 'Sateita lähitunteina.'
-            : 'Precipitation is likely.'
-          : disagreement
+            ? `Sade heikkenee noin klo ${clock(dryAfter.time)}.`
+            : `Easing around ${clock(dryAfter.time)}.`
+          : wet
             ? fi
-              ? 'Tutkaennuste on kuiva.'
-              : 'The radar forecast looks dry.'
-            : fi
-              ? `Poutaa noin klo ${clock(ending! + 5 * MIN)} asti.`
-              : `Likely dry through ${clock(ending! + 5 * MIN)}.`
+              ? 'Sateita lähitunteina.'
+              : 'Precipitation is likely.'
+            : disagreement
+              ? fi
+                ? 'Tutkaennuste on kuiva.'
+                : 'The radar forecast looks dry.'
+              : fi
+                ? `Poutaa noin klo ${clock(ending! + 5 * MIN)} asti.`
+                : `Likely dry through ${clock(ending! + 5 * MIN)}.`
+  const alternate = usingLocal ? primary : projected
+  const sharedEnd = Math.min(ending ?? 0, alternate.at(-1)?.time ?? 0)
+  const peak = (values: typeof ticks) =>
+    Math.max(0, ...values.filter((v) => v.time <= sharedEnd).map((v) => v.rate))
+  const wetConflict =
+    canCompare &&
+    sharedEnd - r.at >= 20 * MIN &&
+    Math.max(peak(ticks), peak(alternate)) >= 0.25 &&
+    Math.min(peak(ticks), peak(alternate)) < 0.05
   const conflict =
     (r.station?.rate ?? 0) >= 0.1 && r.station
       ? fi
@@ -69,10 +96,23 @@ export function ShortRain({ r, lang, open }: ReportProps) {
         ? 'Tuntiennusteessa on silti sateen mahdollisuus.'
         : 'The hourly forecast still shows a chance of precipitation.'
   return (
-    <section className="panel short-rain">
+    <section
+      className="panel short-rain"
+      data-guidance={usingLocal ? 'local' : ticks.length ? 'met' : 'hourly'}
+    >
       <div className="panel-head">
         <h2>
-          {r.stale ? (fi ? 'Sade-ennuste' : 'Precipitation') : fi ? 'Sade lähitunteina' : 'Next 2 hours'}
+          {r.stale
+            ? fi
+              ? 'Sade-ennuste'
+              : 'Precipitation'
+            : usingLocal
+              ? fi
+                ? 'Sade lähitunnin aikana'
+                : 'Next hour'
+              : fi
+                ? 'Sade lähitunteina'
+                : 'Next 2 hours'}
         </h2>
         <Explain label={fi ? 'Sateen ennustaminen' : 'About precipitation'} open={() => open('rain')} />
       </div>
@@ -83,7 +123,15 @@ export function ShortRain({ r, lang, open }: ReportProps) {
       {ticks.length > 0 ? (
         <>
           <div className="rain-limit">
-            <span>{fi ? 'Tutkaennuste' : 'Radar forecast'}</span>
+            <span>
+              {usingLocal
+                ? fi
+                  ? 'Tutka-arvio'
+                  : 'Local projection'
+                : fi
+                  ? 'Tutkaennuste'
+                  : 'Radar forecast'}
+            </span>
             <span>{num(Math.max(0.5, max), lang, 1)} mm/h</span>
           </div>
           <div
@@ -105,6 +153,7 @@ export function ShortRain({ r, lang, open }: ReportProps) {
               </div>
             ))}
             <input
+              name="rainTime"
               type="range"
               min="0"
               max={ticks.length - 1}
@@ -114,7 +163,7 @@ export function ShortRain({ r, lang, open }: ReportProps) {
               aria-valuetext={
                 clock((selected ?? ticks[0]).time) +
                 ' · ' +
-                num((selected ?? ticks[0]).rate, lang, 1) +
+                num((selected ?? ticks[0]).rate, lang, 2) +
                 ' mm/h'
               }
               onChange={(e) => setPicked(ticks[Number(e.target.value)].time)}
@@ -126,13 +175,45 @@ export function ShortRain({ r, lang, open }: ReportProps) {
             <span>{clock(ticks[0].time)}</span>
             <b>
               {selected
-                ? clock(selected.time) + ' · ' + num(selected.rate, lang, 1) + ' mm/h'
+                ? clock(selected.time) + ' · ' + num(selected.rate, lang, 2) + ' mm/h'
                 : clock(ticks[Math.floor(ticks.length / 2)].time)}
             </b>
             <span>{clock(ending! + 5 * MIN)}</span>
           </div>
           {disagreement && <p className="hint conflict">{conflict}</p>}
-          <p className="source-note">MET Norway · {fi ? '5 min välein' : '5 min intervals'}</p>
+          {wetConflict && (
+            <p className="hint conflict">
+              {fi
+                ? 'Tutka-arviot eroavat sateen osalta.'
+                : 'The two radar forecasts disagree on precipitation.'}
+            </p>
+          )}
+          <div className="guidance-source">
+            <span>
+              {usingLocal
+                ? 'Luoto · FMI ' + clock(guidance!.time)
+                : 'MET Norway · ' + (fi ? '5 min välein' : '5 min intervals')}
+            </span>
+            {canCompare && (
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  chooseLocal(!usingLocal)
+                  setPicked(undefined)
+                }}
+              >
+                {usingLocal
+                  ? fi
+                    ? 'Näytä MET Norway'
+                    : 'Show MET Norway'
+                  : fi
+                    ? 'Näytä Luoto'
+                    : 'Show Luoto'}
+                <ArrowRight size={13} />
+              </button>
+            )}
+          </div>
         </>
       ) : (
         <>
@@ -254,32 +335,42 @@ export function Daylight({ r, lang, day }: DayProps) {
     </section>
   )
 }
-export function Planner({ r, day, lang, open }: DayProps) {
+export function Planner({
+  r,
+  day,
+  lang,
+  open,
+  groups,
+  earlier,
+}: DayProps & { groups?: EnsembleGroup[]; earlier: PreviousForecast[] }) {
+  const [length, setLength] = useState<1 | 2 | 3>(3)
+  const [daylightOnly, setDaylight] = useState(false)
   const fi = lang === 'fi',
-    slot = bestWindow(day, r.at)
+    slot = bestWindow(day, r.at, { length, daylightOnly, warnings: r.warnings })
+  const risk = slot && likelihood(screenedGroups(groups, r.omittedRain), slot.times, 'wet').pop
   const warning = r.warnings?.find((w) => w.start < day.end && w.end > day.start)
   const brief = dailyBrief(day, r.at, lang)
   const spread = day.uncertainty
   const title = day.isToday && !r.stale ? (fi ? 'Tänään' : 'Today') : weekday(day.start + 12 * HOUR, lang)
   const label = slot
-    ? slot.rain < 0.2 && slot.pop < 35
+    ? slot.rain < 0.2 && slot.pop < 35 && (risk ?? 100) < 35
       ? fi
-        ? 'Ulkoilusää'
-        : 'Outdoor window'
+        ? 'Todennäköisesti poutaa'
+        : 'Likely dry'
       : fi
         ? 'Vähiten sadetta ja tuulta'
         : 'Best mix of rain & wind'
     : undefined
   const period = slot && (slot.start < r.at ? clock(r.at) : clock(slot.start)) + '–' + clock(slot.end)
   const indicator = slot
-    ? slot.daylight === 3
+    ? slot.daylight === length
       ? fi
         ? 'Valoisaan aikaan'
         : 'In daylight'
       : slot.daylight === 0
         ? fi
           ? 'Pimeään aikaan'
-          : 'After dark'
+          : 'Outside daylight hours'
         : fi
           ? 'Osin valoisaa'
           : 'Some daylight'
@@ -304,41 +395,93 @@ export function Planner({ r, day, lang, open }: DayProps) {
         </button>
       )}
       {brief && <p className="outlook">{brief}</p>}
-      {slot ? (
-        <div className="slot">
-          <div className="slot-icon">
-            <Footprints size={22} />
-          </div>
-          <div>
-            <span className="muted">{label}</span>
-            <strong>{period}</strong>
-            <span>{indicator}</span>
-          </div>
-          <div className="slot-details">
+      {!day.partial && isNum(day.wind) && day.hours.every((h) => isNum(h.wind)) && (
+        <div className="peak-wind">
+          <Wind size={17} />
+          <span>
+            {fi ? 'Kovin keskituuli' : 'Peak wind'} <b>{windText(day.wind, lang)}</b>
+          </span>
+          {isNum(day.gust) && day.hours.every((h) => isNum(h.gust)) && (
             <span>
-              <CloudRain size={17} />
-              {amount(slot.rain, lang)}
+              {fi ? 'Puuskat' : 'Gusts'} <b>{windText(day.gust, lang, 0)}</b>
             </span>
-            <span>
-              <Wind size={17} />
-              {windText(slot.wind, lang)}
-            </span>
-          </div>
+          )}
         </div>
-      ) : (
-        <p className="hint">
-          {fi
-            ? 'Kolmen peräkkäisen tunnin tietoja ei ole. Kokeile seuraavaa päivää.'
-            : 'No three-hour stretch with enough data. Try another day.'}
-        </p>
       )}
-      {slot && (
-        <p className="hint">
-          {fi
-            ? 'Valinta huomioi sateen, tuulen ja valoisuuden. Tuuli on jakson suurin keskinopeus.'
-            : 'Chosen for precipitation, wind and daylight. Wind shows the highest hourly speed.'}
-        </p>
-      )}
+      <div className="window-settings">
+        <div className="segments" role="group" aria-label={fi ? 'Ajanjakson pituus' : 'Window length'}>
+          {([1, 2, 3] as const).map((n) => (
+            <button
+              type="button"
+              className={n === length ? 'active' : ''}
+              key={n}
+              aria-pressed={n === length}
+              onClick={() => setLength(n)}
+            >
+              {n} {fi ? 't' : 'h'}
+            </button>
+          ))}
+        </div>
+        <label>
+          <input
+            type="checkbox"
+            name="daylight"
+            checked={daylightOnly}
+            onChange={(e) => setDaylight(e.target.checked)}
+          />
+          {fi ? 'Vain päivänvalossa' : 'Daylight only'}
+        </label>
+      </div>
+      <div aria-live="polite">
+        {slot ? (
+          <div className="slot">
+            <div className="slot-icon">
+              <Footprints size={22} />
+            </div>
+            <div>
+              <span className="muted">{label}</span>
+              <strong>{period}</strong>
+              <span>{indicator}</span>
+            </div>
+            <div className="slot-details">
+              <span>
+                <CloudRain size={17} />
+                {amount(slot.rain, lang)}
+              </span>
+              <span>
+                <Wind size={17} />
+                {windText(slot.wind, lang)}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <p className="hint">
+            {warning && bestWindow(day, r.at, { length, daylightOnly })
+              ? fi
+                ? 'Kaikille sopiville jaksoille on annettu varoitus.'
+                : 'An FMI warning covers every matching period.'
+              : daylightOnly
+                ? fi
+                  ? 'Valoisaan aikaan ei löydy sopivaa jaksoa.'
+                  : 'No matching period fits entirely in daylight.'
+                : fi
+                  ? 'Sopivaa jaksoa ei löytynyt. Kokeile toista ajankohtaa.'
+                  : 'No matching period. Try a different length or day.'}
+          </p>
+        )}
+        {slot && (
+          <p className="hint">
+            {isNum(risk) &&
+              (fi
+                ? chance(risk, lang) + ' parvien jäsenistä ennustaa sadetta jaksolle. '
+                : chance(risk, lang) + ' of simulations show precipitation during this window. ')}
+            {fi
+              ? 'Valinta huomioi sateen, tuulen ja päivänvalon.'
+              : 'Chosen for precipitation, wind and daylight.'}
+            {warning && (fi ? ' Varoitusajat on rajattu pois.' : ' Times under warning are excluded.')}
+          </p>
+        )}
+      </div>
       <div className="spread-summary">
         <div>
           <h3>{fi ? 'Lämpötilaennusteiden hajonta' : 'Temperature spread'}</h3>
@@ -357,6 +500,7 @@ export function Planner({ r, day, lang, open }: DayProps) {
           <ArrowRight size={15} />
         </a>
       </div>
+      <Changes r={r} day={day} lang={lang} earlier={earlier} />
     </section>
   )
 }

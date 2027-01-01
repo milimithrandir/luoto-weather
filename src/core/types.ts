@@ -156,7 +156,20 @@ export const airKeys = [
 export type AirKey = (typeof airKeys)[number]
 export type AirSample = Partial<Record<AirKey, number>>
 export type AirTable = Record<number, AirSample>
+export type AirReading = {
+  station: string
+  distance: number
+  time: number
+  pm2_5?: number
+  pm10?: number
+  nitrogen_dioxide?: number
+  ozone?: number
+}
+export type Flash = { lat: number; lon: number; time: number; distance: number }
+export type Lightning = { from: number; through: number; flashes: Flash[] }
 export type FeedKey =
+  | 'stationAir'
+  | 'lightning'
   | 'air'
   | 'obs'
   | 'fmi'
@@ -189,6 +202,8 @@ export interface Bundle {
   warnings?: Warning[]
   ensemble?: EnsembleGroup[]
   air?: AirTable
+  stationAir?: AirReading
+  lightning?: Lightning
 }
 export interface Hour extends Fields {
   time: number
@@ -197,6 +212,7 @@ export interface Hour extends Fields {
   day: boolean
   count: number
   localModel: boolean
+  localWind?: boolean
   feel?: number
   band?: [number, number]
   spread?: number
@@ -211,6 +227,7 @@ export interface Day {
   hours: Hour[]
   high: number
   low: number
+  hourlyPeaks?: { high: number; low: number; wind?: number }
   condition: Condition
   rain?: number
   pop?: number
@@ -235,5 +252,6 @@ export interface Report {
   warnings?: Warning[]
   nowcast?: Nowcast
   ensembleSize: number
+  omittedRain: string[]
   stale: boolean
 }

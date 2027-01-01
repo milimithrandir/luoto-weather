@@ -121,6 +121,7 @@ export function History({ b, r, lang, open }: ReportProps & { b: Bundle }) {
           <circle cx={x(p.time)} cy={y(p[k]!)} r="4.8" fill="#1065d9" stroke="white" strokeWidth="1.8" />
         </svg>
         <input
+          name="observationTime"
           type="range"
           min="0"
           max={vs.length - 1}

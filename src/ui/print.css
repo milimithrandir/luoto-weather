@@ -1,0 +1,194 @@
+.print-report {
+  display: none;
+}
+@page {
+  size: A4 portrait;
+  margin: 13mm 14mm 12mm;
+}
+@media print {
+  html,
+  body {
+    background: #fff;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  #app:has(.print-report) > :not(.print-report),
+  dialog,
+  dialog::backdrop {
+    display: none !important;
+  }
+  .print-report {
+    display: block;
+    font:
+      10.1pt/1.38 'DM Sans',
+      system-ui,
+      sans-serif;
+    color: #142842;
+    font-variant-numeric: tabular-nums;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-report :is(h2, h3) {
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+  .print-report h2 {
+    font-size: 25pt;
+  }
+  .print-report h3 {
+    font-size: 14pt;
+  }
+  .print-line,
+  .print-brand strong,
+  .paper-icon,
+  .paper-current {
+    display: flex;
+    align-items: center;
+  }
+  .print-line {
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .print-brand {
+    border-bottom: 2px solid #16345a;
+    padding-bottom: 9px;
+  }
+  .print-brand strong {
+    gap: 6px;
+    font-size: 17pt;
+    letter-spacing: -0.045em;
+  }
+  .print-brand > span,
+  .paper-current p,
+  .paper-fine,
+  .print-strip span,
+  .day-notes {
+    font-size: 9pt;
+    color: #43566e;
+  }
+  .paper-current {
+    gap: 14px;
+    padding: 15px 0 7px;
+  }
+  .paper-current > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .paper-current > strong {
+    font-size: 26pt;
+    letter-spacing: -0.04em;
+  }
+  .paper-current b {
+    font-weight: 640;
+    font-size: 12pt;
+  }
+  .paper-lead {
+    font-weight: 580;
+    font-size: 11pt;
+  }
+  .paper-stale {
+    display: block;
+    color: #763e07;
+  }
+  .paper-days,
+  .print-strip,
+  .paper-alert {
+    margin-top: 19px;
+  }
+  .paper-days {
+    padding-top: 16px;
+    border-top: 1px solid #bdcede;
+  }
+  .paper-outlook {
+    margin: 6px 0 12px;
+  }
+  .paper-days table {
+    border-collapse: collapse;
+    text-align: right;
+    width: 100%;
+    font-size: 10pt;
+  }
+  .paper-days th,
+  .paper-days td {
+    padding: 5px 5px 0;
+  }
+  .paper-days th:first-child,
+  .paper-days td:first-child,
+  .paper-days tr > :nth-child(2) {
+    text-align: left;
+  }
+  .paper-days thead {
+    background: #e8f2fd;
+    color: #234e78;
+    font-size: 9pt;
+  }
+  .paper-days thead th {
+    font-weight: 640;
+    padding-block: 6px;
+  }
+  .paper-days tr:not(.day-notes) > :first-child {
+    white-space: nowrap;
+    padding-left: 9px;
+  }
+  .paper-days tr:not(.day-notes) > :last-child {
+    padding-right: 9px;
+  }
+  .paper-days tbody tr:not(.day-notes) td:nth-child(4) {
+    font-weight: 650;
+    color: #135a8c;
+  }
+  .paper-icon {
+    gap: 7px;
+  }
+  .paper-icon svg {
+    flex: none;
+  }
+  .paper-days .day-notes td {
+    padding: 0 9px 7px;
+    border-bottom: 1px solid #d5e0eb;
+    font-size: 8.8pt;
+  }
+  .paper-fine {
+    line-height: 1.42;
+    font-size: 8.6pt;
+  }
+  .paper-days .paper-fine {
+    margin-top: 9px;
+  }
+  .print-strip svg {
+    width: 100%;
+    display: block;
+    margin-top: 8px;
+    overflow: visible;
+  }
+  .paper-alert {
+    border-left: 3px solid #cf932c;
+    background: #fff7e6;
+    padding: 8px 14px;
+    break-inside: avoid;
+  }
+  .paper-alert h3 {
+    font-size: 11pt;
+    margin-bottom: 4px;
+  }
+  .paper-alert p {
+    font-size: 9.5pt;
+  }
+  .paper-alert a {
+    display: inline-block;
+    margin-top: 3px;
+    font-size: 9pt;
+  }
+  .print-report a {
+    color: #13588c;
+    text-decoration: none;
+  }
+  .paper-credit {
+    border-top: 1px solid #bdcede;
+    margin-top: 15px;
+    padding-top: 10px;
+  }
+  .paper-credit a {
+    color: #325480;
+  }
+}

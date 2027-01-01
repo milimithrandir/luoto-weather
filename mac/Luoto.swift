@@ -93,7 +93,9 @@ final class WeatherBridge: NSObject, WKScriptMessageHandlerWithReply {
 
 @main
 @MainActor
-final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDownloadDelegate {
+final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDownloadDelegate,
+  WKScriptMessageHandler
+{
   private var window: NSWindow!
   private var web: WKWebView!
   private let testing = CommandLine.arguments.contains("--smoke")
@@ -101,6 +103,7 @@ final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
   private var deadline = Date.distantFuture
   private var state = "Waiting for WebKit"
   private var zoom: CGFloat = 1
+  private var csvExports: [ObjectIdentifier: CSVExport] = [:]
   private let report = Bundle.main.url(forResource: "index", withExtension: "html")!
 
   static func main() {
@@ -116,6 +119,7 @@ final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
     let scripts = config.userContentController
     scripts.addScriptMessageHandler(
       WeatherBridge(report: report), contentWorld: .page, name: "weather")
+    scripts.add(self, name: "printReport")
     if testing {
       config.websiteDataStore = .nonPersistent()
       var script = """
@@ -177,7 +181,8 @@ final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
     let file = menu("File")
     file.addItem(withTitle: "Search Locations…", action: #selector(find), keyEquivalent: "k")
       .target = self
-    file.addItem(withTitle: "Print…", action: #selector(printReport), keyEquivalent: "p").target =
+    file.addItem(withTitle: "Print Forecast…", action: #selector(printReport), keyEquivalent: "p")
+      .target =
       self
     file.addItem(.separator())
     file.addItem(
@@ -222,6 +227,16 @@ final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
       sender.keyEquivalent == "0"
       ? 1 : min(2, max(0.65, zoom + (sender.keyEquivalent == "-" ? -0.1 : 0.1)))
     web.pageZoom = zoom
+  }
+  func userContentController(
+    _ userContentController: WKUserContentController, didReceive message: WKScriptMessage
+  ) {
+    guard !testing, message.name == "printReport", message.frameInfo.isMainFrame,
+      let source = message.frameInfo.request.url, source.isFileURL,
+      source.standardizedFileURL.path == report.standardizedFileURL.path,
+      window.attachedSheet == nil
+    else { return }
+    printReport()
   }
   @objc private func printReport() {
     let info = NSPrintInfo.shared.copy() as! NSPrintInfo
@@ -273,12 +288,28 @@ final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
         completionHandler(nil)
         return
       }
-      // The panel has already confirmed replacement. WKDownload fails if the file exists.
-      try? FileManager.default.removeItem(at: url)
-      completionHandler(url)
+      do {
+        let export = try CSVExport(destination: url)
+        self.csvExports[ObjectIdentifier(download)] = export
+        completionHandler(export.downloadURL)
+      } catch {
+        completionHandler(nil)
+        NSAlert(error: error).beginSheetModal(for: self.window)
+      }
+    }
+  }
+  func downloadDidFinish(_ download: WKDownload) {
+    guard let export = csvExports.removeValue(forKey: ObjectIdentifier(download)) else { return }
+    do {
+      try export.finish()
+    } catch {
+      NSAlert(error: error).beginSheetModal(for: window)
     }
   }
   func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+    // A cancelled save panel never began an export.
+    guard let export = csvExports.removeValue(forKey: ObjectIdentifier(download)) else { return }
+    export.discard()
     NSAlert(error: error).beginSheetModal(for: window)
   }
   private func smokeTest() {
