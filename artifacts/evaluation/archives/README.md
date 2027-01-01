@@ -14,4 +14,6 @@ Use the historical input ZIP described in [the verification notes](../../../docs
 - [All 4,032 Nordic targets](met-pairs.csv.gz) include the observed temperature, both forecasts, differences and a reason for every exclusion. The [weekly groups](met-weeks.csv) preserve serial dependence. [Summary and uncertainty](comparison.json) includes the three additional cell and height checks.
 - [All five-day comparisons](five-days.csv) lists every variable, product and window. Positive differences favour Luoto. A blank cell indicates an unavailable score. A common set of hours and separate pairwise comparisons are both provided.
 
+The [point check](point/) compares recent operational grid cells against actual Locationforecast values. Supplemental [robustness results](robustness.csv), [prior offsets](offsets.csv) and [below-zero counts](freezing.csv) follow a [separate plan](../../../docs/robustness-plan.md), written after the original results were known.
+
 Run `npm run test:archive` to repeat the independent JavaScript check. For the Python scoring and weekly resampling, use the [environment instructions](../../../docs/verification.md), then run `.venv/bin/python calibration/test_comparison.py` and `.venv/bin/python calibration/comparison.py`. These checks use the data committed here. Neither needs a network connection or the larger input ZIP.

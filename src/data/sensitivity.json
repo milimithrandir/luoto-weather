@@ -1,0 +1,49 @@
+{
+  "displays": [
+    {
+      "test": "unchanged",
+      "luoto": 0.5644746498522262,
+      "met": 0.6831155226570551
+    },
+    {
+      "test": "both_0.1C",
+      "luoto": 0.5641606591143127,
+      "met": 0.6840885684860948
+    },
+    {
+      "test": "both_1C",
+      "luoto": 0.6181256436663206,
+      "met": 0.7372296601441773
+    },
+    {
+      "test": "one_vote_per_hour",
+      "luoto": 0.5696885986935506,
+      "met": 0.6897823855544258
+    },
+    {
+      "test": "one_vote_per_issue",
+      "luoto": 0.5773155658207136,
+      "met": 0.6955455954323746
+    }
+  ],
+  "freezing": [
+    {
+      "forecast": "luoto",
+      "hit": 453,
+      "false_alarm": 32,
+      "miss": 31,
+      "correct_negative": 3368,
+      "csi": 0.877906976744186,
+      "miss_rate": 0.0640495867768595
+    },
+    {
+      "forecast": "met",
+      "hit": 396,
+      "false_alarm": 9,
+      "miss": 88,
+      "correct_negative": 3391,
+      "csi": 0.8032454361054767,
+      "miss_rate": 0.18181818181818182
+    }
+  ]
+}

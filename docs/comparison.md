@@ -46,6 +46,30 @@ MAE is the average absolute distance from the observed temperature. Luoto was cl
 
 The separate [point service check](../artifacts/evaluation/archives/point/) uses the identical coordinate and 48-hour selection. Across the first three saved updates between 31 December and 1 January, **144 of 144** grid values agreed with the point API at its 0.1°C precision. The mean absolute gap before rounding was 0.024°C. These are recent live grids, outside the four daily cycles stored long term. This checks the choice of cell independently of the weather. It cannot establish exact reproduction of the historical point service, a user-selected altitude or Yr’s display.
 
+### Can rounding or overlapping hours explain the result?
+
+These are [additional checks specified after the primary result](https://github.com/milimithrandir/luoto-weather/blob/548fea2/docs/robustness-plan.md). The [26 rows](../artifacts/evaluation/archives/robustness.csv) use the same pairs. They describe this sample and cannot supply an independent confirmation.
+
+| Check | Units | Luoto MAE | MET Norway MAE |
+| --- | ---: | ---: | ---: |
+| Both to nearest tenth of a degree | 3,884 forecasts | 0.564°C | 0.684°C |
+| Both to nearest degree | 3,884 forecasts | 0.618°C | 0.737°C |
+| Only Luoto rounded to a whole degree | 3,884 forecasts | 0.618°C | 0.683°C |
+| Equal weight per distinct hour | 1,966 hours | 0.570°C | 0.690°C |
+| Only newest forecast per hour | 1,966 hours | 0.526°C | 0.634°C |
+| Only oldest forecast per hour | 1,966 hours | 0.613°C | 0.746°C |
+| Alternate issue dates from 1 October | 1,918 forecasts | 0.548°C | 0.677°C |
+| Alternate issue dates from 2 October | 1,966 forecasts | 0.580°C | 0.689°C |
+| Equal weight per issue date | 83 dates | 0.577°C | 0.696°C |
+
+Each alternate-date sequence has no repeated observations. The third row intentionally puts Luoto at a precision disadvantage. Luoto was closer on average on 50 issue dates and MET on 33. Dropping any one of the twelve weeks left a difference of 0.099 to 0.135°C in Luoto’s favour.
+
+A hypothetical recent bias correction used only [earlier observations](../artifacts/evaluation/archives/offsets.csv) at least a day old. Adjusting MET alone increased its average error from 0.683 to 0.704°C. The same procedure reduced Luoto’s error from 0.564 to 0.557°C. These are diagnostic variants. The comparison above still uses the original forecasts.
+
+### Below-zero air temperature
+
+Luoto missed **31 of 484** forecasts verifying below 0°C, while MET Norway missed **88**. Luoto also produced **32 false alarms**, against **9** for MET. The [full counts](../artifacts/evaluation/archives/freezing.csv) give critical success indices of 0.878 and 0.803 respectively. This event uses unrounded air temperatures. It does not measure road icing.
+
 ## Five-day comparison on common hours
 
 The Nordic archive has too short a horizon to answer this question. We used all products with temperature values for at least 90% of the 10,080 targets. For each variable we required a valid station reading, Luoto estimate and value from **every** qualifying product at that time. The simple average includes every available model for that hour. Lower is better.

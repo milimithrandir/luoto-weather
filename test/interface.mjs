@@ -348,6 +348,12 @@ try {
   for (const detail of await p.locator('.nordic-study details summary').all()) await detail.click()
   assert.equal(await p.locator('.nordic-study details').nth(1).locator('tbody tr').count(), 12)
   await audit(p, 'MET Norway historical temperature comparison')
+  assert.equal(await p.locator('.nordic-study .precision tbody tr').count(), 5)
+  assert.equal(await p.locator('.nordic-study .freezing tbody tr').count(), 4)
+  assert.equal(
+    await p.locator('.nordic-study .freezing tbody tr').nth(2).locator('td').first().innerText(),
+    '31',
+  )
   await p.locator('.nordic-study').screenshot({ path: checksFolder + 'nordic.png' })
   await p.setViewportSize({ width: 320, height: 780 })
   await widthCheck(p, 'Norwegian comparison details')

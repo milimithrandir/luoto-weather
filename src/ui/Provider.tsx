@@ -10,10 +10,84 @@ import { DailyBenchmark, ErrorBars } from './Scores.tsx'
 import { MetricSwitcher, type Metric } from './Hourly.tsx'
 import met from '../../artifacts/evaluation/archives/comparison.json' with { type: 'json' }
 import peers from '../data/peers.json' with { type: 'json' }
+import supplement from '../data/sensitivity.json' with { type: 'json' }
 
 const repo = 'https://github.com/milimithrandir/luoto-weather'
 const dataLink = repo + '/tree/main/artifacts/evaluation/archives'
 const planLink = repo + '/blob/72e549ab19186c406a22951acd838f96a3586565/docs/comparison-plan.md'
+
+function Supplement({ lang }: { lang: Lang }) {
+  const fi = lang === 'fi'
+  const { displays, freezing } = supplement
+  const labels = fi
+    ? ['Pyöristämättä', '0,1° tarkkuus', '1° tarkkuus', 'Tunnit yhtä painavia', 'Päivät yhtä painavia']
+    : ['Unrounded', 'Nearest 0.1°', 'Nearest 1°', 'Equal hours', 'Equal dates']
+  const rows = fi
+    ? ['Osumat', 'Väärät hälytykset', 'Ennustamatta jääneet', 'Oikein ennustettu ≥ 0°C']
+    : ['Hits', 'False alarms', 'Misses', 'Correctly ≥ 0°C']
+  return (
+    <>
+      <details className="precision">
+        <summary>{fi ? 'Pyöristys ja toistuvat tunnit' : 'Rounding & repeated hours'}</summary>
+        <p className="hint">
+          {fi
+            ? 'Teimme nämä lisätarkistukset nähtyämme tuloksen. Pyöristimme molemmat ennusteet samalla tavalla. Viimeiset rivit antavat saman painon kullekin havaintotunnille tai ennustepäivälle.'
+            : 'We ran these checks after seeing the result. Both forecasts use the same rounding. The last two rows give equal weight to each distinct observation hour or each issue date.'}
+        </p>
+        <table className="numbers">
+          <thead>
+            <tr>
+              <th>MAE · °C</th>
+              <th>Luoto</th>
+              <th>MET Norway</th>
+            </tr>
+          </thead>
+          <tbody>
+            {displays.map((v, i) => (
+              <tr key={v.test}>
+                <th>{labels[i]}</th>
+                <td>{num(v.luoto, lang, 3)}</td>
+                <td>{num(v.met, lang, 3)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+      <details className="freezing">
+        <summary>{fi ? 'Pakkasen ennustaminen' : 'Below-zero temperatures'}</summary>
+        <p className="hint">
+          {fi
+            ? 'Luoto ennusti useampia pakkastunteja oikein, mutta myös vääriä hälytyksiä tuli enemmän. Vertailu koskee ilman lämpötilaa.'
+            : 'Luoto caught more below-zero temperatures and raised more false alarms. This check uses unrounded air temperatures.'}
+        </p>
+        <table className="numbers">
+          <thead>
+            <tr>
+              <th>{fi ? 'Tunnit' : 'Cases'}</th>
+              <th>Luoto</th>
+              <th>MET Norway</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(['hit', 'false_alarm', 'miss', 'correct_negative'] as const).map((field, i) => (
+              <tr key={field}>
+                <th>{rows[i]}</th>
+                {freezing.map((v) => (
+                  <td key={v.forecast}>{v[field]}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="hint">
+          {fi
+            ? 'Sama tunti voi esiintyä kahdessa ennusteessa. Tarkistus ei kerro tien liukkaudesta.'
+            : 'The same hour can appear in two forecasts. This does not measure road icing.'}
+        </p>
+      </details>
+    </>
+  )
+}
 
 function Nordic({ lang }: { lang: Lang }) {
   const fi = lang === 'fi'
@@ -186,7 +260,11 @@ function Nordic({ lang }: { lang: Lang }) {
             : 'Positive bias means a forecast ran warm. Root mean square error (RMSE) gives extra weight to large misses.'}
         </p>
       </details>
+      <Supplement lang={lang} />
       <div className="study-links">
+        <External href={repo + '/blob/main/docs/comparison.md'}>
+          {fi ? 'Kaikki tulokset' : 'All results'}
+        </External>
         <External href={planLink}>{fi ? 'Ennalta sovitut säännöt' : 'Pre-set rules'}</External>
         <External href={dataLink}>{fi ? 'Ennusteparit ja havainnot' : 'Forecasts & observations'}</External>
       </div>
