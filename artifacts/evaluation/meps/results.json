@@ -1,0 +1,47 @@
+{
+  "helsinki": {
+    "decision": "lower_luoto",
+    "primary": {
+      "possible": 4032,
+      "n": 3884,
+      "luoto_mae": 0.56447465,
+      "luoto_bias": -0.14500942,
+      "luoto_worst": 4.690787954,
+      "meps_mae": 0.692861935,
+      "meps_bias": 0.099461213,
+      "meps_worst": 7.073687856,
+      "general_mae": null,
+      "general_bias": null,
+      "general_worst": null,
+      "nordic_mae": null,
+      "nordic_bias": null,
+      "nordic_worst": null,
+      "gain": 0.128387285,
+      "closer": 2174,
+      "farther": 1710,
+      "ties": 0
+    },
+    "intervals": [
+      [
+        0.043236755,
+        0.223041388
+      ],
+      [
+        0.040332181,
+        0.252302103
+      ]
+    ],
+    "dates": {
+      "possible": 84,
+      "matched": 83,
+      "lower_luoto": 56,
+      "lower_meps": 27,
+      "ties": 0
+    },
+    "statuses": {
+      "late": 48,
+      "matched": 3884,
+      "missing_observation": 100
+    }
+  }
+}

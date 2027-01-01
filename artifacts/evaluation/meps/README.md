@@ -25,15 +25,22 @@ Reproduce this check offline from the project root using `.venv/bin/python calib
 
 ## Historical verification
 
+**Only Helsinki was scored.** See the [Helsinki-only scope decision](../../../docs/helsinki-scope.md) and [results and limitations](../../../docs/meps.md). The earlier multi-location point check above is about grid correspondence. It contributes no extra weather observations.
+
 The [published protocol](https://github.com/milimithrandir/luoto-weather/blob/094082f9ec3c96ac0a50edc99ce1076868101a8b/docs/meps-plan.md) and [fixed inputs](fixed.sha256) precede extraction of the MEPS temperatures on the comparison dates. The [archive reader](../../../calibration/meps_archive.py) makes a local copy of each requested field. An HTTP 404 is recorded as a missing file. Transient errors cause retries or stop the download. They never turn into omitted samples.
 
 The day-level catalogue identifies the 21 UTC surface control member for the previous evening. Inside the member catalogue we check the time each individual lead file was last modified. Using the aggregate catalogue alone might miss a late forecast step. Consecutive leads 4 through 51 must all pass the check, alongside the member’s creation time. The [reader](../../../calibration/meps.py) validates the projection, native coordinates, units, initialization and all 48 timestamps before interpolation.
 
-The [scoring program](../../../calibration/meps_score.py) reads the old dated forecast ledgers. It can only compare the two preselected estimates with the control member. We include the unadjusted regional blend and the postprocessed Nordic product for context on their shared hours. The [Helsinki draws](draws.bin.gz) are one byte per zero-based chronological block, 10,000 rows of 12 seven-day blocks followed by 10,000 rows of six fourteen-day blocks. The regional test uses the [same draws as the first regional study](../stations/draws.bin.gz).
+The [scoring program](../../../calibration/meps_score.py) reads the old dated forecast ledgers. It compares the preselected Helsinki forecasts with the control member. We include the postprocessed Nordic product for context on their shared hours. The [Helsinki draws](draws.bin.gz) are one byte per zero-based chronological block, 10,000 rows of 12 seven-day blocks followed by 10,000 rows of six fourteen-day blocks. The regional comparison was cancelled before scoring.
 
 The offline tests intentionally shift the timestamp, remove a forecast step, submit a late update, corrupt the coordinate and change a unit or member. They also exercise the entire selection with all reference hours missing.
 
 ```sh
 .venv/bin/python calibration/test_meps.py
 .venv/bin/python calibration/test_meps_score.py
+.venv/bin/python calibration/meps_archive.py
+.venv/bin/python calibration/meps_score.py
+npm run test:meps
 ```
+
+[Saved responses](archive.json.gz) · [Issue eligibility](manifest.csv) · [Every target](pairs.csv.gz) · [By date](by-date.csv) · [Variants](scores.csv) · [Decision](results.json)
