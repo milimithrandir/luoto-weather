@@ -48,6 +48,18 @@ if (existsSync(headers + '/module.modulemap') && existsSync(headers + '/bridging
     args.push('-vfsoverlay', overlay)
   }
 }
+const exportTest = dir + '/check-csv'
+run('xcrun', [
+  '--sdk',
+  'macosx',
+  'swiftc',
+  ...args,
+  'mac/CSVExport.swift',
+  'test/CSVExportTests.swift',
+  '-o',
+  exportTest,
+])
+run(exportTest, [])
 const archs =
   process.env.UNIVERSAL === '1' ? ['arm64', 'x86_64'] : [process.arch === 'x64' ? 'x86_64' : process.arch]
 for (const arch of archs) {
@@ -59,6 +71,7 @@ for (const arch of archs) {
     '-target',
     arch + '-apple-macosx14.5',
     'mac/Luoto.swift',
+    'mac/CSVExport.swift',
     '-o',
     dir + '/Luoto-' + arch,
   ])

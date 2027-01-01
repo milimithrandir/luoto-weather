@@ -103,6 +103,7 @@ final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
   private var deadline = Date.distantFuture
   private var state = "Waiting for WebKit"
   private var zoom: CGFloat = 1
+  private var csvExports: [ObjectIdentifier: CSVExport] = [:]
   private let report = Bundle.main.url(forResource: "index", withExtension: "html")!
 
   static func main() {
@@ -283,8 +284,33 @@ final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
     panel.nameFieldStringValue =
       suggestedFilename.hasSuffix(".csv") ? suggestedFilename : "luoto.csv"
     panel.beginSheetModal(for: window) { answer in
-      completionHandler(answer == .OK ? panel.url : nil)
+      guard answer == .OK, let url = panel.url else {
+        completionHandler(nil)
+        return
+      }
+      do {
+        let export = try CSVExport(destination: url)
+        self.csvExports[ObjectIdentifier(download)] = export
+        completionHandler(export.downloadURL)
+      } catch {
+        completionHandler(nil)
+        NSAlert(error: error).beginSheetModal(for: self.window)
+      }
     }
+  }
+  func downloadDidFinish(_ download: WKDownload) {
+    guard let export = csvExports.removeValue(forKey: ObjectIdentifier(download)) else { return }
+    do {
+      try export.finish()
+    } catch {
+      NSAlert(error: error).beginSheetModal(for: window)
+    }
+  }
+  func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+    // A cancelled save panel never began an export.
+    guard let export = csvExports.removeValue(forKey: ObjectIdentifier(download)) else { return }
+    export.discard()
+    NSAlert(error: error).beginSheetModal(for: window)
   }
   private func smokeTest() {
     if Date() > deadline {
