@@ -974,7 +974,7 @@
     font-size: 24px;
   }
   .hero-title {
-    max-width: calc(100% - 92px);
+    max-width: calc(100% - 112px);
   }
   .local-date {
     font-size: 12px;
@@ -1184,6 +1184,8 @@
     align-items: flex-start;
   }
   .hero-title h1 {
+    min-width: 0;
+    overflow-wrap: anywhere;
     padding-top: 2px;
   }
   .hero-title .star {

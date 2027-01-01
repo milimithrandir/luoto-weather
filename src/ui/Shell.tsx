@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { cities, type Lang, type Place } from '../core/types.ts'
 import { distance, keyFor } from '../core/time.ts'
+import { pointStations } from '../data/pointStations.ts'
 import { findPlaces } from '../data/load.ts'
 import { Brand } from './icons.tsx'
 
@@ -240,6 +241,14 @@ export function LocationSearch({
   const suggestions = useMemo(() => {
     const choices: Place[] = []
     const matches = cities.filter((c) => normalized(c.name).includes(local))
+    if (local) {
+      for (const { place, id, key } of pointStations) {
+        const words = normalized(
+          [place.name, 'FMI', id, 'station', 'asema', key === 'rovaniemi' ? 'railway' : ''].join(' '),
+        )
+        if (words.includes(local)) matches.push(place)
+      }
+    }
     const localFirst = matches.sort(
       (a, b) => normalized(a.name).indexOf(local) - normalized(b.name).indexOf(local),
     )

@@ -4,6 +4,12 @@
 
 These numbers describe hourly **air temperatures at the instruments**. The forecast for a nearby town can be different, especially at a lakeside or offshore site. The study does not test the Yle, Yr or FMI apps, a live combination with radar and station feeds, or Helsinki. See the [Helsinki comparison](comparison.md) and [separate forecasts issued in advance](../artifacts/evaluation/field-results.md).
 
+## Using the estimate
+
+Search **FMI**, a station name or its numeric identifier. Select a station and open **Station temperature forecast** below current conditions. Inspect the next 120 hours with the slider or arrow keys. You can also download the CSV. Each row says whether the estimate used the adjustment, fell back to the general blend, or was missing. The live chart uses whatever model runs are available at retrieval. The historical study used a fixed schedule.
+
+The unadjusted blend and the separate station estimate use model inputs only. The main Luoto forecast can also use native point services and recent observations. It remains unchanged. Selecting a city, even one close to a study instrument, does not transfer the station adjustment to its centre. The [chart test](../test/point-stations.test.mjs) passes the original archived models through the application and checks every displayed estimate and exported value against the pre-published predictions.
+
 ## What was fixed before measuring the errors?
 
 1. [Sites, dates and rules](https://github.com/milimithrandir/luoto-weather/blob/a793b6754d476369fa33fa31b266de82cd33d935/docs/regional-plan.md) were specified before retrieving these regional histories. We chose the seven places already in our January field test outside Helsinki. Locations were fixed to the coordinates of the actual thermometers, rounded to four decimal places. Helsinki results and some live winter weather were already known. Regions share weather.

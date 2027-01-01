@@ -11,7 +11,7 @@ import { exportText } from './Accuracy.tsx'
 import { Explain } from './Shell.tsx'
 import type { ReportProps } from './Overview.tsx'
 
-const palette = ['#1065d9', '#d27505', '#008071', '#9155d0', '#cb4772', '#456078']
+export const palette = ['#1065d9', '#d27505', '#008071', '#9155d0', '#cb4772', '#456078']
 const defaults: Source[] = ['fmi', 'met', 'ifs']
 type Alternative = Source | 'smhi'
 type Key = Alternative | 'luoto'
@@ -47,16 +47,18 @@ export function comparisonCsv(rows: Row[], keys: Key[], metric: Metric) {
     ),
   ].join('\r\n')
 }
-function ComparePlot({
+export function ComparePlot<K extends string>({
   rows,
+  title,
   keys,
   metric,
   lang,
   index,
   change,
 }: {
-  rows: Row[]
-  keys: Key[]
+  rows: { time: number; items: Partial<Record<K, Fields>>; band?: number[] }[]
+  title: (key: K) => string
+  keys: K[]
   metric: Metric
   lang: Lang
   index: number
@@ -92,7 +94,7 @@ function ComparePlot({
   const x = (i: number) => margin + ((right - margin) * i) / Math.max(1, rows.length - 1)
   const y = (n: number) => H - ((H - top) * (n - min)) / (max - min)
   const dayTicks = rows.flatMap((v, i) => (clock(v.time) === '00:00' && i > 0 ? [i] : []))
-  const stepX = width < 450 ? 25 : width < 670 ? 24 : 12
+  const stepX = width < 315 ? 30 : width < 670 ? 24 : 12
   const ticks = Array.from({ length: Math.floor((rows.length - 1) / stepX) + 1 }, (_, i) => i * stepX)
   const sizes = Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => min + step * i)
   const move = (e: PointerEvent<SVGSVGElement>) => {
@@ -101,7 +103,7 @@ function ComparePlot({
   }
   const time = rows[index].time
   const legend = keys
-    .map((s) => label(s) + ' ' + metricValue(rows[index].items[s]?.[metric], metric, lang))
+    .map((s) => title(s) + ' ' + metricValue(rows[index].items[s]?.[metric], metric, lang))
     .join(', ')
   let bandPaths: string[] = []
   if (metric === 'temp') {
@@ -150,10 +152,10 @@ function ComparePlot({
             .filter((i) => i === 0 || right - x(i) > 22)
             .map((i) => (
               <g key={i}>
-                <text x={x(i)} y={H + 19} textAnchor={i === 0 ? 'start' : 'middle'}>
+                <text x={x(i)} y={H + 19} textAnchor="middle">
                   {weekday(rows[i].time, lang, true)}
                 </text>
-                <text x={x(i)} y={H + 35} textAnchor={i === 0 ? 'start' : 'middle'}>
+                <text x={x(i)} y={H + 35} textAnchor="middle">
                   {clock(rows[i].time)}
                 </text>
               </g>
@@ -190,7 +192,7 @@ function ComparePlot({
                   d={line}
                   fill="none"
                   stroke={hue}
-                  strokeWidth={s === 'luoto' ? 2.9 : 1.75}
+                  strokeWidth={s === keys[0] ? 2.9 : 1.75}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -320,7 +322,15 @@ export function Compare({ r, b, lang, open }: Props) {
             {rainLabels(r.omittedRain.filter((k) => keys.includes(k as Key)))}
           </p>
         )}
-        <ComparePlot rows={rows} keys={keys} index={i} change={setTime} metric={metric} lang={lang} />
+        <ComparePlot
+          title={label}
+          rows={rows}
+          keys={keys}
+          index={i}
+          change={setTime}
+          metric={metric}
+          lang={lang}
+        />
         <div className="readout-time">
           <h3>{summary}</h3>
           <span className="muted">

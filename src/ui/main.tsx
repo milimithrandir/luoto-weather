@@ -15,6 +15,8 @@ import { Risks } from './Risks.tsx'
 import { RoadWeather } from './RoadWeather.tsx'
 import { Coast } from './Coast.tsx'
 import { Atmosphere } from './Atmosphere.tsx'
+import { StationOutlook } from './StationOutlook.tsx'
+import { stationFor } from '../data/pointStations.ts'
 import { History } from './History.tsx'
 import { Daylight, Planner, ShortRain } from './Planning.tsx'
 import { RadarMap } from './Map.tsx'
@@ -142,8 +144,9 @@ type ReportPageProps = {
   open: (s?: Sheet) => void
   saved: boolean
   toggle: () => void
+  choose: (place: Place) => void
 }
-function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPageProps) {
+function ReportPage({ place, lang, tab, open, sheet, saved, toggle, choose }: ReportPageProps) {
   const fi = lang === 'fi'
   const { r, b, now, busy, book, copies, stored, offline, refresh } = useWeather(place)
   const [view, setView] = useState<string>()
@@ -239,6 +242,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
           ) : (
             <>
               <Hero {...props} b={b} saved={saved} toggle={toggle} busy={busy} refresh={refresh} />
+              {!r.stale && stationFor(place) && <StationOutlook lang={lang} b={b} r={r} />}
               <div className="forecast-grid">
                 <DayPicker {...current} choose={setView} />
                 <RadarMap place={place} lang={lang} at={now} lightning={b?.lightning} mini />
@@ -249,7 +253,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
                 <div className="column extras">
                   <ShortRain {...props} />
                   <Daylight {...current} />
-                  <History {...props} b={b} />
+                  <History {...props} b={b} choose={choose} />
                 </div>
                 {(b.air || b.stationAir) && (
                   <Atmosphere
@@ -372,6 +376,7 @@ function App() {
         sheet={sheet}
         open={open}
         saved={pinned}
+        choose={choose}
         toggle={toggle}
       />
       {sheet === 'search' && (

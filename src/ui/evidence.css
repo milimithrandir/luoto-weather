@@ -504,3 +504,103 @@ select {
     gap: 10px;
   }
 }
+
+/* The station study qualifies seven fixed observation sites only. */
+.station-outlook {
+  margin-top: var(--gap);
+  padding-block: 0;
+}
+.station-outlook[open] {
+  padding-bottom: var(--pad);
+}
+.station-outlook summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+  list-style: none;
+  font-size: 16px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.station-outlook summary::-webkit-details-marker {
+  display: none;
+}
+.station-outlook[open] summary > svg {
+  transform: rotate(180deg);
+}
+.station-label,
+.station-actions,
+.station-actions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.station-label svg {
+  color: var(--blue);
+  flex-shrink: 0;
+}
+.station-brief {
+  font-size: 14px;
+  color: var(--sub);
+  font-weight: 500;
+}
+.station-brief b {
+  margin-left: 8px;
+  white-space: nowrap;
+  color: var(--text);
+}
+.station-outlook .hint {
+  margin-top: 9px;
+}
+.station-actions {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 14px;
+  margin-top: 12px;
+}
+.station-actions a,
+.station-actions button,
+.history .station-open {
+  min-height: 40px;
+  text-wrap: pretty;
+}
+.history .station-open {
+  font-size: 14px;
+  text-align: left;
+}
+@media (max-width: 680px) {
+  .station-outlook summary {
+    grid-template-columns: minmax(0, 1fr) 18px;
+    gap: 4px 8px;
+  }
+  .station-outlook summary > svg {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .station-brief {
+    padding-left: 27px;
+  }
+  .station-brief b {
+    display: inline-block;
+  }
+}
+.station-outlook .readout-time h2 {
+  font-size: clamp(15px, 2.4vw, 18px);
+}
+@media (max-width: 430px) {
+  .station-outlook .selected-values {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .station-outlook .selected-values > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .station-outlook .selected-values strong {
+    margin: 0;
+  }
+}

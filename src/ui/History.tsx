@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight, History as HistoryIcon } from 'lucide-react'
-import type { Bundle, Lang } from '../core/types.ts'
+import { pointStations, stationFor } from '../data/pointStations.ts'
+import type { Bundle, Lang, Place } from '../core/types.ts'
 import { clamp, isNum } from '../core/math.ts'
 import { clock, dayMonth, HOUR, MIN } from '../core/time.ts'
 import { degree, num, windText } from './format.ts'
@@ -10,11 +11,18 @@ import type { ReportProps } from './Overview.tsx'
 type Series = 'temp' | 'pressure' | 'wind'
 const format = (key: Series, v: number | undefined, l: Lang) =>
   key === 'temp' ? degree(v, l, 1) : key === 'wind' ? windText(v, l) : isNum(v) ? num(v, l, 1) + ' hPa' : '–'
-export function History({ b, r, lang, open }: ReportProps & { b: Bundle }) {
+export function History({
+  b,
+  r,
+  lang,
+  open,
+  choose,
+}: ReportProps & { b: Bundle; choose: (p: Place) => void }) {
   const fi = lang === 'fi'
   const [field, setField] = useState<Series>('temp')
   const [selected, setSelected] = useState<number>()
   const o = r.station
+  const site = !stationFor(b.place) && pointStations.find((s) => s.id === o?.station.id)
   const samples = o
     ? b.observations.filter(
         (v) => v.time <= o.time && v.time >= o.time - 24 * HOUR && v.station.id === o.station.id,
@@ -145,6 +153,12 @@ export function History({ b, r, lang, open }: ReportProps & { b: Bundle }) {
         {o.station.name}
         <ChevronRight size={14} />
       </button>
+      {site && (
+        <button className="link station-open" type="button" onClick={() => choose(site.place)}>
+          {fi ? 'Avaa tämän aseman ennuste' : 'Open forecast at this station'}
+          <ChevronRight size={14} />
+        </button>
+      )}
     </section>
   )
 }
