@@ -366,3 +366,50 @@ test('Atmospheric peaks require a complete local interval and include actual zer
   assert.equal(gap.series('european_aqi').max, undefined)
   assert.throws(() => parseAir({ hourly: { time: [1, 3] } }))
 })
+
+test('A provider can retire individual models without taking the rest of the group offline', async () => {
+  const { UnsupportedProduct } = await import('../src/data/load.ts')
+  const seen = []
+  const loader = async (key, link) => {
+    if (key !== 'regional') throw Error('Network failed')
+    const names = new URL(link).searchParams.get('models').split(',')
+    seen.push(names)
+    if (names.length > 1) throw new UnsupportedProduct(names.at(-1))
+    return {
+      body: JSON.stringify({
+        hourly: { time: [t / 1000, (t + HOUR) / 1000], temperature_2m: [5, 6], precipitation: [0.2, 0.3] },
+      }),
+    }
+  }
+  const b = await collect(HELSINKI, T, undefined, loader, undefined, noMetadata)
+  assert.deepEqual(
+    seen.map((a) => a.length),
+    [3, 2, 1],
+  )
+  assert.equal(b.feeds.regional.partial, true)
+  assert.equal(b.feeds.regional.error, undefined)
+  assert.deepEqual(Object.keys(b.members), ['nordic'])
+  assert.equal(b.members.nordic[t].temp, 5)
+  assert.equal(b.members.nordic[t].rain, 0.3)
+})
+test('Unsupported ensemble IDs are isolated, while generic errors never multiply requests', async () => {
+  const { UnsupportedProduct } = await import('../src/data/load.ts')
+  const calls = {}
+  const loader = async (key, link) => {
+    calls[key] = (calls[key] ?? 0) + 1
+    if (key !== 'ensemble') throw Error('HTTP 429')
+    const names = new URL(link).searchParams.get('models').split(',')
+    if (names.length > 1) throw new UnsupportedProduct(names[0])
+    const h = { time: [t / 1000, (t + HOUR) / 1000] }
+    for (const suffix of ['', '_member01', '_member02']) {
+      h['temperature_2m' + suffix] = [5, 6]
+      h['precipitation' + suffix] = [0.2, 0.1]
+    }
+    return { body: JSON.stringify({ hourly: h }) }
+  }
+  const b = await collect(HELSINKI, T, undefined, loader, undefined, noMetadata)
+  assert.equal(b.ensemble[0].name, 'ncep_gefs_seamless')
+  assert.equal(b.ensemble[0].count, 3)
+  assert.equal(b.feeds.ensemble.partial, true)
+  for (const key of feedKeys) assert.equal(calls[key], key === 'ensemble' ? 3 : 1)
+})

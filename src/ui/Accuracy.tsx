@@ -1,5 +1,6 @@
+import { ErrorBars, Tests } from './Scores.tsx'
 import { useState } from 'react'
-import { ArrowDownToLine, Clock3, FlaskConical, Gauge } from 'lucide-react'
+import { ArrowDownToLine, Clock3, Gauge } from 'lucide-react'
 import results from '../data/verification.json' with { type: 'json' }
 import tails from '../data/tails.json' with { type: 'json' }
 import { ledgerCsv, scoreSummary, type Ledger } from '../core/score.ts'
@@ -51,14 +52,9 @@ function Benchmark({ lang }: { lang: Lang }) {
           ci: match?.gain95,
         }
       })
-  const max = Math.max(0.001, ...rows.flatMap((v) => [v.luoto, v.other]).filter(isNum))
   const other = wet ? (fi ? 'Malliryhmien sadeosuus' : 'Raw model vote') : referenceName(refKey, lang)
   return (
-    <section className="panel benchmark">
-      <div className="eyebrow">
-        <FlaskConical size={16} />
-        {fi ? 'Erillinen testijakso' : 'Historical test'}
-      </div>
+    <div className="benchmark">
       <div className="bench-tools">
         <h2>Helsinki Kaisaniemi</h2>
         <MetricSwitcher value={field} lang={lang} choose={setField} />
@@ -96,48 +92,21 @@ function Benchmark({ lang }: { lang: Lang }) {
           </label>
         )}
       </div>
-      <div className="keyline">
-        <span>
-          <i className="swatch blue" />
-          {wet
+      <ErrorBars
+        lang={lang}
+        digits={places}
+        names={[
+          wet
             ? fi
               ? 'Luodon sademalli'
               : 'Luoto rain model'
             : fi
               ? 'Luodon paikallismalli'
-              : 'Luoto local model'}
-        </span>
-        <span>
-          <i className="swatch slate" />
-          {other}
-        </span>
-      </div>
-      <div className="bars">
-        {rows.map((v) => (
-          <div key={v.lead} className="bar-row">
-            <b>
-              {v.lead} {fi ? 't' : 'h'}
-            </b>
-            {v.n ? (
-              <div className="bar-pair">
-                {[v.luoto, v.other].map((x, i) => (
-                  <div key={i} className="bar-line">
-                    <div className="bar-well">
-                      <div className={i ? 'slate' : 'blue'} style={{ width: ((x ?? 0) / max) * 100 + '%' }} />
-                    </div>
-                    <strong>
-                      <span className="sr">{i ? other : 'Luoto'} </span>
-                      {num(x, lang, places)}
-                    </strong>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <span className="muted">{fi ? 'Ei yhteisiä havaintoja' : 'No matched readings'}</span>
-            )}
-          </div>
-        ))}
-      </div>
+              : 'Luoto local model',
+          other,
+        ]}
+        rows={rows.map((v) => ({ label: v.lead + (fi ? ' t' : ' h'), values: [v.luoto, v.other] }))}
+      />
       <p className="hint">
         {wet
           ? fi
@@ -238,7 +207,7 @@ function Benchmark({ lang }: { lang: Lang }) {
           </p>
         </details>
       )}
-    </section>
+    </div>
   )
 }
 
@@ -384,7 +353,9 @@ export function Accuracy(props: Parameters<typeof LiveScore>[0]) {
   const fi = props.lang === 'fi'
   return (
     <div className="accuracy-layout">
-      <Benchmark lang={props.lang} />
+      <Tests lang={props.lang}>
+        <Benchmark lang={props.lang} />
+      </Tests>
       <div className="column">
         <LiveScore {...props} />
         <section className="panel research">

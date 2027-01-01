@@ -188,11 +188,75 @@ export const request: Loader = async (key, link, place, signal) => {
   }
   const headers: Record<string, string> = typeof window === 'undefined' ? { 'User-Agent': USER_AGENT } : {}
   const response = await fetch(link, { signal, headers, credentials: 'omit' })
-  if (!response.ok) throw Error('HTTP ' + response.status)
+  if (!response.ok) {
+    if (response.status === 400 && isModelBatch(key)) {
+      const message = (await response.text()).slice(0, 2000)
+      const names = new URL(link).searchParams.get('models')?.split(',') ?? []
+      const words = new Set(message.split(/[^A-Za-z0-9_]+/))
+      const rejected = names.filter((name) => words.has(name))
+      if (rejected.length === 1) throw new UnsupportedProduct(rejected[0])
+    }
+    throw Error('HTTP ' + response.status)
+  }
   return {
     body: await response.text(),
     expires: Date.parse(response.headers.get('expires') ?? '') || undefined,
   }
+}
+
+export class UnsupportedProduct extends Error {
+  product: string
+  constructor(product: string) {
+    super('Requested forecast product unavailable')
+    this.product = product
+  }
+}
+function isModelBatch(k: FeedKey) {
+  return k === 'globals' || k === 'machine' || k === 'regional' || k === 'ensemble' || k === 'supplement'
+}
+// If a provider explicitly rejects one identifier, repeat the same query
+// without that product. Never fan out a timeout, rate limit or generic error.
+async function loadGroup(loader: Loader, key: FeedKey, link: string, place: Place, signal: AbortSignal) {
+  const u = new URL(link)
+  const models = u.searchParams.get('models')?.split(',') ?? []
+  const requested = models.length
+  while (!signal.aborted) {
+    try {
+      const payload = await loader(key, u.toString(), place, signal)
+      const partial = models.length < requested
+      if (partial && models.length === 1) {
+        // Multi-model results have suffixes. A one-product response does not.
+        const body = JSON.parse(payload.body)
+        const aliases: Record<string, string> = {
+          icon_seamless: 'icon_seamless_eps',
+          gfs_seamless: 'ncep_gefs_seamless',
+        }
+        const name =
+          key === 'ensemble' || key === 'supplement' ? (aliases[models[0]] ?? models[0]) : models[0]
+        if (body?.hourly) {
+          body.hourly = Object.fromEntries(
+            Object.entries(body.hourly).map(([field, v]) => [
+              field === 'time' || field.endsWith('_' + name) ? field : field + '_' + name,
+              v,
+            ]),
+          )
+          return { ...payload, body: JSON.stringify(body), partial }
+        }
+      }
+      return { ...payload, partial }
+    } catch (error) {
+      if (
+        !isModelBatch(key) ||
+        !(error instanceof UnsupportedProduct) ||
+        models.length < 2 ||
+        !models.includes(error.product)
+      )
+        throw error
+      models.splice(models.indexOf(error.product), 1)
+      u.searchParams.set('models', models.join(','))
+    }
+  }
+  throw Error('timeout')
 }
 
 function copyFeed(target: Bundle, old: Bundle, key: FeedKey) {
@@ -284,14 +348,14 @@ export async function collect(
       const timer = AbortSignal.timeout(key === 'ensemble' || key === 'supplement' ? 12000 : 9000)
       const signal = externalSignal ? AbortSignal.any([externalSignal, timer]) : timer
       try {
-        const payload = await loader(key, links[key], place, signal)
+        const payload = await loadGroup(loader, key, links[key], place, signal)
         if (signal.aborted) throw Error('timeout')
         const issued = fill(out, key, payload.body)
         const next = Math.max(
           at + refreshMins[key] * MIN,
           key === 'met' || key === 'nowcast' ? (payload.expires ?? 0) : 0,
         )
-        out.feeds[key] = { at, issued, next }
+        out.feeds[key] = { at, issued, next, ...(payload.partial ? { partial: true } : {}) }
       } catch (error) {
         const message = error instanceof Error ? error.message : 'unavailable'
         const keep =
@@ -311,6 +375,14 @@ export async function collect(
   out.ensemble?.sort((a, b) => a.name.localeCompare(b.name))
   out.runs = await runs
   filterStale(out)
+  for (const key of ['globals', 'regional', 'machine', 'ensemble', 'supplement'] as const) {
+    const stamp = out.feeds[key]
+    if (!stamp || stamp.error) continue
+    stamp.partial =
+      key === 'ensemble' || key === 'supplement'
+        ? (out.ensemble?.filter((g) => g.feed === key).length ?? 0) < ensembleLists[key].length
+        : groups[key].some((id) => !out.members[id])
+  }
   return out
 }
 

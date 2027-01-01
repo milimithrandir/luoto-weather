@@ -320,3 +320,39 @@ select {
     display: none;
   }
 }
+
+.test-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.test-heading .eyebrow {
+  margin-bottom: 0;
+}
+.test-panel .benchmark-config {
+  flex-wrap: wrap;
+}
+.test-panel .benchmark-config label {
+  max-width: 100%;
+  min-width: 0;
+}
+.daily-benchmark .bar-row {
+  grid-template-columns: 55px minmax(0, 1fr);
+}
+.test-panel details[open] .numbers + p {
+  margin-top: 11px;
+}
+@media (max-width: 500px) {
+  .test-heading .segments {
+    width: 100%;
+  }
+  .test-panel .benchmark-config label {
+    width: 100%;
+  }
+  .daily-benchmark .bar-row {
+    grid-template-columns: 43px minmax(0, 1fr);
+  }
+}

@@ -281,6 +281,22 @@ try {
   await audit(p, 'Compare, rain at 120 h')
   mark('Comparison across all 120 hours and selected-model CSV download')
   await p.locator('nav [href="#accuracy"]').click()
+  await p.locator('.test-heading button').nth(1).click()
+  assert.match(await p.locator('.daily-benchmark .subtle').innerText(), /84 five-day forecasts/)
+  assert.equal(await p.locator('.daily-benchmark .bar-row').count(), 5)
+  await p.locator('select[name="dailyMetric"]').selectOption('wind')
+  await p.locator('.daily-benchmark summary').first().click()
+  assert.match(await p.locator('.daily-benchmark .numbers').innerText(), /56/)
+  await p.locator('.daily-benchmark summary').last().click()
+  await audit(p, 'Daily wind errors')
+  for (const key of ['rain', 'high', 'low']) {
+    await p.locator('select[name="dailyMetric"]').selectOption(key)
+    assert.equal(await p.locator('.bar-line strong').count(), 10)
+  }
+  await p.setViewportSize({ width: 320, height: 780 })
+  await widthCheck(p, 'Daily scorecard at 320 pixels')
+  await p.setViewportSize({ width: 1340, height: 900 })
+  await p.locator('.test-heading button').first().click()
   await p.locator('select[name="benchmark"]').selectOption('ifs')
   await p.locator('.benchmark details summary').first().click()
   assert.ok(

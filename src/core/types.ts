@@ -168,7 +168,14 @@ export type FeedKey =
   | EnsembleKey
   | 'nowcast'
   | 'alerts'
-export type Receipt = { at: number; issued?: number; error?: string; cached?: boolean; next?: number }
+export type Receipt = {
+  partial?: boolean
+  at: number
+  issued?: number
+  error?: string
+  cached?: boolean
+  next?: number
+}
 export type Feeds = Partial<Record<FeedKey, Receipt>>
 export type RunInfo = { checked: number; init?: number; available?: number; stale?: boolean }
 export interface Bundle {

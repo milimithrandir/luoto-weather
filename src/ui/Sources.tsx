@@ -72,7 +72,11 @@ function Sources({ r, b, lang, close }: Props) {
                   : fi
                     ? 'Ei saatavilla'
                     : 'Unavailable'
-              : undefined
+              : f?.partial
+                ? fi
+                  ? 'Osittaiset tiedot'
+                  : 'Partial coverage'
+                : undefined
             return (
               <tr key={k}>
                 <th>
