@@ -86,8 +86,8 @@ class Fetcher:
         raise RuntimeError("Could not retrieve a complete response from " + url)
 
 
-def coordinate(site, points=STATIONS):
-    s = points[site]
+def coordinate(site):
+    s = STATIONS[site]
     return {
         "latitude": f"{s['lat']:.4f}",
         "longitude": f"{s['lon']:.4f}",
@@ -95,13 +95,13 @@ def coordinate(site, points=STATIONS):
     }
 
 
-def records(site, start, last, fetch, points=STATIONS):
+def records(site, start, last, fetch):
     params = {
         "producer": "opendata",
         "precision": "double",
         "tz": "UTC",
         "format": "json",
-        "fmisid": points[site]["id"],
+        "fmisid": STATIONS[site]["id"],
         "timestep": 60,
         "starttime": midnight(start).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "endtime": (midnight(last) + 23 * HOUR).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -154,22 +154,14 @@ def training(site, first, last, fetch):
     return {"site": site, "params": params, "body": body}
 
 
-def cycle(day, fetch, points=STATIONS, known_unavailable=()):
+def cycle(day, fetch):
     run = midnight(day) - 12 * HOUR
-    sites = list(points)
-    omit = list(known_unavailable)
-    excluded = {item["key"] for item in omit}
-    assert excluded <= PRODUCTS.keys()
-    assert all(
-        "not available" in item["reason"]
-        and run.strftime("%Y-%m-%dT%H:%MZ") in item["reason"]
-        for item in omit
-    )
-    keys = [k for k in PRODUCTS if k not in excluded]
+    keys = list(PRODUCTS)
+    omit = []
     while keys:
         params = {
-            "latitude": ",".join(coordinate(s, points)["latitude"] for s in sites),
-            "longitude": ",".join(coordinate(s, points)["longitude"] for s in sites),
+            "latitude": ",".join(coordinate(s)["latitude"] for s in SITES),
+            "longitude": ",".join(coordinate(s)["longitude"] for s in SITES),
             "run": run.strftime("%Y-%m-%dT%H:%M"),
             "forecast_hours": "133",
             "timeformat": "unixtime",
@@ -179,14 +171,14 @@ def cycle(day, fetch, points=STATIONS, known_unavailable=()):
         reply = fetch.request(CYCLES, params)
         body = reply.json()
         if reply.ok:
-            assert isinstance(body, list) and len(body) == len(sites)
+            assert isinstance(body, list) and len(body) == len(SITES)
             expected = [int(run.timestamp()) + 3600 * i for i in range(133)]
             missing_fields = {}
-            for i, (site, entry) in enumerate(zip(sites, body, strict=True)):
+            for i, (site, entry) in enumerate(zip(SITES, body, strict=True)):
                 # Multi-location responses omit the first location id.
                 assert entry.get("location_id", 0) == i
-                assert abs(entry["latitude"] - points[site]["lat"]) < 0.35
-                assert abs(entry["longitude"] - points[site]["lon"]) < 0.45
+                assert abs(entry["latitude"] - STATIONS[site]["lat"]) < 0.35
+                assert abs(entry["longitude"] - STATIONS[site]["lon"]) < 0.45
                 assert entry["hourly"]["time"] == expected
                 assert all(len(v) == 133 for v in entry["hourly"].values())
                 fields = {"temperature_2m_" + PRODUCTS[k]: k for k in keys}
@@ -198,7 +190,7 @@ def cycle(day, fetch, points=STATIONS, known_unavailable=()):
                 ]
             return {
                 "date": str(day),
-                "sites": sites,
+                "sites": list(SITES),
                 "keys": keys,
                 "omitted": omit,
                 "absent": missing_fields,

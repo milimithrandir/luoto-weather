@@ -17,7 +17,7 @@ from meps_score import (
 
 def case(lead=0, a=1, b=1.5, flag="matched", nordic=1.3):
     return {
-        "group": "regional",
+        "group": "helsinki",
         "issue": lead,
         "observed": 0,
         "luoto": a,
@@ -88,10 +88,10 @@ class Scoring(unittest.TestCase):
                 self.assertEqual(result["primary"]["n"], 0)
                 self.assertEqual(
                     result["primary"]["possible"],
-                    4032 if group == "helsinki" else 18144,
+                    4032,
                 )
                 self.assertEqual(len(dates), len(issues))
-                self.assertEqual(len(scores), 24 if group == "helsinki" else 96)
+                self.assertEqual(len(scores), 24)
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ from regional import (
     END,
     HOUR,
     OUT,
+    SITES,
     STATIONS,
     midnight,
     periods,
@@ -28,33 +29,33 @@ LAST = midnight(DATES[-1]) + 120 * HOUR
 assert FIRST > midnight(END) + timedelta(days=7)
 
 
-def download(points=STATIONS, source=SOURCE, cache=CACHE):
+def download():
     # Keep this action separate from archive acquisition and model fitting.
-    if not (source.parent / "forecasts.csv.gz").is_file():
+    if not (OUT / "forecasts.csv.gz").is_file():
         raise FileNotFoundError(
             "Publish the complete predictions before collecting test readings."
         )
-    if source.exists():
-        raise FileExistsError(source)
+    if SOURCE.exists():
+        raise FileExistsError(SOURCE)
     s = Fetcher()
-    all_sites = {site: [] for site in points}
+    all_sites = {site: [] for site in SITES}
     for lo, hi in periods(FIRST.date(), LAST.date()):
-        for site in points:
-            file = cache / "evaluation" / site / f"{lo:%Y-%m}.json.gz"
+        for site in SITES:
+            file = CACHE / "evaluation" / site / f"{lo:%Y-%m}.json.gz"
             if not file.exists():
-                store(file, records(site, lo, hi, s, points))
+                store(file, records(site, lo, hi, s))
             all_sites[site].append(saved(file))
-        print(lo, "through", hi, "retrieved", len(points), "stations", flush=True)
-    store(source, all_sites)
+        print(lo, "through", hi, "retrieved", len(SITES), "stations", flush=True)
+    store(SOURCE, all_sites)
 
 
-def observations(points=STATIONS, path=SOURCE):
+def observations():
     result = {}
-    source = saved(path)
-    assert list(source) == list(points)
+    source = saved(SOURCE)
+    assert list(source) == list(SITES)
     for site, months in source.items():
         seen = set()
-        station = points[site]
+        station = STATIONS[site]
         for (lo, hi), info in zip(
             periods(FIRST.date(), LAST.date()), months, strict=True
         ):

@@ -193,14 +193,15 @@ export function identify(d, entry, locations) {
   }
 }
 
-export function checkPoints() {
+export function checkPoints(site) {
   const source = JSON.parse(raw('point.json.gz')),
-    table = csv('point.csv')
+    table = csv('point.csv').filter((r) => !site || r.site === site)
   let n = 0
   const first = Date.UTC(2027, 0, 1, 1)
-  assert.equal(table.length, 432)
+  assert.equal(table.length, site ? 48 : 432)
   assert.equal(Object.keys(source.places).length, 9)
   for (const [key, record] of Object.entries(source.places)) {
+    if (site && key !== site) continue
     const fmi = parseFmi(record.xml)
     const run = first - (key === 'helsinki' ? 1 : 4) * hour
     const received = Date.parse(record.xml.match(/\btimeStamp="([^"]+)"/)[1])

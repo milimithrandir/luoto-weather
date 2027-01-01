@@ -54,10 +54,10 @@ class Screen(unittest.TestCase):
         guard()
         self.assertEqual(RUN, datetime(2026, 12, 31, 21, tzinfo=UTC))
         self.assertEqual(CUTOFF, datetime(2027, 1, 1, 0, 55, tzinfo=UTC))
-        self.assertEqual(len(ISSUES), 122)
-        self.assertEqual(sum(len(places(v)) for v in ISSUES), 462)
+        self.assertEqual(len(ISSUES), 84)
+        self.assertEqual(sum(len(places(v)) for v in ISSUES), 84)
         self.assertEqual(sum("helsinki" in places(v) for v in ISSUES), 84)
-        self.assertEqual(sum("oulu" in places(v) for v in ISSUES), 54)
+        self.assertTrue(all(places(d) == ["helsinki"] for d in ISSUES))
 
     def test_one_missing_step_invalidates_the_cycle(self):
         x = sample()

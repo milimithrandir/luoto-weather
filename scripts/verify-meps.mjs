@@ -2,31 +2,22 @@
 // Recompute the fixed comparisons including all gaps, losses and paired intervals.
 import assert from 'node:assert/strict'
 import { checkPoints, close, csv, day, forPoint, hour, identify, iso, raw } from './meps-grid.mjs'
-const nPoints = checkPoints()
-const { sites } = JSON.parse(raw('../stations/sample.json'))
-const labels = Object.keys(sites)
-const locations = { helsinki: { id: 100971, lat: 60.1699, lon: 24.9384 }, ...sites }
-const times = (lo, n, step) => Array.from({ length: n }, (_, i) => lo + i * step * day)
-const helsinki = times(Date.UTC(2026, 9, 1), 84, 1)
-const regional = times(Date.UTC(2026, 3, 3), 54, 5)
-const groups = { helsinki, regional }
-const all = [...new Set([...helsinki, ...regional])].sort((a, b) => a - b)
-const members = (t) => [
-  ...(helsinki.includes(t) ? ['helsinki'] : []),
-  ...(regional.includes(t) ? labels : []),
-]
+const nPoints = checkPoints('helsinki')
+const locations = { helsinki: { id: 100971, lat: 60.1699, lon: 24.9384 } }
+const all = Array.from({ length: 84 }, (_, i) => Date.UTC(2026, 9, 1) + i * day)
+const groups = { helsinki: all }
 const dayKey = (t) => iso(t).slice(0, 10)
 const num = (x) => (x === '' || x == null ? null : Number(x))
 const rounded = (x) => (x == null ? null : Math.round(x * 1e9) / 1e9)
 const archive = JSON.parse(raw('archive.json.gz'))
 const manifest = csv('manifest.csv')
-assert.equal(all.length, 122)
+assert.equal(all.length, 84)
 assert.deepEqual(Object.keys(archive), all.map(dayKey))
 assert.equal(manifest.length, all.length)
 const info = new Map()
 for (const [i, t] of all.entries()) {
   const entry = archive[dayKey(t)]
-  const expected = members(t)
+  const expected = ['helsinki']
   const check = identify(t, entry, expected)
   assert.deepEqual(check, manifest[i])
   for (const key of expected) {
@@ -35,9 +26,9 @@ for (const [i, t] of all.entries()) {
     info.set(dayKey(t) + key, { rows, status: check.status })
   }
 }
-assert.equal(info.size, 462)
+assert.equal(info.size, 84)
 const pairs = csv('pairs.csv.gz')
-assert.equal(pairs.length, 22176)
+assert.equal(pairs.length, 4032)
 const station = new Map(
   csv('../archives/station.csv.gz').map((r) => {
     assert.equal(r.station, '100971')
@@ -52,33 +43,26 @@ let pairIndex = 0,
   dateIndex = 0
 
 function cases(group) {
-  const first = group === 'helsinki'
-  const source = csv(first ? '../archives/predictions.csv.gz' : '../stations/forecasts.csv.gz')
-  const history = csv(first ? '../archives/met-pairs.csv.gz' : '../stations/pairs.csv.gz').filter(
-    (r) => Number(r.hour) <= 48,
-  )
+  assert.equal(group, 'helsinki')
+  const source = csv('../archives/predictions.csv.gz')
+  const history = csv('../archives/met-pairs.csv.gz').filter((r) => Number(r.hour) <= 48)
   const hours = source.filter((r) => Number(r.hour) <= 48)
-  assert.equal(hours.length, first ? 4032 : 18144)
+  assert.equal(hours.length, 4032)
   assert.equal(hours.length, history.length)
   return hours.map((r, i) => {
-    const site = first ? 'helsinki' : labels[Math.floor(i / 48) % 7]
-    const issue = Math.floor(i / (first ? 48 : 48 * 7))
+    const site = 'helsinki'
+    const issue = Math.floor(i / 48)
     const midnight = groups[group][issue]
     const forecastHour = (i % 48) + 1
     const valid = iso(midnight + forecastHour * hour)
     assert.equal(r.valid, valid)
     assert.equal(r.cutoff, iso(midnight + 55 * 60000))
     assert.equal(r.hour, String(forecastHour))
-    if (first) assert.equal(r.run, iso(midnight - 12 * hour))
-    else {
-      assert.equal(r.site, site)
-      assert.equal(Number(r.station), sites[site].id)
-    }
+    assert.equal(r.run, iso(midnight - 12 * hour))
     const before = history[i],
       p = pairs[pairIndex++]
     assert.equal(before.cutoff, r.cutoff)
     assert.equal(before.valid, r.valid)
-    if (!first) assert.equal(before.site, site)
     assert.equal(p.group, group)
     assert.equal(p.site, site)
     assert.equal(p.station, String(locations[site].id))
@@ -87,10 +71,10 @@ function cases(group) {
     for (const k of ['cutoff', 'valid', 'hour']) assert.equal(p[k], r[k])
     const cell = info.get(dayKey(midnight) + site)
     const grid = cell.rows?.[i % 48]
-    const observed = first ? (station.get(valid) ?? null) : num(before.observed)
-    const nordic = (first ? before.status : before.met_status) === 'eligible' ? num(before.met) : null
-    const luoto = first ? num(r.luoto_temp) : num(r.candidate)
-    const general = first ? null : num(r.general)
+    const observed = station.get(valid) ?? null
+    const nordic = before.status === 'eligible' ? num(before.met) : null
+    const luoto = num(r.luoto_temp)
+    const general = null
     const fields = {
       luoto,
       general,
@@ -182,12 +166,11 @@ function stats(rows, variant = 'bilinear') {
 }
 
 function limits(group, rows, scale) {
-  const city = group === 'helsinki',
-    count = groups[group].length / scale
-  const indices = raw(city ? 'draws.bin.gz' : '../stations/draws.bin.gz')
-  const n = city ? 10000 : 20000
-  assert.equal(indices.length, city ? 180000 : 540000)
-  let index = scale === (city ? 7 : 3) ? 0 : n * count * 2
+  const count = groups[group].length / scale
+  const indices = raw('draws.bin.gz')
+  const n = 10000
+  assert.equal(indices.length, 180000)
+  let index = scale === 7 ? 0 : n * count * 2
   const block = Array.from({ length: count }, () => ({ size: 0, sum: 0 }))
   for (const x of rows) {
     if (x.status !== 'matched') continue
@@ -231,7 +214,7 @@ for (const group of Object.keys(groups)) {
   const counts = {}
   for (const r of table) counts[r.status] = (counts[r.status] ?? 0) + 1
   assert.deepEqual(counts, summary.statuses)
-  const locations = group === 'helsinki' ? ['helsinki'] : labels
+  const locations = ['helsinki']
   let adequate = true
   for (const site of ['all', ...locations]) {
     const scope = site === 'all' ? table : table.filter((r) => r.site === site)
@@ -253,7 +236,7 @@ for (const group of Object.keys(groups)) {
       }
     }
   }
-  const scales = group === 'helsinki' ? [7, 14] : [3, 6]
+  const scales = [7, 14]
   const intervals = scales.map((scale) => limits(group, table, scale))
   for (const [i, pair] of intervals.entries()) {
     for (const [j, value] of pair.entries()) close(value, summary.intervals[i][j], 0.51e-9)

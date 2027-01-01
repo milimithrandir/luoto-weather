@@ -12,7 +12,6 @@ import numpy as np
 from meps import HOUR, OUT, N, parse, stamp
 from meps_archive import (
     BUNDLE,
-    DATES,
     DAYS,
     MANIFEST,
     POINTS,
@@ -22,12 +21,11 @@ from meps_archive import (
     places,
     times,
 )
-from regional import OUT as STATION
-from regional import SITES, STATIONS, saved
+from regional import saved
 
 CITY = OUT.parent / "archives"
-SETS = {"helsinki": DAYS, "regional": DATES}
-SCALES = {"helsinki": (7, 14), "regional": (3, 6)}
+SETS = {"helsinki": DAYS}
+SCALES = {"helsinki": (7, 14)}
 DRAWFILE = OUT / "draws.bin.gz"
 
 
@@ -52,42 +50,25 @@ def extract(src, site, d):
 
 
 def sources(group):
-    if group == "helsinki":
-        temps = table(CITY, "station")
-        truth = {r["valid"]: r["temp"] for r in temps}
-        assert len(truth) == len(temps) and {r["station"] for r in temps} == {"100971"}
-        a = [r for r in table(CITY, "predictions") if int(r["hour"]) <= N]
-        b = table(CITY, "met-pairs")
-        for r, q in zip(a, b, strict=True):
-            for k in ("valid", "hour", "cutoff", "run"):
-                assert r[k] == q[k]
-            reading = truth.get(r["valid"], "")
-            assert value(reading) == value(q["temp"])
-            yield (
-                r,
-                100971,
-                r["luoto_temp"],
-                "",
-                reading,
-                q["met"] if q["status"] == "eligible" else "",
-            )
-    else:
-        a = table(STATION, "forecasts")
-        b = table(STATION, "pairs")
-        for r, q in zip(a, b, strict=True):
-            if int(r["hour"]) > N:
-                continue
-            for k in ("valid", "hour", "cutoff", "site", "station"):
-                assert r[k] == q[k]
-            assert int(r["station"]) == STATIONS[r["site"]]["id"]
-            yield (
-                r,
-                int(r["station"]),
-                r["candidate"],
-                r["general"],
-                q["observed"],
-                q["met"] if q["met_status"] == "eligible" else "",
-            )
+    assert group == "helsinki"
+    temps = table(CITY, "station")
+    truth = {r["valid"]: r["temp"] for r in temps}
+    assert len(truth) == len(temps) and {r["station"] for r in temps} == {"100971"}
+    a = [r for r in table(CITY, "predictions") if int(r["hour"]) <= N]
+    b = table(CITY, "met-pairs")
+    for r, q in zip(a, b, strict=True):
+        for k in ("valid", "hour", "cutoff", "run"):
+            assert r[k] == q[k]
+        reading = truth.get(r["valid"], "")
+        assert value(reading) == value(q["temp"])
+        yield (
+            r,
+            100971,
+            r["luoto_temp"],
+            "",
+            reading,
+            q["met"] if q["status"] == "eligible" else "",
+        )
 
 
 def aligned(group, data):
@@ -95,7 +76,7 @@ def aligned(group, data):
     rows = []
     for i, d in enumerate(SETS[group]):
         run, cutoff, first = times(d)
-        for k in ["helsinki"] if group == "helsinki" else SITES:
+        for k in places(d):
             assert k in places(d)
             reason, surface = extract(data[str(d)], k, d)
             for h, (bilinear, nearest) in enumerate(surface):
@@ -137,17 +118,15 @@ def aligned(group, data):
                     }
                 )
     assert next(feed, None) is None
-    assert len(rows) == (4032 if group == "helsinki" else 18144)
+    assert len(rows) == 4032
     return rows
 
 
 def draws(group, scale):
     assert scale in SCALES[group]
     count = len(SETS[group]) // scale
-    rng = np.random.Generator(
-        np.random.PCG64(20270101 if group == "helsinki" else 20270102)
-    )
-    return rng.integers(0, count, (10000 if group == "helsinki" else 20000, count))
+    rng = np.random.Generator(np.random.PCG64(20270101))
+    return rng.integers(0, count, (10000, count))
 
 
 def samples(group):
@@ -245,7 +224,7 @@ def study(group, rows):
     matched = eligible(rows)
     scores = []
     outcomes = []
-    sites = ["helsinki"] if group == "helsinki" else list(SITES)
+    sites = ["helsinki"]
     for key in ["all", *sites]:
         items = rows if key == "all" else [r for r in rows if r["site"] == key]
         for lo, hi in [(1, 48), (1, 24), (25, 48)]:
@@ -310,9 +289,6 @@ def main():
     parser.add_argument("--write", action="store_true")
     write = parser.parse_args().write
     guard()
-    assert gzip.decompress((STATION / "draws.bin.gz").read_bytes()) == samples(
-        "regional"
-    )
     assert gzip.decompress(DRAWFILE.read_bytes()) == samples("helsinki")
     data = saved(BUNDLE)
     assert manifest(data) == MANIFEST.read_text()

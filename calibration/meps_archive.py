@@ -16,13 +16,11 @@ from io import StringIO
 import requests
 from meps import CACHE, HOUR, OUT, N, metadata, parse, path, stamp, url
 from met_archive import AGENT, BASE, DAYS, ROOT
-from regional import DATES, SITES, STATIONS, midnight, saved, store
+from regional import midnight, saved, store
 
-ISSUES = sorted(set(DAYS) | set(DATES))
-POINTS = {
-    "helsinki": (60.1699, 24.9384),
-    **{s: (t["lat"], t["lon"]) for s, t in STATIONS.items()},
-}
+# See docs/helsinki-scope.md. All original Helsinki dates and rules stand.
+ISSUES = sorted(DAYS)
+POINTS = {"helsinki": (60.1699, 24.9384)}
 BUNDLE = OUT / "archive.json.gz"
 MANIFEST = OUT / "manifest.csv"
 PENDING = CACHE / "archive"
@@ -37,7 +35,7 @@ def guard():
 
 
 def places(d):
-    return (["helsinki"] if d in DAYS else []) + (list(SITES) if d in DATES else [])
+    return ["helsinki"] if d in DAYS else []
 
 
 def times(d):
@@ -152,6 +150,7 @@ class Client:
 
 
 def fetch(client, d):
+    assert d in DAYS
     run, _cutoff, first = times(d)
     folder = PENDING / str(d)
     links = catalogues(run)
