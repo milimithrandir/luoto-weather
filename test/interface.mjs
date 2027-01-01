@@ -636,6 +636,45 @@ try {
   await p.locator('.locale').click()
   await p.getByRole('button', { name: 'English', exact: true }).click()
   await p.setViewportSize(beforeGust)
+  const shorter = p.locator('.comparison .range-options button')
+  const rangeSlider = p.locator('.compare-range input')
+  for (const [which, period] of [
+    [0, 24],
+    [1, 48],
+    [2, 120],
+  ]) {
+    await shorter.nth(which).click()
+    assert.equal(await shorter.nth(which).getAttribute('aria-pressed'), 'true')
+    assert.equal(await rangeSlider.getAttribute('max'), String(period - 1))
+    for (const [m, k] of [
+      [3, 'luoto_gust_ms_next_hour'],
+      [2, 'luoto_wind_ms'],
+      [1, 'luoto_precipitation_mm_next_hour'],
+      [0, 'luoto_temperature_C'],
+    ]) {
+      await p.locator('.comparison .segments button').nth(m).click()
+      const rows = series(await csv(p, '.source-actions .soft-btn', k), k)
+      assert.equal(rows.length, period)
+      const action = p.locator('.peak-jump')
+      const points = rows.map(Number)
+      if (rows.every(Boolean) && Math.max(...points) > Math.min(...points)) {
+        await action.click()
+        const position = Number(await rangeSlider.inputValue())
+        assert.equal(points[position], Math.max(...points))
+      }
+      if (rows.includes('')) assert.equal(await action.count(), 0)
+    }
+    await rangeSlider.focus()
+    await p.keyboard.press('End')
+    assert.equal(await rangeSlider.inputValue(), String(period - 1))
+  }
+  await shorter.first().click()
+  assert.equal(await rangeSlider.inputValue(), '23')
+  await p.locator('.comparison .segments button').nth(1).click()
+  await p.locator('.peak-jump').click()
+  await p.locator('.comparison').screenshot({ path: checksFolder + 'rain-day.png' })
+  await audit(p, 'Wettest hour for the next day')
+  mark('Three time ranges, four weather variables, peak controls and exports')
   mark('Comparison across all 120 hours, gust timestamps, gaps and selected-model CSV download')
   await p.locator('nav [href="#accuracy"]').click()
   const studyPicker = p.locator('select[name="study"]')

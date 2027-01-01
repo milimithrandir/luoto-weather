@@ -5,7 +5,14 @@ import { atHour, clock, HOUR, offset, weekday } from '../core/time.ts'
 import { rainLabels } from '../core/quality.ts'
 import { clamp, isNum } from '../core/math.ts'
 import { briefDate, num } from './format.ts'
-import { MetricSwitcher, metricValue, type Metric } from './Hourly.tsx'
+import { MetricSwitcher, metricValue } from './Hourly.tsx'
+import {
+  comparisonRanges,
+  hourSteps,
+  peakIndex,
+  type ComparisonMetric,
+  type ComparisonRange,
+} from './comparisonWindow.ts'
 import { smhiUrl, swedishForecast, type SwedishForecast } from '../data/smhi.ts'
 import { exportText } from './Accuracy.tsx'
 import { Explain } from './Shell.tsx'
@@ -16,7 +23,6 @@ const defaults: Source[] = ['fmi', 'met', 'ifs']
 type Alternative = Source | 'smhi'
 type Key = Alternative | 'luoto'
 const label = (s: Key) => (s === 'luoto' ? 'Luoto' : s === 'smhi' ? 'SMHI SNOW' : sourceNames[s])
-type ComparisonMetric = Metric | 'gust'
 const unitFor = (k: ComparisonMetric) => (k === 'temp' ? '°C' : k === 'rain' ? 'mm' : 'm/s')
 // MET and SMHI publish gust values on their instant time axes. Keep the
 // raw time and avoid subtracting an hourly peak from an instant.
@@ -104,8 +110,7 @@ export function ComparePlot<K extends string>({
   const x = (i: number) => margin + ((right - margin) * i) / Math.max(1, rows.length - 1)
   const y = (n: number) => H - ((H - top) * (n - min)) / (max - min)
   const dayTicks = rows.flatMap((v, i) => (clock(v.time) === '00:00' && i > 0 ? [i] : []))
-  const stepX = width < 315 ? 30 : width < 670 ? 24 : 12
-  const ticks = Array.from({ length: Math.floor((rows.length - 1) / stepX) + 1 }, (_, i) => i * stepX)
+  const ticks = hourSteps(rows.length, width)
   const sizes = Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => min + step * i)
   const move = (e: PointerEvent<SVGSVGElement>) => {
     const mouse = e.clientX - e.currentTarget.getBoundingClientRect().left
@@ -281,8 +286,9 @@ export function Compare({ r, b, lang, open }: Props) {
     }
   }, [url, b.place, r.at, r.stale])
   const sweden = !r.stale && snow?.url === url ? snow.value : undefined
+  const [range, setRange] = useState<ComparisonRange>(120)
   const fi = lang === 'fi',
-    rows = compareRows({ r, b }, sweden),
+    rows = compareRows({ r, b }, sweden).slice(0, range),
     [when, setWhen] = useState<number>()
   const i = when
     ? clamp(Math.round((when - rows[0].time) / HOUR), 0, rows.length - 1)
@@ -300,6 +306,13 @@ export function Compare({ r, b, lang, open }: Props) {
   const toggle = (s: Alternative) =>
     setPicked(others.includes(s) ? others.filter((x) => x !== s) : [...others, s])
   const base = selected.items.luoto?.[metric]
+  const peak = peakIndex(rows, metric)
+  const action = {
+    temp: fi ? 'Lämpimin tunti' : 'Warmest hour',
+    rain: fi ? 'Sateisin tunti' : 'Wettest hour',
+    wind: fi ? 'Kovin tuuli' : 'Strongest wind',
+    gust: fi ? 'Kovin puuska' : 'Strongest gust',
+  }[metric]
   const at = selected.time
   const summary = briefDate(at, lang) + ' · ' + clock(at) + (metric === 'rain' ? '–' + clock(at + HOUR) : '')
   return (
@@ -307,7 +320,7 @@ export function Compare({ r, b, lang, open }: Props) {
       <section className="panel comparison">
         <div className="bench-tools">
           <h2>
-            {fi ? 'Seuraavat 120 tuntia' : 'Next 120 hours'} · {unitFor(metric)}
+            {fi ? `Seuraavat ${range} tuntia` : `Next ${range} hours`} · {unitFor(metric)}
           </h2>
           <MetricSwitcher
             value={metric}
@@ -315,6 +328,39 @@ export function Compare({ r, b, lang, open }: Props) {
             choose={setMetric}
             chooseGust={() => setMetric('gust')}
           />
+        </div>
+        <div className="compare-tools">
+          <div className="range-options" role="group" aria-label={fi ? 'Ajanjakso' : 'Forecast range'}>
+            {comparisonRanges.map((n) => (
+              <button
+                type="button"
+                key={n}
+                aria-pressed={range === n}
+                onClick={() => {
+                  if (n !== range) {
+                    setWhen(rows[Math.min(i, n - 1)].time)
+                    setRange(n)
+                  }
+                }}
+              >
+                {n} {fi ? 't' : 'h'}
+              </button>
+            ))}
+          </div>
+          {isNum(peak) && (
+            <button type="button" className="link peak-jump" onClick={() => setTime(peak)}>
+              <span>Luoto · {action}</span>
+              <b>
+                {weekday(rows[peak].time, lang, true)} {clock(rows[peak].time)}
+              </b>
+              <span className="sr">
+                {' '}
+                · UTC+{offset(rows[peak].time) / 60} ·{' '}
+                {metricValue(rows[peak].items.luoto?.[metric], metric, lang)}
+              </span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          )}
         </div>
         <div className="keyline">
           {keys.map((s, k) => (
@@ -377,9 +423,13 @@ export function Compare({ r, b, lang, open }: Props) {
             ? fi
               ? 'Erilliset pisteet ovat yksittäisiä puuskaennusteita. Puuttuvat tunnit jätetään tyhjiksi myös CSV-tiedostossa.'
               : 'Isolated dots are individual gust forecasts. Missing hours remain blank on the chart and in the CSV.'
-            : fi
-              ? 'Viivat yhdistävät julkaistut arvot. Katkoviivan kohdalla mittaväli on 3 tai 6 tuntia. Sademäärät näytetään vain tunnin jaksoilta.'
-              : 'Dashes connect forecasts three or six hours apart. Only one-hour precipitation totals are shown. Gaps stay blank in the CSV.'}
+            : metric === 'rain'
+              ? fi
+                ? 'Luvut ovat alkavan tunnin sademääriä. Pidempiä kertymiä ei jaeta tunneille. Puuttuvat arvot jätetään tyhjiksi myös CSV-tiedostossa.'
+                : 'Totals cover the hour starting at the selected time. Longer accumulations are omitted. Gaps stay blank in the CSV.'
+              : fi
+                ? 'Katkoviivan kohdalla ennusteiden väli on 3 tai 6 tuntia. Puuttuvat arvot jätetään tyhjiksi CSV-tiedostossa.'
+                : 'Dashes connect forecasts three or six hours apart. Gaps stay blank in the CSV.'}
         </p>
       </section>
       <section className="panel source-list">
