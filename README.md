@@ -15,6 +15,7 @@ Helsinki on 1 January 2027. Radar from FMI, map from OpenFreeMap and OpenMapTile
 - **Weather risks** shows how many simulations predict measurable precipitation, a heavy burst, subzero temperatures or strong wind. The daily percentages are model shares. Choose **Ranges** to compare Luoto’s forecast to the 10th to 90th percentiles of simulated highs, lows, precipitation totals and peak wind speeds. Each system carries equal weight.
 - **Radar** plays the last hour of FMI scans. Select any point to inspect the rate in mm/h. Lightning symbols mark recent FMI detections within 60 km. The short-range panel shows MET Norway’s five-minute guidance when available. Luoto also [tracks the motion of precipitation](docs/radar.md) in successive FMI images to estimate the next hour, including in the browser edition.
 - **Road weather** shows nearby road-surface measurements and the next forecast times for a named road segment. It’s separate from the air-temperature forecast. Check [Fintraffic’s current traffic map](https://liikennetilanne.fintraffic.fi/kartta/?lang=en) for your route.
+- **Sea level** appears within 25 km of an FMI coastal gauge. Check the latest measurement, water temperature and the next day’s forecast high and low. Move along the chart to inspect hourly values. Choose N2000 or theoretical mean water, the two [height references](https://en.ilmatieteenlaitos.fi/sea-level-height-systems) used by FMI.
 - **Compare** plots the next 120 hours. Choose up to five products alongside Luoto and export the values as CSV. Missing native values stay blank.
 - **Accuracy** shows historical tests against Kaisaniemi station and keeps a separate, local record of forecasts issued while you use the app.
 
@@ -24,7 +25,7 @@ Press `/` or `⌘K` to search. Use the arrow keys to inspect hours. On the radar
 
 ## Run it
 
-**macOS 14.5 or later** — Unzip `Luoto-mac.zip` and open Luoto. The app contains the interface and a narrow network bridge for MET Norway and FMI warnings. The build has an ad hoc signature and lacks Apple notarization. Choose a new filename when exporting CSV data. You can also build from source with the Apple command line tools.
+**macOS 14.5 or later** — Unzip `Luoto-mac.zip` and open Luoto. The app contains the interface and a narrow network bridge for MET Norway and FMI warnings. The build has an ad hoc signature and lacks Apple notarization. CSV downloads use a temporary file before replacing a previous export. You can also build from source with the Apple command line tools.
 
 **Other platforms** — Open `Luoto.html` in a modern browser. It can update most feeds directly. A file opened locally cannot refresh MET Norway or the official warning feed. Check [FMI warnings](https://en.ilmatieteenlaitos.fi/warnings) directly. Run the snapshot command below to embed a new set of forecasts and rebuild the file.
 

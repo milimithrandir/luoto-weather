@@ -47,7 +47,8 @@ function objectXml(s: string) {
   return xml.parse(s)
 }
 
-export function parseFmi(s: string) {
+// FMI uses the same WFS MultiPointCoverage grid for air and sea forecasts and gauges.
+export function pointCoverage(s: string) {
   const tree = objectXml(s)
   const obs =
     tree.FeatureCollection?.member?.GridSeriesObservation ??
@@ -58,12 +59,19 @@ export function parseFmi(s: string) {
   const data = numbers(grid.rangeSet?.DataBlock?.doubleOrNilReasonTupleList)
   const names: string[] = arr<any>(grid.rangeType?.DataRecord?.field).map((f) => f['@_name'])
   if (
-    !names.includes('Temperature') ||
+    !names.length ||
+    new Set(names).size !== names.length ||
     !positions.length ||
     positions.length % 3 !== 0 ||
     data.length !== (positions.length / 3) * names.length
   )
     throw Error('Incomplete FMI grid')
+  const issued = Date.parse(obs.resultTime?.TimeInstant?.timePosition)
+  return { positions, data, names, issued: validTime(issued) ? issued : undefined }
+}
+export function parseFmi(s: string) {
+  const { positions, data, names, issued } = pointCoverage(s)
+  if (!names.includes('Temperature')) throw Error('Incomplete FMI grid')
   const table: ForecastTable = {}
   for (let i = 0; i < positions.length / 3; i++) {
     const t = positions[i * 3 + 2] * 1000
@@ -94,8 +102,7 @@ export function parseFmi(s: string) {
     })
   }
   if (!Object.values(table).some((h) => isNum(h.temp))) throw Error('FMI forecast is empty')
-  const issued = Date.parse(obs.resultTime?.TimeInstant?.timePosition)
-  return { table, issued: validTime(issued) ? issued : undefined }
+  return { table, issued }
 }
 export function parseStations(input: unknown, place: Place, at: number): Observation[] {
   if (!Array.isArray(input)) throw Error('Missing station readings')

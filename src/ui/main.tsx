@@ -13,6 +13,7 @@ import { DayPicker, ForecastStatus, Hero, Warnings, WarningsButton } from './Ove
 import { Hourly } from './Hourly.tsx'
 import { Risks } from './Risks.tsx'
 import { RoadWeather } from './RoadWeather.tsx'
+import { Coast } from './Coast.tsx'
 import { Atmosphere } from './Atmosphere.tsx'
 import { History } from './History.tsx'
 import { Daylight, Planner, ShortRain } from './Planning.tsx'
@@ -259,6 +260,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
                   />
                 )}
                 {!r.stale && <RoadWeather place={place} lang={lang} at={now} />}
+                {!r.stale && <Coast place={place} lang={lang} at={now} />}
               </div>
             </>
           )

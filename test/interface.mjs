@@ -79,6 +79,10 @@ async function mock(route) {
       }),
     )
   if (u.pathname === '/timeseries') return send(raw('obs'))
+  if (u.pathname === '/wfs' && u.searchParams.get('storedquery_id').includes('mareograph'))
+    return send(raw('tideGauge'), 'application/xml')
+  if (u.pathname === '/wfs' && u.searchParams.get('storedquery_id').includes('sealevel'))
+    return send(raw('seaLevel'), 'application/xml')
   if (u.pathname === '/wfs' && u.searchParams.get('storedquery_id').includes('airquality'))
     return send(raw('stationAir'), 'application/xml')
   if (u.pathname === '/wfs' && u.searchParams.get('storedquery_id').includes('lightning'))
@@ -442,6 +446,38 @@ try {
   await audit(roads, 'Measured and forecast road temperatures')
   await roads.close()
   mark('Separate road segment and station readings with four forecast times')
+  const coast = await open({ instant: Date.parse('2027-01-01T03:27Z') })
+  await coast.locator('.coast-reading strong').waitFor()
+  assert.match(await coast.locator('.coast-report').innerText(), /Helsinki Kaivopuisto/)
+  assert.match(await coast.locator('.coast-reading').innerText(), /\+44\.8 cm.*Water 2\.9°/s)
+  assert.match(await coast.locator('.coast-range').innerText(), /\+59\.1 cm/)
+  const seaTime = coast.locator('[name=seaLevelTime]')
+  await seaTime.focus()
+  await seaTime.press('ArrowRight')
+  assert.match(await seaTime.getAttribute('aria-valuetext'), /Forecast.*\+47\.1 cm/)
+  await seaTime.press('End')
+  assert.match(await seaTime.getAttribute('aria-valuetext'), /5 Jan.*19:00/)
+  await coast.locator('[name=seaDatum]').selectOption('mw')
+  assert.equal(await coast.locator('.coast-reading strong').innerText(), '+23.6 cm')
+  await audit(coast, 'FMI gauge and sea level forecast')
+  for (const lang of ['en', 'fi']) {
+    if (lang === 'fi') {
+      await coast.locator('.locale').click()
+      await coast.getByRole('button', { name: 'Suomi' }).click()
+      assert.equal(await coast.locator('.coast-reading strong').innerText(), '+23,6 cm')
+      assert.match(await coast.locator('.coast-range').innerText(), /\+38,0 cm/)
+    }
+    for (const width of [1440, 820, 390, 320]) {
+      await coast.setViewportSize({ width, height: 900 })
+      await widthCheck(coast, 'Water levels ' + lang + ' ' + width)
+      await coast
+        .locator('.coast')
+        .screenshot({ path: checksFolder + 'coast-' + lang + '-' + width + '.png' })
+    }
+  }
+  await audit(coast, 'FMI sea levels, Finnish phone')
+  await coast.close()
+  mark('Switching sea level systems, keyboard forecast times and local water temperature')
   const wintry = bundle(),
     daytime = time + 19 * HOUR
   wintry.at = daytime

@@ -1280,3 +1280,166 @@ footer .external {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+.coast {
+  grid-column: 1/-1;
+  order: 10;
+  font-variant-numeric: tabular-nums;
+}
+.coast .panel-head,
+.coast label,
+.coast-reading,
+.coast h3,
+.coast-range dl,
+.coast-value {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.coast label {
+  color: var(--muted);
+  font-size: 13px;
+  min-width: 0;
+}
+.coast select {
+  max-width: 100%;
+  min-height: 32px;
+  font-size: 13px;
+  padding: 4px 8px;
+}
+.coast-report {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
+  margin: 16px 0;
+  align-items: center;
+}
+.coast-report > div:first-child {
+  padding-right: 20px;
+}
+.coast h3 svg {
+  color: #087a6b;
+}
+.coast-reading {
+  font-size: 14px;
+  color: var(--sub);
+  margin: 10px 0;
+  gap: 17px;
+}
+.coast-reading strong {
+  font-size: 25px;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  font-weight: 675;
+}
+.coast-range {
+  font-size: 13px;
+  color: var(--muted);
+}
+.coast-range dl {
+  margin: 4px 0 0;
+  gap: 6px 20px;
+}
+.coast-range dl div {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.coast-range dd {
+  margin: 0;
+  font-weight: 650;
+  color: var(--text);
+}
+.coast-range dd span {
+  font-weight: 450;
+  color: var(--muted);
+  display: block;
+}
+.coast-plot {
+  padding-left: clamp(22px, 3vw, 40px);
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.coast-value {
+  color: var(--muted);
+  font-size: 13px;
+  gap: 4px 10px;
+}
+.coast-value .was,
+.coast-value .will {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 640;
+  color: #086856;
+}
+.coast-value .will {
+  color: var(--link);
+}
+.coast-value .was::before,
+.coast-value .will::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.coast-value strong {
+  margin-left: auto;
+  color: var(--text);
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.coast-labels {
+  height: 19px;
+  font-size: 12.5px;
+  color: var(--muted);
+  position: relative;
+}
+.coast-labels span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.coast .road-note {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.coast .road-note .external {
+  font-size: inherit;
+}
+@media (max-width: 760px) {
+  .coast-report {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 17px;
+  }
+  .coast-report > div:first-child {
+    padding-right: 0;
+  }
+  .coast-plot {
+    padding: 15px 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 490px) {
+  .coast label {
+    gap: 4px 8px;
+  }
+  .coast-value strong {
+    font-size: 15px;
+  }
+  .coast-value {
+    font-size: 12px;
+    gap: 4px 7px;
+  }
+}
+@media (max-width: 369px) {
+  .coast-value {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .coast-value strong {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+}
