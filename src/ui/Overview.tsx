@@ -152,7 +152,7 @@ export function Hero({ r, b, lang, open, busy, refresh, saved, toggle }: HeroPro
     : undefined
   return (
     <section
-      className={'hero light-' + light}
+      className={'hero light-' + light + (place.name.length > 9 ? ' long-name' : '')}
       aria-label={r.stale ? (fi ? 'Tallennettu sää' : 'Saved weather') : fi ? 'Sää nyt' : 'Current weather'}
     >
       <img className="scene" width="1460" height="436" fetchPriority="high" src={src} alt="" />

@@ -485,7 +485,7 @@
     max-width: none;
   }
   .hero-title {
-    max-width: calc(100% - 109px);
+    max-width: calc(100% - 126px);
     gap: 2px;
   }
   .hero h1 {
@@ -1209,5 +1209,57 @@
     grid-template-columns: 19px 1fr 40px;
     gap: 5px 9px;
     font-size: 13px;
+  }
+}
+
+/* Station and district names need the full line on a phone. Keep the
+   refresh action alongside the local date, away from the favourite. */
+@media screen and (max-width: 670px) {
+  .hero.long-name {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-content: start;
+    gap: 0 6px;
+  }
+  .long-name .hero-main {
+    display: contents;
+  }
+  .long-name .hero-title,
+  .long-name .current,
+  .long-name .headline,
+  .long-name .hero-actions > :not(.refresh),
+  .long-name .hero-end {
+    grid-column: 1/-1;
+  }
+  .long-name .hero-title {
+    max-width: none;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .long-name .hero-title h1 {
+    overflow-wrap: anywhere;
+    min-width: 0;
+    text-wrap: balance;
+  }
+  .long-name .local-date {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+    text-wrap: balance;
+    margin: 0;
+  }
+  .long-name .refresh {
+    position: static;
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+  }
+  .long-name .hero-actions > :not(.refresh) {
+    justify-self: start;
+    margin-top: 12px;
+  }
+  .long-name .hero-end {
+    margin-top: 13px;
+    width: 100%;
   }
 }

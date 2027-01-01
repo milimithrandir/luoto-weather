@@ -613,6 +613,15 @@ try {
   await widthCheck(point, 'Finnish station estimate, narrow screen')
   await audit(point, 'Station estimate on a Finnish phone')
   await atPoint.screenshot({ path: checksFolder + 'station-phone.png' })
+  for (const width of [320, 375, 390, 425, 480, 520, 660]) {
+    await point.setViewportSize({ width, height: 824 })
+    const clear = await point.evaluate(() => {
+      const a = document.querySelector('.star').getBoundingClientRect()
+      const b = document.querySelector('.refresh').getBoundingClientRect()
+      return a.right <= b.left || a.bottom <= b.top || b.right <= a.left || b.bottom <= a.top
+    })
+    assert.ok(clear, 'Station favourite and update controls must stay clear at ' + width)
+  }
   await point.reload()
   await point.locator('.station-outlook summary').waitFor()
   await point.keyboard.press('/')
