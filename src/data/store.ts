@@ -63,11 +63,24 @@ export async function savedBundle(p: Place) {
   if (cached?.feeds && cached.members && cached.observations && keyFor(p) === keyFor(cached.place))
     return cached
 }
+// Location keys also live in localStorage: the last history request and, when
+// IndexedDB is unavailable, whole reports. Sweep them by the same limit.
+const placeKey = /^luoto:(?:history|fallback:weather|fallback:checks):(.+)$/
+function prunePrefs(kept: string[]) {
+  try {
+    for (const name of Object.keys(localStorage)) {
+      const place = name.match(placeKey)?.[1]
+      if (place && !kept.includes(place)) localStorage.removeItem(name)
+    }
+  } catch {}
+}
 export async function remember(b: Bundle) {
   // Keep the ten most recent locations; do not retain a location trail forever.
   const key = keyFor(b.place)
   const order = [key, ...prefs.get<string[]>('places', []).filter((k) => k !== key)]
-  prefs.set('places', order.slice(0, 10))
+  const kept = order.slice(0, 10)
+  prefs.set('places', kept)
+  prunePrefs(kept)
   for (const stale of order.slice(10)) {
     try {
       const data = await db()
