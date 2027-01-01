@@ -15,3 +15,7 @@ The precipitation differences are too large to attribute solely to simple roundi
 ## Reproduction
 
 From the repository root run `.venv/bin/python calibration/met_elements.py` to verify the supplied selections offline. The files are immutable inputs to the score calculation. Use `--add-points` only after collecting a new public point response and verifying its temperature, while the corresponding recent forecast file still exists. The optional `--download` operation retrieves the historic grid subsets, reusing cached station-sized responses. It is unnecessary to reproduce the comparison.
+
+Run `node scripts/verify-elements.mjs --points-only` to recheck the timestamp and value of every wind and rain comparison in the API sample and the [app counts](../../../../src/data/pointAgreement.json). When intentionally extending the sample, regenerate that small table with `--update-points`. Use the same extension procedure for every captured cycle.
+
+The [secondary scorer](../../../../calibration/other_elements.py) and [independent calculation](../../../../scripts/verify-elements.mjs) use the same [block draws](draws.bin.gz). After decompression, the first 120,000 bytes contain 10,000 rows of 12 weekly block selections. The final 60,000 contain 10,000 rows of six fortnightly selections. Each byte gives the zero-based chronological block index. Python regenerates the samples from the original seed. JavaScript checks the file hash before using it. Run `.venv/bin/python calibration/test_elements.py` for tests using synthetic data.
