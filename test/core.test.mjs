@@ -415,8 +415,8 @@ test('The five-day narrative compares full days only, honours gaps and gives an 
   const { outlook, dailyBrief, wettestPeriod } = await import('../src/ui/outlook.ts')
   const r = makeReport(bundle(), T)
   const days = r.days.map((d, i) => ({ ...d, high: 10 - i, wind: 6, gust: 10, rain: [20, 1, 1, 3, 1][i] }))
-  assert.match(outlook(days, 'en'), /Highs fall from 9° on Friday to 6° on Monday\. Sunday looks wettest/)
-  assert.match(outlook(days, 'fi'), /perjantaina.*maanantaina.*sunnuntaina/)
+  assert.match(outlook(days, 'en'), /Sunday looks wettest.*Gusts could reach 10 m\/s on Friday/)
+  assert.match(outlook(days, 'fi'), /sunnuntaina.*Puuskat.*perjantaina/)
   assert.equal(
     outlook(
       days.map((d, i) => ({ ...d, partial: i === 3 })),
@@ -677,7 +677,7 @@ test('Likely freezing rain leads both summaries even when more snow falls at ano
   const day = { partial: false, hours: rows }
   assert.doesNotMatch(headline(rows, 'en', t) + dailyBrief(day, t, 'en'), /Freezing rain/)
   for (const i of [6, 7]) Object.assign(rows[i], { condition: 'freezing', rain: 0.2 })
-  assert.match(headline(rows, 'en', t), /^Freezing rain is possible around 11:00\. Gusts reach/)
+  assert.match(headline(rows, 'en', t), /^Freezing rain is possible around 11:00\. Gusts could reach/)
   assert.match(headline(rows, 'fi', t), /^Jäätävä sade on mahdollista noin klo 11:00\./)
   assert.match(dailyBrief(day, t, 'en'), /^Freezing rain is possible between 11:00 and 13:00\./)
   rows[10].condition = 'freezing'
@@ -727,5 +727,60 @@ test('The outdoor suggestion cannot span an hour of heavy snow or rain', async (
   assert.equal(
     outdoorWindow(day, at, { length: 2, warnings: [{ start: at + 4 * HOUR, end: at + 5 * HOUR }] }).reason,
     'warning',
+  )
+})
+
+test('The default brief prioritises rain and gust timing and leaves gaps unresolved', async () => {
+  const { headline } = await import('../src/ui/format.ts')
+  const { outlook } = await import('../src/ui/outlook.ts')
+  const t = utc('2027-01-02T03:00Z')
+  const hours = Array.from({ length: 12 }, (_, i) => ({
+    time: t + i * HOUR,
+    temp: 3,
+    gust: i === 8 ? 11 : 6,
+    rain: i >= 2 ? 0.4 : 0,
+    pop: i >= 2 ? 75 : 0,
+    condition: i >= 2 ? 'rain' : 'cloudy',
+  }))
+  assert.match(
+    headline(hours, 'en', t),
+    /Rain is likely around 07:00.*Gusts could reach 11 m\/s around 13:00/,
+  )
+  assert.match(headline(hours, 'fi', t), /Sade .*07:00.*Puuskat.*13:00/)
+  assert.doesNotMatch(
+    headline(
+      hours.filter((_, i) => i !== 4),
+      'en',
+      t,
+    ),
+    /Gusts/,
+  )
+  const d = makeReport(bundle(), T).days.map((day, i) => ({
+    ...day,
+    hours,
+    high: 10 - i,
+    wind: 6,
+    gust: 11,
+    rain: [20, 1, 1, 3, 1][i],
+  }))
+  d[2].hours = [{ ...hours[0], gust: undefined }]
+  assert.match(outlook(d, 'en'), /Sunday looks wettest.*Highs fall/)
+  assert.doesNotMatch(outlook(d, 'en'), /Gusts/)
+})
+
+test('The precipitation total includes the partial first hour once and never skips a missing hour', async () => {
+  const { precipitationBy } = await import('../src/ui/outlook.ts')
+  const t = utc('2027-01-01T21:00Z')
+  const rows = [0.2, 0.3, 0.5, 1.5].map((rain, i) => ({ time: t + i * HOUR, rain }))
+  assert.deepEqual(precipitationBy(rows, t + 42 * 60_000), { end: t + 3 * HOUR, total: 1 })
+  assert.equal(precipitationBy(rows.slice(1), t).total, undefined)
+  assert.equal(precipitationBy([rows[0], ...rows.slice(2)], t).total, undefined)
+  assert.equal(precipitationBy([rows[0], { time: t + HOUR }, rows[2]], t).total, undefined)
+  assert.equal(
+    precipitationBy(
+      rows.map((h) => ({ ...h, rain: 0 })),
+      t,
+    ).total,
+    0,
   )
 })

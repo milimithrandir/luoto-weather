@@ -843,6 +843,16 @@ nav a[aria-current]:after {
   color: var(--muted);
   margin-top: 2px;
 }
+.day-wind {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 7px;
+  color: #09665f;
+  font-size: 13px;
+  font-weight: 630;
+  white-space: nowrap;
+}
 .day-caption {
   font-size: 13px;
   color: var(--muted);
@@ -1014,12 +1024,42 @@ nav a[aria-current]:after {
   bottom: 12px;
   border-left: 1px dashed #c3d1e4;
 }
-.axis-unit {
-  position: absolute;
-  bottom: 37px;
-  left: 1px;
-  color: var(--muted);
-  font-size: 11px;
+.chart-wind .hour-col,
+.chart-rain .hour-col {
+  height: 239px;
+}
+.wind-pair {
+  color: #295e61;
+  margin-top: 9px;
+  font-size: 12px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wind-pair > span[aria-hidden] {
+  color: #638286;
+}
+.wind-pair b,
+.wind-key b {
+  color: #075d57;
+  font-weight: 720;
+}
+.wind-key {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+  color: #3e6269;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  margin-top: 8px;
+}
+.rain-key {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #175aa9;
+  margin-right: 12px;
 }
 .hour-detail {
   border-top: 1px solid var(--line);

@@ -43,13 +43,8 @@ export function outlook(days: Day[], lang: Lang) {
   }
   const gusty = full.reduce((a, b) => ((a.gust ?? 0) >= (b.gust ?? 0) ? a : b))
   const wettest = full.reduce((a, b) => ((a.rain ?? 0) >= (b.rain ?? 0) ? a : b))
-  if ((gusty.gust ?? 0) >= 18 && full.every((d) => isNum(d.gust))) {
-    parts.push(
-      fi
-        ? `Puuskat voivat yltää ${on(gusty)} nopeuteen ${windText(gusty.gust, lang, 0)}.`
-        : `Gusts could reach ${windText(gusty.gust, lang, 0)} ${on(gusty)}.`,
-    )
-  } else if (full.every((d) => isNum(d.rain))) {
+  const fallback = parts.pop()!
+  if (full.every((d) => isNum(d.rain))) {
     if (wettest.rain! >= 1) {
       const mm = num(wettest.rain, lang, wettest.rain! < 2 ? 1 : 0) + ' mm'
       const unique = full.every((d) => d === wettest || wettest.rain! - d.rain! >= 0.5)
@@ -63,7 +58,25 @@ export function outlook(days: Day[], lang: Lang) {
     } else if (full.every((d) => (d.pop ?? 100) < 35))
       parts.push(fi ? 'Seuraavat päivät ovat enimmäkseen poutaisia.' : 'The next few days look mostly dry.')
   }
+  if ((gusty.gust ?? 0) >= 10 && full.every((d) => isNum(d.gust) && d.hours.every((h) => isNum(h.gust)))) {
+    parts.push(
+      fi
+        ? `Puuskat voivat yltää ${on(gusty)} nopeuteen ${windText(gusty.gust, lang, 0)}.`
+        : `Gusts could reach ${windText(gusty.gust, lang, 0)} ${on(gusty)}.`,
+    )
+  }
+  if (parts.length < 2) parts.push(fallback)
   return parts.join(' ')
+}
+
+// The first hourly value already covers just the remaining minutes.
+export function precipitationBy(hours: Hour[], at: number) {
+  const from = Math.floor(at / HOUR) * HOUR,
+    end = from + 3 * HOUR
+  const rows = hours.slice(0, 3)
+  const values = rows.map((h) => h.rain)
+  const complete = rows.length === 3 && rows.every((h, i) => h.time === from + i * HOUR)
+  return { end, total: complete && values.every(isNum) ? values.reduce((a, b) => a + b, 0) : undefined }
 }
 
 export function wettestPeriod(hours: Hour[], at: number) {

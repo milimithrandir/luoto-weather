@@ -7,7 +7,7 @@ import {
   Droplet,
   Droplets,
   Eye,
-  Gauge,
+  WindArrowUp,
   MapPin,
   RefreshCw,
   Star,
@@ -28,20 +28,9 @@ import {
 import { clock, dayMonth, distance, formatted, HOUR, localDate, weekday } from '../core/time.ts'
 import { bearing, isNum } from '../core/math.ts'
 import { bySeverity } from '../core/warnings.ts'
-import {
-  amount,
-  briefDate,
-  chance,
-  dayTitle,
-  degree,
-  describe,
-  headline,
-  num,
-  pct,
-  windText,
-} from './format.ts'
+import { amount, briefDate, chance, dayTitle, degree, describe, headline, num, windText } from './format.ts'
 import { WeatherIcon } from './icons.tsx'
-import { freezingPeriods, iceTimes, outlook } from './outlook.ts'
+import { freezingPeriods, iceTimes, outlook, precipitationBy } from './outlook.ts'
 import { landscape } from './landscape.ts'
 import { Explain, External, Modal, warningLink, type Sheet } from './Shell.tsx'
 
@@ -69,12 +58,31 @@ export function windDir(dir: number | undefined, l: Lang) {
   }
   return dirs[value] ?? ''
 }
-function Detail({ label, value, children }: { label: string; value: string; children: ReactNode }) {
+function Detail({
+  label,
+  value,
+  children,
+  description,
+}: {
+  label: string
+  value: string
+  children: ReactNode
+  description?: string
+}) {
   return (
-    <div className="hero-detail">
+    <div className="hero-detail" title={description}>
       {children}
       <dl>
-        <dt>{label}</dt>
+        <dt>
+          {description ? (
+            <>
+              <span aria-hidden="true">{label}</span>
+              <span className="sr">{description}</span>
+            </>
+          ) : (
+            label
+          )}
+        </dt>
         <dd>{value}</dd>
       </dl>
     </div>
@@ -127,6 +135,11 @@ export function Hero({ r, b, lang, open, busy, refresh, saved, toggle }: HeroPro
     place = r.place,
     now = r.at,
     o = r.station
+  const rain = precipitationBy(r.hours, now)
+  const rainLabel = fi ? clock(rain.end) + ' asti' : 'By ' + clock(rain.end)
+  const rainDescription = fi
+    ? 'Ennustettu sademäärä klo ' + clock(now) + '–' + clock(rain.end)
+    : 'Forecast precipitation from ' + clock(now) + ' to ' + clock(rain.end)
   const altitude = getPosition(new Date(now), place.lat, place.lon).altitude
   const light = altitude > 0 ? 'day' : altitude < -6 ? 'night' : 'dusk'
   const capital = distance(HELSINKI, place) < 14
@@ -222,20 +235,28 @@ export function Hero({ r, b, lang, open, busy, refresh, saved, toggle }: HeroPro
       </div>
       <div className="hero-end">
         <div className="hero-data">
-          <Detail
-            label={fi ? 'Tuuli' : 'Wind'}
-            value={(windText(h.wind, lang) + ' ' + windDir(h.dir, lang)).trim()}
-          >
-            <Wind />
-          </Detail>
-          <Detail label={fi ? 'Kosteus' : 'Humidity'} value={pct(h.rh, lang)}>
+          <Detail label={rainLabel} description={rainDescription} value={amount(rain.total, lang)}>
             <Droplets />
           </Detail>
           <Detail
-            label={fi ? 'Ilmanpaine' : 'Pressure'}
-            value={isNum(h.pressure) ? num(h.pressure, lang) + ' hPa' : '–'}
+            label={o && !isNum(o.wind) ? (fi ? 'Tuuliarvio' : 'Wind est.') : fi ? 'Tuuli' : 'Wind'}
+            value={
+              isNum(h.wind)
+                ? (
+                    windText(h.wind, lang) +
+                    ' ' +
+                    windDir(o && !isNum(o.dir) && isNum(o.wind) ? undefined : h.dir, lang)
+                  ).trim()
+                : '–'
+            }
           >
-            <Gauge />
+            <Wind />
+          </Detail>
+          <Detail
+            label={o && !isNum(o.gust) ? (fi ? 'Puuska-arvio' : 'Gust est.') : fi ? 'Puuskat' : 'Gusts'}
+            value={windText(h.gust, lang)}
+          >
+            <WindArrowUp />
           </Detail>
           <Detail
             label={fi ? 'Näkyvyys' : 'Visibility'}
@@ -353,6 +374,8 @@ export function DayPicker({ r, lang, day, open, choose }: DayProps & { choose: (
           const text = r.stale ? weekday(d.start + 12 * HOUR, lang) : dayTitle(d, lang),
             date = dayMonth(d.start + 12 * HOUR, lang)
           const wet = chance(d.pop, lang)
+          const peak = !d.partial && d.hours.every((h) => isNum(h.wind)) ? d.wind : undefined
+          const windLabel = (fi ? 'Kovin keskituuli ' : 'Peak wind ') + windText(peak, lang, 0)
           const warning = r.warnings?.some((w) => w.start < d.end && w.end > d.start)
           const sunny = d.hours.some((h) => h.day)
           const label = [
@@ -362,6 +385,7 @@ export function DayPicker({ r, lang, day, open, choose }: DayProps & { choose: (
             (fi ? 'ylin ' : 'high ') + degree(d.high, lang),
             (fi ? 'alin ' : 'low ') + degree(d.low, lang),
             amount(d.rain, lang),
+            windLabel,
             isNum(d.pop) ? wet + (fi ? ' ennusteista sateisia' : ' of scenarios wet') : '',
             warning ? (fi ? 'Varoitus' : 'Warning') : '',
           ]
@@ -397,6 +421,11 @@ export function DayPicker({ r, lang, day, open, choose }: DayProps & { choose: (
                 {amount(d.rain, lang)}
               </span>
               <span className="scenario">{wet}</span>
+              <span className="day-wind" title={windLabel}>
+                <Wind size={14} aria-hidden="true" />
+                <span className="sr">{fi ? 'Kovin keskituuli ' : 'Peak wind '}</span>
+                {windText(peak, lang, 0)}
+              </span>
               <span className="sr">
                 {isNum(d.pop) ? (fi ? ' ennusteista sateisia. ' : ' of scenarios wet. ') : ''}
                 {describe(d.condition, lang, sunny)} {warning ? (fi ? 'Varoitus' : 'Warning') : ''}

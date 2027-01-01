@@ -86,7 +86,7 @@ export function headline(hours: Hour[], lang: Lang, at: number) {
     main.push(
       fi
         ? `Puuskat yltävät nopeuteen ${windText(gust.gust, lang, 0)} klo ${t(gust)}.`
-        : `Gusts reach ${windText(gust.gust, lang, 0)} around ${t(gust)}.`,
+        : `Gusts could reach ${windText(gust.gust, lang, 0)} around ${t(gust)}.`,
     )
   if (drop)
     main.push(
@@ -143,6 +143,23 @@ export function headline(hours: Hour[], lang: Lang, at: number) {
     main.push(fi ? 'Lähitunnit ovat todennäköisesti poutaisia.' : 'The next few hours look mostly dry.')
   else if (next.some((h) => (h.pop ?? 0) >= 30))
     main.push(fi ? 'Paikoin voi sataa lähitunteina.' : 'A chance of showers in the next few hours.')
+  // Alongside an onset or break in precipitation, show the strongest
+  // forecast gust. Skip missing hours and avoid repeating a hazard above.
+  const upcoming = next.filter((h) => h.time > at)
+  if (
+    main.length < 2 &&
+    gust &&
+    !strongGust(gust) &&
+    (gust.gust ?? 0) >= 5 &&
+    upcoming.length === 11 &&
+    upcoming.every((h) => isNum(h.gust))
+  ) {
+    main.push(
+      fi
+        ? `Puuskat voivat yltää noin klo ${t(gust)} nopeuteen ${windText(gust.gust, lang, 0)}.`
+        : `Gusts could reach ${windText(gust.gust, lang, 0)} around ${t(gust)}.`,
+    )
+  }
   if (main.length < 2 && next.length > 5 && next[5].time === first.time + 5 * HOUR) {
     const end = next[5]
     const diff = Math.round(end.temp) - Math.round(first.temp)

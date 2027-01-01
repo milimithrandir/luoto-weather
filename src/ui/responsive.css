@@ -718,6 +718,14 @@
   .hourly .segments {
     margin-top: 13px;
   }
+  .day-wind {
+    font-size: 12px;
+    gap: 3px;
+    margin-top: 5px;
+  }
+  .wind-pair {
+    font-size: 11.5px;
+  }
   .hour-chart {
     margin-inline: -6px;
   }
@@ -1054,6 +1062,16 @@
   }
   .day-temps {
     gap: 3px;
+  }
+  .day-wind {
+    font-size: 11px;
+  }
+  .day-wind svg {
+    display: none;
+  }
+  .wind-pair {
+    font-size: 11px;
+    letter-spacing: -0.04em;
   }
   .wet {
     font-size: 11px;

@@ -281,11 +281,11 @@ export function Explanation({ sheet, lang, close, r, b }: Props & { sheet: Sheet
   if (sheet === 'rain')
     return (
       <Modal title={fi ? 'Ennusteen tulkinta' : 'Reading the forecast'} lang={lang} close={close}>
-        <h3>{fi ? 'Päivän lämpötilat ja sademäärä' : 'Daily high, low & precipitation'}</h3>
+        <h3>{fi ? 'Sade, tuuli ja lämpötila' : 'Precipitation, wind and temperature'}</h3>
         <p>
           {fi
-            ? 'Tämän päivän luvut koskevat jäljellä olevia tunteja. Muut päivät kattavat vuorokauden keskiyöstä keskiyöhön. Millimetrit tarkoittavat ennustettua sadetta ja lumen vesiarvoa.'
-            : 'Today covers the hours left until midnight. Other days run from midnight to midnight. Millimetres include both rain and the water equivalent of snow.'}
+            ? 'Yläkuvan sademäärä on ennuste tästä hetkestä merkittyyn kellonaikaan. Tämän päivän luvut koskevat jäljellä olevia tunteja. Muut päivät kattavat vuorokauden keskiyöstä keskiyöhön. Millimetrit tarkoittavat ennustettua sadetta ja lumen vesiarvoa. Tuuliluku on jakson suurin keskituulen nopeus. Puuskat näkyvät tuntiennusteessa.'
+            : 'The amount at the top is the precipitation forecast from now to the time shown. Today’s card covers the hours left until midnight. Other days run from midnight to midnight. Millimetres include both rain and the water equivalent of snow. The wind symbol shows the highest sustained speed during the period. See the hourly forecast for gusts.'}
         </p>
         <p>
           {fi

@@ -15,63 +15,80 @@ function TimeStrip({ r, lang }: Props) {
   const table = new Map(r.hours.map((h) => [h.time, h]))
   const buckets = Array.from({ length: 8 }, (_, i) => {
     const start = atHour(r.at) + (1 + i * 3) * HOUR
-    const rain = [0, 1, 2].map((j) => table.get(start + j * HOUR)?.rain)
+    const rows = [0, 1, 2].map((j) => table.get(start + j * HOUR))
+    const peak = (key: 'wind' | 'gust') => {
+      const values = rows.map((h) => h?.[key])
+      if (values.every(isNum)) return Math.max(...values)
+    }
+    const rain = rows.map((h) => h?.rain)
     return {
       start,
-      temp: table.get(start)?.temp,
+      wind: peak('wind'),
+      gust: peak('gust'),
       rain: rain.every(isNum) ? rain.reduce((a, b) => a + b, 0) : undefined,
     }
   })
-  const values = buckets.map((v) => v.temp).filter(isNum)
-  if (!values.length) return null
-  const bottom = Math.min(...values),
-    top = Math.max(...values)
+  if (!buckets.some((v) => isNum(v.wind) || isNum(v.gust) || isNum(v.rain))) return null
+  const maxSpeed = Math.max(4, ...buckets.flatMap((v) => [v.wind ?? 0, v.gust ?? 0]))
   const maxRain = Math.max(0.5, ...buckets.map((v) => v.rain ?? 0))
   const x = (i: number) => 42 + 86 * i
-  const y = (temp: number) => 44 + ((top + bottom) / 2 - temp) * Math.min(8, 38 / Math.max(1, top - bottom))
+  const y = (speed: number) => 65 - (36 * speed) / maxSpeed
+  const description = fi
+    ? 'Kovin keskituuli / puuskat (m/s) ja sademäärä 3 tunnin jaksoissa'
+    : 'Peak wind / gusts (m/s) and total precipitation per 3 hours'
   return (
     <section className="print-strip">
       <div className="print-line">
         <h3>{fi ? 'Seuraavat 24 tuntia' : 'Next 24 hours'}</h3>
-        <span>
-          {fi
-            ? 'Lämpötila ja seuraavien 3 tunnin sademäärä'
-            : 'Temperature and precipitation over the following 3 hours'}
-        </span>
+        <span>{description}</span>
       </div>
-      <svg
-        viewBox="0 0 686 131"
-        role="img"
-        aria-label={fi ? 'Lämpötila ja sademäärä' : 'Temperature and precipitation'}
-      >
+      <svg viewBox="0 0 686 131" role="img" aria-label={description}>
         <path d="M0 94H686" stroke="#bfd5e6" />
-        {buckets.map(({ start, temp, rain }, i) => {
+        {buckets.map(({ start, wind, gust, rain }, i) => {
           const previous = buckets[i - 1]
           const crosses = !!i && localDate(start) !== localDate(previous.start)
           const height = isNum(rain) && rain > 0 ? Math.max(1, (rain * 21) / maxRain) : 0
           return (
             <g key={start} textAnchor="middle">
               {crosses && <path d={`M${x(i) - 43} 3v126`} stroke="#8da4ba" strokeDasharray="3 3" />}
-              {isNum(previous?.temp) && isNum(temp) && (
-                <line
-                  x1={x(i - 1)}
-                  x2={x(i)}
-                  y1={y(previous.temp)}
-                  y2={y(temp)}
-                  stroke="#1857a1"
-                  strokeWidth="2"
-                />
-              )}
-              {isNum(temp) && (
-                <>
-                  <circle cx={x(i)} cy={y(temp)} r={3.7} stroke="#1857a1" strokeWidth={2} fill="white" />
-                  <text x={x(i)} y={y(temp) - 10} fontWeight={680} fontSize={15} fill="#183657">
-                    {degree(temp, lang)}
-                  </text>
-                </>
-              )}
-              <rect x={x(i) - 16} y={94 - height} width={32} height={height} rx={2} fill="#3ba5c4" />
-              <text x={x(i)} y={109} fontSize={12} fontWeight={570} fill="#096984">
+              <text x={x(i)} y={16} fontWeight={650} fontSize={13.5} fill="#155d66">
+                {num(wind, lang, 1)} /{' '}
+                <tspan fill="#183657" fontWeight={720}>
+                  {num(gust, lang, 0)}
+                </tspan>
+              </text>
+              {(['wind', 'gust'] as const).map((key) => {
+                const speed = buckets[i][key],
+                  last = previous?.[key]
+                if (!isNum(speed)) return null
+                const dashed = key === 'gust',
+                  stroke = dashed ? '#183657' : '#0c7975'
+                return (
+                  <g key={key}>
+                    {isNum(last) && (
+                      <line
+                        x1={x(i - 1)}
+                        x2={x(i)}
+                        y1={y(last)}
+                        y2={y(speed)}
+                        stroke={stroke}
+                        strokeWidth={dashed ? 1.6 : 2}
+                        strokeDasharray={dashed ? '4 3' : undefined}
+                      />
+                    )}
+                    <circle
+                      cx={x(i)}
+                      cy={y(speed)}
+                      r={3.1}
+                      stroke={stroke}
+                      strokeWidth={1.7}
+                      fill={dashed ? 'white' : stroke}
+                    />
+                  </g>
+                )
+              })}
+              <rect x={x(i) - 16} y={94 - height} width={32} height={height} rx={2} fill="#3586da" />
+              <text x={x(i)} y={109} fontSize={12} fontWeight={570} fill="#1857a1">
                 {amount(rain, lang)}
               </text>
               <text x={x(i)} y={128} fontSize={12.5} fontWeight={600} fill="#435972">
@@ -124,8 +141,8 @@ function DayLine({ d, lang, r }: { d: Day; lang: Lang; r: Report }) {
         </td>
         <td>{amount(d.rain, lang)}</td>
         <td>{chance(d.pop, lang)}</td>
-        <td>{num(d.wind, lang, 1)}</td>
-        <td>{num(d.gust, lang, 0)}</td>
+        <td>{num(!d.partial && d.hours.every((h) => isNum(h.wind)) ? d.wind : undefined, lang, 1)}</td>
+        <td>{num(!d.partial && d.hours.every((h) => isNum(h.gust)) ? d.gust : undefined, lang, 0)}</td>
       </tr>
       <tr className="day-notes">
         <td colSpan={7}>

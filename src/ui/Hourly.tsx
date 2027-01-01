@@ -176,7 +176,6 @@ function HourChart({
       isNum(v) ? { x: i * 80 + 40, y: y(v) } : undefined,
     ]),
   )
-  const unit = metric === 'temp' ? '°C' : isRain ? 'mm' : 'm/s'
   return (
     <div className={'hour-chart chart-' + metric} style={{ '--cells': hours.length } as CSSProperties}>
       <svg
@@ -228,7 +227,15 @@ function HourChart({
           ', ' +
           metricValue(value, metric, lang) +
           ', ' +
-          chance(h.pop, lang)
+          chance(h.pop, lang) +
+          (metric !== 'temp'
+            ? ', ' +
+              (fi ? 'tuuli ' : 'wind ') +
+              windText(h.wind, lang) +
+              ', ' +
+              (fi ? 'puuskat ' : 'gusts ') +
+              windText(h.gust, lang)
+            : '')
         return (
           <button
             className={'hour-col ' + (active ? 'active ' : '') + (midnight ? 'new-day' : '')}
@@ -259,7 +266,7 @@ function HourChart({
             <span className="smaller">
               {metric === 'wind' ? (
                 <>
-                  <ArrowDown size={14} style={{ transform: `rotate(${h.dir ?? 0}deg)` }} />
+                  {isNum(h.dir) && <ArrowDown size={14} style={{ transform: `rotate(${h.dir}deg)` }} />}
                   {windDir(h.dir, lang) || '–'}
                 </>
               ) : (
@@ -269,6 +276,16 @@ function HourChart({
                 </>
               )}
             </span>
+            {metric !== 'temp' && (
+              <span className="wind-pair">
+                <span className="sr">{fi ? 'Keskituuli ' : 'Wind '}</span>
+                {num(h.wind, lang, 1)}
+                <span className="sr"> m/s, {fi ? 'puuskat ' : 'gusts '}</span>
+                <span aria-hidden="true"> / </span>
+                <b>{num(h.gust, lang, 0)}</b>
+                <span className="sr"> m/s</span>
+              </span>
+            )}
             {(midnight || dst) && (
               <span className="midnight">
                 {dst ? 'UTC+' + offset(h.time) / 60 : weekday(h.time, lang, true)}
@@ -277,13 +294,24 @@ function HourChart({
           </button>
         )
       })}
-      {metric !== 'temp' && <small className="axis-unit">{unit}</small>}
+      {metric !== 'temp' && (
+        <span className="wind-key">
+          {isRain && (
+            <span className="rain-key">
+              <Droplet size={13} fill="currentColor" />
+              {fi ? 'Sade' : 'Precip.'} · mm
+            </span>
+          )}
+          <Wind size={15} />
+          {fi ? 'Keskituuli' : 'Wind'} / <b>{fi ? 'puuskat' : 'gusts'}</b> · m/s
+        </span>
+      )}
     </div>
   )
 }
 export function Hourly({ r, day, lang, open }: DayProps) {
   const fi = lang === 'fi'
-  const [metric, setMetric] = useState<Metric>('temp')
+  const [metric, setMetric] = useState<Metric>('rain')
   const [start, setStart] = useState(0),
     [chosen, setChosen] = useState<number>()
   const panel = useRef<HTMLElement>(null),
