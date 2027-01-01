@@ -10,8 +10,9 @@ import { DAY, HOUR, iso } from '../src/core/time.ts'
 import { parseModels } from '../src/data/parsers.ts'
 
 const folder = 'calibration/cache/cycles'
-const start = Date.parse('2026-09-30T12:00Z'),
-  last = Date.parse('2026-12-22T12:00Z')
+const validation = process.argv.includes('--validation')
+const start = Date.parse(validation ? '2026-04-02T12:00Z' : '2026-09-30T12:00Z'),
+  last = Date.parse(validation ? '2026-09-18T12:00Z' : '2026-12-22T12:00Z')
 const app = 'https://single-runs-api.open-meteo.com/v1/forecast'
 await mkdir(folder, { recursive: true })
 let cost = 0,
@@ -27,7 +28,11 @@ for (let t = start; t <= last; t += DAY) {
     if (e.code !== 'ENOENT') throw e
   }
   const link = new URL(app)
-  let available = [...models],
+  // Skip series known to have no archival coverage in the earlier cycles.
+  // Leave the discontinued early precipitation-mean field out of validation.
+  let available = validation
+      ? models.filter((k) => k !== 'aicon' && k !== 'aifsmean' && (k !== 'ifsmean' || run >= '2026-04-30'))
+      : [...models],
     transient = 0
   while (true) {
     const params = {
@@ -46,7 +51,8 @@ for (let t = start; t <= last; t += DAY) {
       headers: { 'User-Agent': USER_AGENT },
     }).catch(() => undefined)
     if (!result || [502, 503, 504, 429].includes(result.status)) {
-      if (++transient > 3) throw Error('Archive unavailable for ' + run)
+      if (++transient > 4) throw Error('Archive unavailable for ' + run)
+      console.warn('Transient archive error for', run, result?.status ?? 'timeout')
       await pause(result?.status === 429 ? 65000 : transient * 3500)
       continue
     }

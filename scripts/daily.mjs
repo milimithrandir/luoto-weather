@@ -5,7 +5,36 @@ import { gunzipSync } from 'node:zlib'
 import assert from 'node:assert/strict'
 import { HELSINKI } from '../src/core/types.ts'
 import { parseModels } from '../src/data/parsers.ts'
-import { makeReport } from '../src/core/forecast.ts'
+import { makeReport as productionReport } from '../src/core/forecast.ts'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { build } from 'esbuild'
+
+const development = process.argv.includes('--validation')
+async function earlyReport() {
+  // Bundle the exact forecast code in isolation with the pre-April fit.
+  // Never modify the model used by the app or the final comparison.
+  const outfile = resolve('calibration/cache/prior.mjs')
+  await build({
+    entryPoints: ['src/core/forecast.ts'],
+    outfile,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    plugins: [
+      {
+        name: 'validation',
+        setup(builder) {
+          builder.onResolve({ filter: /\/fit\.json$/ }, () => ({
+            path: resolve('calibration/cache/early.json'),
+          }))
+        },
+      },
+    ],
+  })
+  return (await import(pathToFileURL(outfile))).makeReport
+}
+const makeReport = development ? await earlyReport() : productionReport
 import { clean, isNum, mean, quantile } from '../src/core/math.ts'
 import { HOUR, DAY, iso, localDate, midnight } from '../src/core/time.ts'
 
@@ -48,8 +77,8 @@ function readings(fields) {
   }
 }
 const every = []
-const start = Date.parse('2026-09-30T12:00Z'),
-  last = Date.parse('2026-12-22T12:00Z')
+const start = Date.parse(development ? '2026-04-02T12:00Z' : '2026-09-30T12:00Z'),
+  last = Date.parse(development ? '2026-09-18T12:00Z' : '2026-12-22T12:00Z')
 const partial = process.argv.includes('--partial')
 for (let run = start; run <= last; run += DAY) {
   const date = iso(run).slice(0, 10)
@@ -137,9 +166,9 @@ for (const row of daily)
     ),
   )
 if (!partial) {
-  assert.equal(cohorts, 84)
-  assert.equal(every.filter((v) => v.hours === 25).length, 5)
-  assert.equal(every.at(-1).date, '2026-12-27')
+  assert.equal(cohorts, (last - start) / DAY + 1)
+  assert.equal(every.filter((v) => v.hours === 25).length, development ? 0 : 5)
+  assert.equal(every.at(-1).date, development ? '2026-09-23' : '2026-12-27')
   await mkdir('artifacts/evaluation', { recursive: true })
   const keys = ['actual', 'luoto', 'raw']
   const rows = [
@@ -156,9 +185,13 @@ if (!partial) {
       ].join(','),
     ),
   ]
-  await writeFile('artifacts/evaluation/daily.csv', rows.join('\n') + '\n')
   await writeFile(
-    'src/data/daily.json',
-    JSON.stringify({ cohorts, daily }, (k, v) => (isNum(v) ? number(v) : v), 2) + '\n',
+    development ? 'calibration/cache/development.csv' : 'artifacts/evaluation/daily.csv',
+    rows.join('\n') + '\n',
   )
+  if (!development)
+    await writeFile(
+      'src/data/daily.json',
+      JSON.stringify({ cohorts, daily }, (k, v) => (isNum(v) ? number(v) : v), 2) + '\n',
+    )
 }

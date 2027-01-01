@@ -43,6 +43,25 @@ The [single-run replay](../scripts/daily.mjs) takes 84 consecutive 12 UTC initia
 
 Highs and lows are extrema of hourly samples. Peak wind is the largest hourly sample of sustained wind, not an instantaneous gust. Totals cover all the hourly gauge intervals for that local day. A missing measurement removes the whole day for that variable. The baseline uses the same daily operation on the hourly product mean. Autumn clock change days contain 25 hours. Target days overlap across cycles, so 420 daily rows are not 420 independent events.
 
+The [daily scores](../src/data/daily.json) and [every matched day](../artifacts/evaluation/daily.csv) retain the original hourly aggregation. Day five’s mean high error was 0.91°C against 1.27°C for the product mean. The low error was 1.03°C against 1.01°C. The total precipitation error was 1.78 mm against 1.84 mm. Peak wind was the weak point, with 1.64 m/s against 1.38 m/s. The stronger performance for hourly wind did not carry over to the daily maximum.
+
+### A separate test for extremes
+
+We first diagnosed the problem on the October–December period. This makes any improvement on this period a diagnostic result. To decide whether to adopt a correction we use an earlier experiment with no October–December data. The hourly coefficients for that experiment are refitted using only observations through 25 March 2026.
+
+- Retrieve the 170 daily 12 UTC cycles from 2 April to 18 September. Fit an adjustment for each day number using cycles through 23 June. The last fitting target is 28 June.
+- Check on cycles from 1 July through 18 September. For each variable, retain a correction only if it reduces pooled absolute error by at least 2% and improves at least three of five day numbers.
+- The correction takes the median of observed minus predicted extrema, with one fifth of the weight on the median pooled over leads. Corrections can only expand the range of hourly temperatures or raise the maximum wind. Refit accepted adjustments on the combined development period, ending 23 September.
+
+The original hourly test stays separate. Reproduce this experiment with the following additional commands after the main archive download.
+
+```sh
+.venv/bin/python calibration/early.py
+node scripts/initializations.mjs --validation
+node scripts/daily.mjs --validation
+.venv/bin/python calibration/extremes.py
+```
+
 ## 3. Forecasts saved before verification
 
 The [fixed forecast file](../artifacts/evaluation/issued.json) contains the original values and issue times for a Helsinki pilot on 31 December 2026 and a separate eight-location sample on 1 January 2027. The pilot used the earlier calibration. The January sample uses the updated FMI fit. The overlapping cases remain separate. Utsjoki was excluded before scoring because the station was farther than 10 km away.
