@@ -59,7 +59,11 @@ export function observedCondition(o: Observation, fallback: Condition): Conditio
   if ((o.rate ?? 0) >= 0.1 || [40, 41, 80].includes(code)) return phase({ temp: o.temp, rain: o.rate })
   if ((code >= 30 && code <= 35) || (o.vis ?? Infinity) < 1000) return 'fog'
   if (code === 10 || ((o.vis ?? Infinity) < 3000 && (o.rh ?? 0) > 93)) return 'mist'
-  return isNum(o.cloud) ? cover(o.cloud) : fallback
+  if (isNum(o.cloud)) return cover(o.cloud)
+  // The weather sensor works and detects no precipitation. Missing cloud
+  // data must not let the forecast report rain or snow as current.
+  // A zero gauge rate is no such evidence. Gauges miss light precipitation.
+  return code >= 0 && isWet(fallback) ? 'unknown' : fallback
 }
 export function dayCondition(hours: Hour[], amount?: number): Condition {
   const wet = hours.filter((h) => isWet(h.condition))

@@ -17,7 +17,7 @@ import {
   keyFor,
 } from '../src/core/time.ts'
 import { isNum, clean, quantile, weighted, vector, feels, bearing } from '../src/core/math.ts'
-import { condition, dayCondition, observedCondition } from '../src/core/conditions.ts'
+import { condition, dayCondition, isWet, observedCondition } from '../src/core/conditions.ts'
 import { inputAt, makeReport, ensembleWet, bestWindow, makeDay } from '../src/core/forecast.ts'
 import { estimate, localEstimate, localGrid, trainedNames } from '../src/core/local.ts'
 import { num, degree, amount, pct, headline } from '../src/ui/format.ts'
@@ -153,6 +153,27 @@ test('WMO 4680 separates freezing rain, drizzle, mixed precipitation and showers
   for (const [wawa, expected] of Object.entries(known))
     assert.equal(observedCondition({ ...o, wawa: +wawa }, 'unknown'), expected, wawa)
   assert.equal(observedCondition({ ...o, cloud: undefined }, 'partly'), 'partly')
+})
+test('A dry weather sensor without cloud data overrides a wet forecast, a dry gauge does not', () => {
+  const o = { temp: -3, cloud: undefined, wawa: 0, rate: undefined }
+  assert.equal(observedCondition(o, 'snow'), 'unknown')
+  assert.equal(observedCondition({ ...o, wawa: 23 }, 'drizzle'), 'unknown')
+  assert.equal(observedCondition({ ...o, cloud: 95 }, 'snow'), 'overcast')
+  assert.equal(observedCondition(o, 'fair'), 'fair')
+  assert.equal(observedCondition({ ...o, wawa: 71 }, 'clear'), 'snow')
+  // Gauges often read zero during light snow or drizzle.
+  assert.equal(observedCondition({ ...o, wawa: undefined, rate: 0 }, 'snow'), 'snow')
+
+  const b = bundle()
+  for (const table of Object.values(b.members))
+    for (const row of Object.values(table)) Object.assign(row, { rain: 1, pop: 95, cloud: 100 })
+  const current = (wawa) => {
+    const reading = { wawa, rate: undefined, cloud: undefined, vis: 20000 }
+    b.observations = b.observations.map((v) => ({ ...v, ...reading }))
+    return makeReport(b, T).current.condition
+  }
+  assert.ok(isWet(current(undefined)))
+  assert.equal(current(0), 'unknown')
 })
 test('Weather symbols distinguish snow, light rain, sleet, convective and fog conditions', () => {
   const f = { rain: 0.7, cloud: 98, rh: 99 }
