@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { gzipSync, gunzipSync } from 'node:zlib'
+import { seal } from './rain-risk-audit.mjs'
 import { iso, HOUR, MIN } from '../src/core/time.ts'
 import { isNum } from '../src/core/math.ts'
 import { MODEL_INFO, models } from '../src/core/types.ts'
@@ -13,6 +14,17 @@ const dir = 'artifacts/evaluation/rain-risk/'
 const write = process.argv.includes('--write')
 const bytes = async (f) => readFile(dir + f)
 const digest = (x) => createHash('sha256').update(x).digest('hex')
+if (!write)
+  seal('inputs.sha256', 'a7f66381b64822bbfad3339df0c00b05e98a00b76e54f2fe577271297d86447a', [
+    'method.sha256',
+    'fit.json',
+    'coverage.csv',
+    'training-gauges.json.gz',
+    'training.json.gz',
+    'cycles.json.gz',
+    'availability.csv',
+    'forecasts.csv.gz',
+  ])
 const protocol = (await bytes('method.sha256')).toString().trimEnd().split('\n')
 assert.equal(protocol.length, 10)
 for (const line of protocol) {
