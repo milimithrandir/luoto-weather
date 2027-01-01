@@ -254,6 +254,7 @@ try {
   await p.locator('.window-settings input').check()
   assert.match(await p.locator('.slot strong').innerText(), /14:00–15:00/)
   assert.match(await p.locator('.planning').innerText(), /Times under warning are excluded/)
+  assert.doesNotMatch(await p.locator('.planning').innerText(), /has not been checked/)
   await p.locator('.window-settings input').uncheck()
   await p.locator('.window-settings button').last().click()
   mark('Daylight and duration constraints, full periods outside warning times and print action')
@@ -511,6 +512,10 @@ try {
   assert.equal(await cold.locator('main').getAttribute('data-checks'), '0')
   await cold.locator('.short-rain[data-guidance="local"]').waitFor()
   assert.match(await cold.locator('.short-rain').innerText(), /Next hour/)
+  // The browser edition never receives warnings. A suggestion must say so.
+  assert.equal(await cold.locator('main').getAttribute('data-warnings'), 'missing')
+  assert.match(await cold.locator('.planning').innerText(), /has not been checked against them/)
+  assert.match(await cold.locator('.paper-days').textContent(), /not been checked against warnings/)
   assert.equal(await cold.locator('.rate-chart > div').count(), 12)
   await cold.close()
   mark('Offline cache, expired warnings, retry, and cold browser startup without native-only feeds')
