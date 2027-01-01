@@ -4,12 +4,12 @@ MET Norway, CC BY 4.0. No observations, analysis fields, interpolation or scores
 are involved in this step. See docs/comparison-plan.md for the frozen selection.
 """
 
-from datetime import date, timedelta
-from pathlib import Path
 import gzip
 import json
 import sys
 import time
+from datetime import date, timedelta
+from pathlib import Path
 from urllib.parse import quote
 
 import requests
