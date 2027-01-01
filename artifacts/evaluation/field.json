@@ -1,0 +1,463 @@
+{
+  "retrieved": "2027-01-01T03:23:05.057Z",
+  "scores": {
+    "pilot": {
+      "temp": {
+        "n": 12,
+        "mae": {
+          "luoto": 0.28477,
+          "fmi": 0.62667,
+          "met": 0.44167
+        }
+      },
+      "wind": {
+        "n": 12,
+        "mae": {
+          "luoto": 0.68086,
+          "fmi": 1.05,
+          "met": 1.975
+        }
+      },
+      "rain": {
+        "n": 11,
+        "mae": {
+          "luoto": 0.10756,
+          "fmi": 0.12518,
+          "met": 0.12727
+        }
+      }
+    },
+    "helsinki": {
+      "temp": {
+        "n": 1,
+        "mae": {
+          "luoto": 0.10749,
+          "fmi": 0.32,
+          "met": 0.2
+        }
+      },
+      "wind": {
+        "n": 1,
+        "mae": {
+          "luoto": 1.155,
+          "fmi": 1.7,
+          "met": 2.5
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "turku": {
+      "temp": {
+        "n": 1,
+        "mae": {
+          "luoto": 0.13205,
+          "fmi": 0.34,
+          "met": 0.8
+        }
+      },
+      "wind": {
+        "n": 1,
+        "mae": {
+          "luoto": 1.23071,
+          "fmi": 0.9,
+          "met": 2
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "tampere": {
+      "temp": {
+        "n": 1,
+        "mae": {
+          "luoto": 0.0024,
+          "fmi": 0.3,
+          "met": 0
+        }
+      },
+      "wind": {
+        "n": 1,
+        "mae": {
+          "luoto": 0.00076,
+          "fmi": 0.6,
+          "met": 0.1
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "oulu": {
+      "temp": {
+        "n": 1,
+        "mae": {
+          "luoto": 0.36026,
+          "fmi": 0.26,
+          "met": 0.6
+        }
+      },
+      "wind": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "kuopio": {
+      "temp": {
+        "n": 1,
+        "mae": {
+          "luoto": 0.22258,
+          "fmi": 0.26,
+          "met": 0.2
+        }
+      },
+      "wind": {
+        "n": 1,
+        "mae": {
+          "luoto": 1.27353,
+          "fmi": 0.5,
+          "met": 2.1
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "vaasa": {
+      "temp": {
+        "n": 1,
+        "mae": {
+          "luoto": 0.07932,
+          "fmi": 0.09,
+          "met": 0.4
+        }
+      },
+      "wind": {
+        "n": 1,
+        "mae": {
+          "luoto": 0.90376,
+          "fmi": 0.6,
+          "met": 1.5
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "rovaniemi": {
+      "temp": {
+        "n": 1,
+        "mae": {
+          "luoto": 0.13815,
+          "fmi": 0.33,
+          "met": 0.4
+        }
+      },
+      "wind": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "kilpisjarvi": {
+      "temp": {
+        "n": 1,
+        "mae": {
+          "luoto": 0.19209,
+          "fmi": 2.35,
+          "met": 1
+        }
+      },
+      "wind": {
+        "n": 1,
+        "mae": {
+          "luoto": 0.37593,
+          "fmi": 0.4,
+          "met": 0.9
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    }
+  },
+  "pooled": {
+    "temp": {
+      "n": 8,
+      "mae": {
+        "luoto": 0.15429,
+        "fmi": 0.53125,
+        "met": 0.45
+      }
+    },
+    "wind": {
+      "n": 6,
+      "mae": {
+        "luoto": 0.82328,
+        "fmi": 0.78333,
+        "met": 1.51667
+      }
+    },
+    "rain": {
+      "n": 0,
+      "mae": {
+        "luoto": null,
+        "fmi": null,
+        "met": null
+      }
+    }
+  },
+  "byLead": [
+    {
+      "above": 0,
+      "through": 6,
+      "temp": {
+        "n": 8,
+        "mae": {
+          "luoto": 0.15429,
+          "fmi": 0.53125,
+          "met": 0.45
+        }
+      },
+      "wind": {
+        "n": 6,
+        "mae": {
+          "luoto": 0.82328,
+          "fmi": 0.78333,
+          "met": 1.51667
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    {
+      "above": 6,
+      "through": 12,
+      "temp": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    {
+      "above": 12,
+      "through": 24,
+      "temp": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    {
+      "above": 24,
+      "through": 48,
+      "temp": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    {
+      "above": 48,
+      "through": 72,
+      "temp": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    {
+      "above": 72,
+      "through": 96,
+      "temp": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    {
+      "above": 96,
+      "through": 120,
+      "temp": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "n": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    }
+  ]
+}

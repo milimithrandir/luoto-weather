@@ -23,6 +23,6 @@ The urban monitoring feed supplies provisional hourly concentrations from a sing
 
 The compressed fixtures in `test/data` contain public data from 31 December 2026 and a five-minute lightning sample from 12 July 2026. They include FMI station, WFS, CAP and radar data, MET Norway forecast and radar guidance, and Open-Meteo numerical, ensemble and CAMS data. The normalized Helsinki fixture combines those public sources. The stored radar scans are unmodified examples. The road example includes a subset of public Fintraffic metadata and measurements and a road forecast from 1 January 2027. Test-only synthetic cases are created in memory.
 
-Historical verification covers data between 1 January 2024 and 27 December 2026. Live comparisons are identified by their issue and verification times. Forecast CSV files use UTC timestamps. Calendar-day results use the Europe/Helsinki time zone.
+Historical verification covers data between 1 January 2024 and 27 December 2026. The eight field inputs include normalized public forecasts, ensembles and station data from 1 January 2027 for fixed Finnish city coordinates. Live comparisons are identified by their issue and verification times. Forecast CSV files use UTC timestamps. Calendar-day results use the Europe/Helsinki time zone.
 
 The data licences above apply to their respective datasets. Bundled library and font terms appear in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).

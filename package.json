@@ -18,6 +18,7 @@
     "mac": "npm run build && node scripts/mac.mjs",
     "test:mac": "./Luoto.app/Contents/MacOS/Luoto --smoke",
     "verify": "npm run check && npm test && npm run build && npm run test:ui && npm run test:contrast && npm run report -- --fixture && node scripts/radar-compare.mjs --replay && node scripts/radar-compare.mjs --check --replay",
+    "test:issued": "node scripts/issued-replay.mjs",
     "test:daily": "node scripts/daily.mjs",
     "mac:universal": "UNIVERSAL=1 npm run mac",
     "format": "prettier --write 'src/**/*.{ts,tsx,css}' 'scripts/*.mjs' 'test/*.mjs'",
