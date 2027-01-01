@@ -30,3 +30,9 @@ node --test test/station-temperature.test.mjs
 ```
 
 The cross-language test uses 200 synthetic input sets. They exercise missing coverage, calendar effects, lead interpolation and caps, and are excluded from weather scores.
+
+## Scoring and resampling
+
+[Forecast generation](../../../scripts/station-inputs.mjs) has no dependency on the later readings. The [observation reader](../../../calibration/regional_readings.py) and [scorer](../../../calibration/regional_score.py) are separate. Check the rules on synthetic wins, losses, ties, missing values and coverage failures with `.venv/bin/python calibration/test_station_scores.py`.
+
+[draws.bin.gz](draws.bin.gz) fixes the random block selections ahead of the comparison. Decompress to 540,000 unsigned single bytes. The first 360,000 are a 20,000 × 18 matrix of block numbers from 0 to 17 for 15-day blocks. The last 180,000 form a 20,000 × 9 matrix from 0 to 8 for 30-day blocks. Both are in row order, starting at the first forecast date. Each selected block contributes all paired observations across all seven sites, with multiplicity. NumPy regenerates and checks the exact draws from seed 20270102 before scoring. The gain is reference MAE minus station MAE. Negative values mean the reference was better.
