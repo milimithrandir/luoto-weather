@@ -1,0 +1,19 @@
+# Helsinki station adjustment details
+
+Read this alongside the earlier plans for [temperature](local-baseline-plan.md), [wind](helsinki-weather-plan.md) and [three-hour probabilities](helsinki-windows-plan.md). The first 88 of 266 evaluation dates have been retrieved as of this note. The earlier training archive is still pending. No new local reference has been fitted or scored. These details document implementation choices for the supplementary comparisons. They do not change the original tests.
+
+## Which data enter the fit?
+
+We use only Helsinki Kaisaniemi. Temperature training ends at 23 UTC on 23 September 2026. **All precipitation and wind targets stop at 23 UTC on 25 March 2026**. Both start at midnight UTC on 1 January 2024. The table of earlier readings blanks the later wind and gauge readings. Forecast humidity, direction and wind can still be predictors of temperature. Keep each original training hour once per lead group for point predictions. For a target at midnight this means hours 24 and 48 of earlier native runs. The issue at midnight itself cannot predict that time.
+
+A local fit does not train on a masked value. Count missing or late runs, unavailable predictors, and missing measurements in that order. Station wind is the ten-minute mean. A gauge reading stamped at hour t is the amount for the hour **ending** at t. Keep all dry and calm readings. Compare forecasts only after the fit and the replacement counts have been fixed.
+
+## Which estimate is compared?
+
+- Retain the original replay’s numeric precision. In the first temperature study, use the unrounded prediction file and raw archive. Verify that every original pair, status and result is reproduced. The published CSV of pairs is formatted for readability.
+- For absolute errors give the single model its own calendar and weather adjustment. Each group uses the original solver, and only temperature has the additional tree model. Export the same precision as Luoto’s model files. Bound the fitted corrections separately. The constant correction is the **median of observation minus raw forecast** in that same group of training pairs. Enforce a nonnegative wind speed. The uncalibrated general Luoto temperature uses the median of provider means, with providers defined by the forecast code.
+- For the extended wind sensitivity use the 20,000 draws and 97.5% paired intervals of the [two-field study](helsinki-weather-plan.md). Match the training coverage and fallback checks in the original [local plan](local-baseline-plan.md). No diagnostic changes an original result or selects a new forecast.
+- For the three-hour probabilities, split the native run into hours 1–24 and 25–48. There is no interpolation across native issue groups. Use every complete sliding training window within each group. Each window contains three consecutive hours from **one run**. Use starts 1–22 and 25–46, with the window start and end inside the training range, also for wind. A missing component invalidates that sample. Use the same calendar, capped central predictor, threshold vote, logistic solver and monotonicity correction as in the original study. Compare against Luoto on the original 16 non-overlapping windows at hours 1, 4, …, 46 of each replay. Keep the 20,000 draws and both 98.33% paired intervals across three events.
+- As a descriptive timing check, repeat that single-model fit using only the eight regularly spaced training starts in each group (1, 4, …, 22 and 25, 28, …, 46). Publish this check even if it gives the opposite impression. Do not select either method by performance.
+
+The local reference models are Luoto experiments. MET Norway did not supply the fitted probabilities or corrections. An advantage that disappears after local calibration is important evidence about the source of a difference.
