@@ -62,7 +62,7 @@ For 84 forecast dates from 1 October to 23 December 2026, Luoto’s historical r
 
 Over the full five days, temperature errors on 8,977 common hours averaged **0.741°C** for Luoto, **0.876°C** for the simple mean and **0.963°C** for ECMWF IFS, the strongest single model on that sample. IFS did better on day-five precipitation.
 
-These tests apply to the historical model at one station, FMI Helsinki Kaisaniemi. We had already used this autumn in an earlier evaluation. The [locked plan](docs/comparison-plan.md), [complete results](docs/comparison.md) and [verification notes](docs/verification.md) describe the timing, shared model inputs and gaps. They cannot establish what Yle, Yr or FMI displayed in their apps. The separate [issued forecast test](artifacts/evaluation/fixed-window.csv) compares all three live forecasts with new station readings.
+These tests apply to the historical model at one station, FMI Helsinki Kaisaniemi. We had already used this autumn in an earlier evaluation. The [locked plan](docs/comparison-plan.md), [complete results](docs/comparison.md) and [verification notes](docs/verification.md) describe the timing, shared model inputs and gaps. They cannot establish what Yle, Yr or FMI displayed in their apps. The separate [issued forecast test](artifacts/evaluation/field-results.md) compares all three live forecasts with new station readings.
 
 ## Data and privacy
 

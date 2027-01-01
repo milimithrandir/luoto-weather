@@ -1,98 +1,98 @@
 {
-  "retrieved": "2027-01-01T03:23:05.057Z",
+  "retrieved": "2027-01-01T04:09:54.506Z",
   "scores": {
     "pilot": {
       "temp": {
-        "n": 12,
+        "n": 13,
         "mae": {
-          "luoto": 0.28477,
-          "fmi": 0.62667,
-          "met": 0.44167
+          "luoto": 0.29855,
+          "fmi": 0.65231,
+          "met": 0.47692
         }
       },
       "wind": {
-        "n": 12,
+        "n": 13,
         "mae": {
-          "luoto": 0.68086,
-          "fmi": 1.05,
-          "met": 1.975
+          "luoto": 0.66352,
+          "fmi": 1.11538,
+          "met": 2.06154
         }
       },
       "rain": {
-        "n": 11,
+        "n": 12,
         "mae": {
-          "luoto": 0.10756,
-          "fmi": 0.12518,
-          "met": 0.12727
+          "luoto": 0.10246,
+          "fmi": 0.11675,
+          "met": 0.11667
         }
       }
     },
     "helsinki": {
       "temp": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 0.10749,
-          "fmi": 0.32,
-          "met": 0.2
+          "luoto": 0.18676,
+          "fmi": 0.355,
+          "met": 0.3
         }
       },
       "wind": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 1.155,
-          "fmi": 1.7,
-          "met": 2.5
+          "luoto": 1.32295,
+          "fmi": 1.8,
+          "met": 2.8
         }
       },
       "rain": {
-        "n": 0,
+        "n": 1,
         "mae": {
-          "luoto": null,
-          "fmi": null,
-          "met": null
+          "luoto": 0.0868,
+          "fmi": 0.161,
+          "met": 0.1
         }
       }
     },
     "turku": {
       "temp": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 0.13205,
-          "fmi": 0.34,
+          "luoto": 0.15896,
+          "fmi": 0.4,
           "met": 0.8
         }
       },
       "wind": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 1.23071,
-          "fmi": 0.9,
-          "met": 2
+          "luoto": 1.03096,
+          "fmi": 0.95,
+          "met": 1.45
         }
       },
       "rain": {
-        "n": 0,
+        "n": 1,
         "mae": {
-          "luoto": null,
-          "fmi": null,
-          "met": null
+          "luoto": 0.00198,
+          "fmi": 0,
+          "met": 0
         }
       }
     },
     "tampere": {
       "temp": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 0.0024,
-          "fmi": 0.3,
-          "met": 0
+          "luoto": 0.06928,
+          "fmi": 0.195,
+          "met": 0.1
         }
       },
       "wind": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 0.00076,
-          "fmi": 0.6,
+          "luoto": 0.09808,
+          "fmi": 0.45,
           "met": 0.1
         }
       },
@@ -107,10 +107,10 @@
     },
     "oulu": {
       "temp": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 0.36026,
-          "fmi": 0.26,
+          "luoto": 0.34418,
+          "fmi": 0.19,
           "met": 0.6
         }
       },
@@ -123,73 +123,73 @@
         }
       },
       "rain": {
-        "n": 0,
+        "n": 1,
         "mae": {
-          "luoto": null,
-          "fmi": null,
-          "met": null
+          "luoto": 0.04182,
+          "fmi": 0.056,
+          "met": 0.1
         }
       }
     },
     "kuopio": {
       "temp": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 0.22258,
-          "fmi": 0.26,
-          "met": 0.2
+          "luoto": 0.34092,
+          "fmi": 0.375,
+          "met": 0.35
         }
       },
       "wind": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 1.27353,
-          "fmi": 0.5,
-          "met": 2.1
+          "luoto": 1.27581,
+          "fmi": 0.6,
+          "met": 2.05
         }
       },
       "rain": {
-        "n": 0,
+        "n": 1,
         "mae": {
-          "luoto": null,
-          "fmi": null,
-          "met": null
+          "luoto": 0.18047,
+          "fmi": 0.06,
+          "met": 0.2
         }
       }
     },
     "vaasa": {
       "temp": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 0.07932,
-          "fmi": 0.09,
+          "luoto": 0.08295,
+          "fmi": 0.07,
           "met": 0.4
         }
       },
       "wind": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 0.90376,
-          "fmi": 0.6,
-          "met": 1.5
+          "luoto": 0.8142,
+          "fmi": 0.55,
+          "met": 1.35
         }
       },
       "rain": {
-        "n": 0,
+        "n": 1,
         "mae": {
-          "luoto": null,
-          "fmi": null,
-          "met": null
+          "luoto": 0.33041,
+          "fmi": 0.296,
+          "met": 0.1
         }
       }
     },
     "rovaniemi": {
       "temp": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 0.13815,
-          "fmi": 0.33,
-          "met": 0.4
+          "luoto": 0.25045,
+          "fmi": 0.46,
+          "met": 0.25
         }
       },
       "wind": {
@@ -211,54 +211,54 @@
     },
     "kilpisjarvi": {
       "temp": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 0.19209,
-          "fmi": 2.35,
-          "met": 1
+          "luoto": 0.85456,
+          "fmi": 2.765,
+          "met": 1.6
         }
       },
       "wind": {
-        "n": 1,
+        "n": 2,
         "mae": {
-          "luoto": 0.37593,
-          "fmi": 0.4,
-          "met": 0.9
+          "luoto": 1.03486,
+          "fmi": 1,
+          "met": 1.1
         }
       },
       "rain": {
-        "n": 0,
+        "n": 1,
         "mae": {
-          "luoto": null,
-          "fmi": null,
-          "met": null
+          "luoto": 0.00048,
+          "fmi": 0,
+          "met": 0
         }
       }
     }
   },
   "pooled": {
     "temp": {
-      "n": 8,
+      "n": 16,
       "mae": {
-        "luoto": 0.15429,
-        "fmi": 0.53125,
-        "met": 0.45
+        "luoto": 0.28601,
+        "fmi": 0.60125,
+        "met": 0.55
       }
     },
     "wind": {
-      "n": 6,
+      "n": 12,
       "mae": {
-        "luoto": 0.82328,
-        "fmi": 0.78333,
-        "met": 1.51667
+        "luoto": 0.92948,
+        "fmi": 0.89167,
+        "met": 1.475
       }
     },
     "rain": {
-      "n": 0,
+      "n": 6,
       "mae": {
-        "luoto": null,
-        "fmi": null,
-        "met": null
+        "luoto": 0.10699,
+        "fmi": 0.0955,
+        "met": 0.08333
       }
     }
   },
@@ -267,27 +267,27 @@
       "above": 0,
       "through": 6,
       "temp": {
-        "n": 8,
+        "n": 16,
         "mae": {
-          "luoto": 0.15429,
-          "fmi": 0.53125,
-          "met": 0.45
+          "luoto": 0.28601,
+          "fmi": 0.60125,
+          "met": 0.55
         }
       },
       "wind": {
-        "n": 6,
+        "n": 12,
         "mae": {
-          "luoto": 0.82328,
-          "fmi": 0.78333,
-          "met": 1.51667
+          "luoto": 0.92948,
+          "fmi": 0.89167,
+          "met": 1.475
         }
       },
       "rain": {
-        "n": 0,
+        "n": 6,
         "mae": {
-          "luoto": null,
-          "fmi": null,
-          "met": null
+          "luoto": 0.10699,
+          "fmi": 0.0955,
+          "met": 0.08333
         }
       }
     },

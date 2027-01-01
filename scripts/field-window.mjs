@@ -106,7 +106,54 @@ const windowLedger =
       ].join(','),
     ),
   ].join('\n') + '\n'
+// Human-readable counterpart of the same ledger. A missing measurement
+// must remain distinct from zero error, no forecast and a future hour.
+const names = {
+  temp: 'Air temperature (°C)',
+  wind: 'Wind speed (m/s)',
+  rain: 'Precipitation (mm in the hour)',
+}
+const report = [
+  '# Forecasts published before the weather',
+  '',
+  'One forecast issue across eight locations. [Predictions saved before the first target](https://github.com/milimithrandir/luoto-weather/commit/786c3558852bc51fa50dbfbf87ddf193792d6cfd) · [Test rules](../../docs/comparison-plan.md) · [Every scheduled target](fixed-window.csv) · [Observations](measurements.json)',
+  '',
+  'The window runs from 1 January 2027 at 04:00 UTC through 2 January at 02:00 UTC. Observations retrieved ' +
+    current.retrieved.slice(0, 16).replace('T', ' ') +
+    ' UTC. Precipitation uses 22 complete intervals per site. The first target seen before the rules were written and the earlier pilot appear only in the [full ledger](paired.csv).',
+  '',
+  'Numbers are mean absolute errors, so lower is better. Each row uses only hours where all three forecasts and a reading from the designated station are present. FMI is the edited forecast and MET Norway is Locationforecast. Luoto can use both as inputs. Missing forecasts or readings are excluded for every system. A dash means no comparison is available.',
+  '',
+  '**One episode cannot establish which service is usually better.** Lead times, weather and neighbouring stations are correlated. Some stations are several kilometres from the forecast point.',
+  ...columns.flatMap((field) => [
+    '',
+    '## ' + names[field],
+    '',
+    '| Station | Checked | Pending | No reading | No forecast | Luoto | FMI | MET Norway |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+    ...[{ station: '**All locations**', ...results.pooled }, ...Object.values(places)].map((place) => {
+      const s = place[field]
+      const values = systems.map((k) => (s.mae[k] === null ? '–' : s.mae[k].toFixed(3)))
+      return (
+        '| ' +
+        [
+          place.station,
+          s.n + ' / ' + s.possible,
+          s.pending,
+          s.missingReading,
+          s.missingForecast,
+          ...values,
+        ].join(' | ') +
+        ' |'
+      )
+    }),
+  ]),
+  '',
+  'Recalculate with `npm run test:field`. See [methods and data sources](../../docs/verification.md#3-forecasts-saved-before-verification) for details.',
+  '',
+].join('\n')
 for (const [file, body] of [
+  ['field-results.md', report],
   ['fixed-window.csv', windowLedger],
   ['fixed-window.json', JSON.stringify(results, null, 2) + '\n'],
 ]) {
