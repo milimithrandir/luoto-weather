@@ -173,6 +173,16 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
         data-nowcast={r?.nowcast?.points.length ?? 0}
         data-checks={Object.keys(book).length}
         data-ensemble={r?.ensembleSize}
+        data-degraded={
+          b &&
+          Object.entries(b.feeds)
+            .filter(([, v]) => v.error || v.partial)
+            .map(
+              ([k, v]) =>
+                k + '=' + (v.error?.match(/^HTTP [45]\d\d$/)?.[0] ?? (v.error ? 'unavailable' : 'partial')),
+            )
+            .join(',')
+        }
       >
         <div role="status" className="sr">
           {msg}

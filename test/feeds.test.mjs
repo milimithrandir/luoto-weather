@@ -460,3 +460,41 @@ test('FMI lightning shows recent flashes once and never interprets missing cover
   )
   assert.equal(parseLightning(repeated, HELSINKI, end).flashes.length, 0)
 })
+
+test('Cold model batches retry transient gateway failures once, while rate limits and warm caches do not', async () => {
+  const counts = {}
+  const loader = async (key) => {
+    counts[key] = (counts[key] ?? 0) + 1
+    if (key === 'globals' && counts[key] === 1) throw Error('HTTP 502')
+    if (key === 'regional') throw Error('HTTP 504')
+    if (key === 'ensemble') throw new TypeError('Load failed')
+    if (key === 'machine') throw Error('HTTP 429')
+    if (key === 'air') throw Error('HTTP 503')
+    return fromDisk(key)
+  }
+  const b = await collect(HELSINKI, T, undefined, loader, undefined, noMetadata)
+  assert.equal(counts.globals, 2)
+  assert.ok(b.members.gfs)
+  assert.equal(counts.regional, 2)
+  assert.equal(counts.ensemble, 2)
+  assert.equal(counts.machine, 1)
+  assert.equal(counts.air, 1)
+  let warm = 0
+  const next = await collect(
+    HELSINKI,
+    T + 2 * HOUR,
+    b,
+    async (key) => {
+      if (key === 'globals') {
+        warm++
+        throw Error('HTTP 503')
+      }
+      throw Error('HTTP 429')
+    },
+    undefined,
+    noMetadata,
+  )
+  assert.equal(warm, 1)
+  assert.equal(next.feeds.globals.cached, true)
+  assert.equal(next.feeds.globals.at, T)
+})

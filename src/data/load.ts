@@ -247,8 +247,16 @@ function isModelBatch(k: FeedKey) {
   return k === 'globals' || k === 'machine' || k === 'regional' || k === 'ensemble' || k === 'supplement'
 }
 // If a provider explicitly rejects one identifier, repeat the same query
-// without that product. Never fan out a timeout, rate limit or generic error.
-async function loadGroup(loader: Loader, key: FeedKey, link: string, place: Place, signal: AbortSignal) {
+// without that product. A single retry can recover a temporary gateway error
+// on a cold model request. Do not retry rate limits, timeouts or invalid data.
+async function loadGroup(
+  loader: Loader,
+  key: FeedKey,
+  link: string,
+  place: Place,
+  signal: AbortSignal,
+  retry: boolean,
+) {
   const u = new URL(link)
   const models = u.searchParams.get('models')?.split(',') ?? []
   const requested = models.length
@@ -277,6 +285,22 @@ async function loadGroup(loader: Loader, key: FeedKey, link: string, place: Plac
       }
       return { ...payload, partial }
     } catch (error) {
+      if (
+        retry &&
+        isModelBatch(key) &&
+        !signal.aborted &&
+        error instanceof Error &&
+        (/^HTTP 50[234]$/.test(error.message) ||
+          (error instanceof TypeError &&
+            /^(Load failed|failed to fetch|fetch failed|networkerror when attempting to fetch resource\.)$/i.test(
+              error.message,
+            ))) &&
+        (typeof navigator === 'undefined' || navigator.onLine !== false)
+      ) {
+        retry = false
+        await new Promise((resolve) => setTimeout(resolve, 450))
+        continue
+      }
       if (
         !isModelBatch(key) ||
         !(error instanceof UnsupportedProduct) ||
@@ -390,7 +414,8 @@ export async function collect(
       const timer = AbortSignal.timeout(key === 'ensemble' || key === 'supplement' ? 12000 : 9000)
       const signal = externalSignal ? AbortSignal.any([externalSignal, timer]) : timer
       try {
-        const payload = await loadGroup(loader, key, links[key], place, signal)
+        const usable = stamp && (!stamp.error || stamp.cached) && age >= 0 && age < usefulMins[key] * MIN
+        const payload = await loadGroup(loader, key, links[key], place, signal, !usable)
         if (signal.aborted) throw Error('timeout')
         const issued = fill(out, key, payload.body)
         const next = Math.max(

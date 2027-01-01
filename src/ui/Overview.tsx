@@ -14,7 +14,16 @@ import {
   Wind,
   WifiOff,
 } from 'lucide-react'
-import { HELSINKI, type Bundle, type Day, type Lang, type Report, type Warning } from '../core/types.ts'
+import {
+  HELSINKI,
+  globals,
+  machine,
+  type Bundle,
+  type Day,
+  type Lang,
+  type Report,
+  type Warning,
+} from '../core/types.ts'
 import { clock, dayMonth, distance, formatted, HOUR, localDate, weekday } from '../core/time.ts'
 import { bearing, isNum } from '../core/math.ts'
 import {
@@ -256,7 +265,31 @@ export function ForecastStatus({
   offline: boolean
 }) {
   const fi = lang === 'fi'
-  if (!r.stale && !offline && r.days.length === 5 && r.days.every((d) => !d.partial) && r.sources.length >= 4)
+  const unavailable = !globals.some((k) => r.sources.includes(k))
+    ? fi
+      ? 'Globaalit mallit'
+      : 'Global models'
+    : !machine.some((k) => r.sources.includes(k))
+      ? fi
+        ? 'Tekoälymallit ja parvien keskiarvot'
+        : 'AI models and ensemble means'
+      : !r.ensembleSize
+        ? fi
+          ? 'Parviennusteet'
+          : 'Ensemble forecasts'
+        : !r.sources.includes('fmi')
+          ? fi
+            ? 'FMI:n muokattu ennuste'
+            : 'FMI’s edited forecast'
+          : undefined
+  if (
+    !r.stale &&
+    !offline &&
+    r.days.length === 5 &&
+    r.days.every((d) => !d.partial) &&
+    r.sources.length >= 4 &&
+    !unavailable
+  )
     return null
   const date = formatted(r.at, lang, { year: 'numeric', month: 'short', day: 'numeric' })
   const msg = r.stale
@@ -267,9 +300,13 @@ export function ForecastStatus({
       ? fi
         ? 'Verkkoyhteys puuttuu. Käytössä ovat viimeksi haetut tiedot.'
         : 'Working offline with the last available weather data.'
-      : fi
-        ? 'Osa ennustetiedoista puuttuu. Tarkista lähteiden tila.'
-        : 'Some hours or sources are missing. Check data availability.'
+      : unavailable
+        ? fi
+          ? 'Puuttuvat tiedot · ' + unavailable + ' · Käytössä ' + r.sources.length + ' ennustetuotetta.'
+          : 'Unavailable · ' + unavailable + '. Using ' + r.sources.length + ' forecast products.'
+        : fi
+          ? 'Osa ennustetiedoista puuttuu. Tarkista lähteiden tila.'
+          : 'Some hours or sources are missing. Check data availability.'
   return (
     <div className="notice" role="status">
       {r.stale || offline ? <WifiOff size={19} /> : <CircleAlert size={19} />}
