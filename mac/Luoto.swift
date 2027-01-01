@@ -269,8 +269,17 @@ final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
     panel.nameFieldStringValue =
       suggestedFilename.hasSuffix(".csv") ? suggestedFilename : "luoto.csv"
     panel.beginSheetModal(for: window) { answer in
-      completionHandler(answer == .OK ? panel.url : nil)
+      guard answer == .OK, let url = panel.url else {
+        completionHandler(nil)
+        return
+      }
+      // The panel has already confirmed replacement. WKDownload fails if the file exists.
+      try? FileManager.default.removeItem(at: url)
+      completionHandler(url)
     }
+  }
+  func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+    NSAlert(error: error).beginSheetModal(for: window)
   }
   private func smokeTest() {
     if Date() > deadline {
