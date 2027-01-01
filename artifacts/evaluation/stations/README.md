@@ -1,0 +1,32 @@
+# Seven-station temperature study
+
+The [study plan](../../../docs/regional-plan.md) and [sampling dates](sample.json) were [published before retrieving the regional series](https://github.com/milimithrandir/luoto-weather/commit/a793b6754d476369fa33fa31b266de82cd33d935). Locations are the exact FMI station coordinates rounded to four decimals. A station may be near water, at a different elevation or several kilometres from the city it serves. Luoto’s Helsinki fitting data and the eight January forecasts are outside the comparison.
+
+## Sequence
+
+1. Collect only training data and forecast products. Previous Runs temperature predictors for January 2025 through 25 March 2026 come from Open-Meteo. The training targets are hourly FMI thermometer readings at those stations. The multi-model comparison cycles begin on 2 April 2026 at 12 UTC. MET Norway’s post-processed operational grids begin on 3 April at 00 UTC. The preceding Gregorian day’s cycle gives the slower global models 12 hours and 55 minutes to be published.
+2. Fit each station from its own historical data using the [fixed feature set](../../../calibration/regional_fit.py). Check the numerical implementation against [independent TypeScript inference](../../../src/core/stationTemperature.ts). Generate both sets of predictions and publish them before fetching the observations for the comparison period.
+3. Pair to station temperatures only on exact UTC hours, and evaluate all three comparisons from the plan. A missing product, absent field and a measured zero must be distinguished. The [data credits and terms](../../../DATA.md) cover the inputs.
+
+## Retrieving data
+
+The following operations access external services. Use only if rebuilding raw input caches is necessary. Cache files are reused. The station observation command stops on 25 March 2026. A separate command is needed to retrieve later observations. Install the [calibration dependencies](../../../calibration/requirements.txt) first and run from the project root.
+
+```sh
+.venv/bin/python calibration/regional.py
+.venv/bin/python calibration/regional_inputs.py stations
+.venv/bin/python calibration/regional_inputs.py training
+.venv/bin/python calibration/regional_inputs.py cycles
+.venv/bin/python calibration/regional_met.py --download
+```
+
+The forecast archive sometimes rejects one model for a particular cycle. The downloader records the server’s reason, removes only the named product and retries the same issue. At high latitudes some regional arrays may be absent from an otherwise valid multi-location response. Those fields remain missing and are logged by station. The [MET reader](../../../calibration/regional_met.py) checks projection, nearest grid point, forecast time axis, units and creation time separately.
+
+## Offline implementation tests
+
+```sh
+node --test test/station-temperature.test.mjs
+.venv/bin/python calibration/test_regional.py
+```
+
+The cross-language test uses 200 synthetic input sets. They exercise missing coverage, calendar effects, lead interpolation and caps, and are excluded from weather scores.
