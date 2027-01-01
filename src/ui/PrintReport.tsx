@@ -228,8 +228,14 @@ export function PrintReport({ r, lang }: Props) {
         </table>
         <p className="paper-fine">
           {fi
-            ? 'Ensimmäinen päivä kattaa jäljellä olevat tunnit. Osuus kertoo, kuinka monessa ennusteessa sataa vähintään 0,1 mm tunnissa. Tuuli ja puuskat ovat jakson suurimmat nopeudet (m/s). Ehdotettu jakso huomioi sateen, tuulen ja valoisuuden. Tiedossa olevat varoitusajat on rajattu pois.'
-            : 'The first day covers the hours left. Wet share is the fraction of simulations with at least 0.1 mm in any hour. Wind and gusts show peak speeds in m/s. Suggested periods balance precipitation, wind and daylight and exclude known warnings.'}
+            ? 'Ensimmäinen päivä kattaa jäljellä olevat tunnit. Osuus kertoo, kuinka monessa ennusteessa sataa vähintään 0,1 mm tunnissa. Tuuli ja puuskat ovat jakson suurimmat nopeudet (m/s). Ehdotettu jakso huomioi sateen, tuulen ja valoisuuden. ' +
+              (warnings
+                ? 'Tiedossa olevat varoitusajat on rajattu pois.'
+                : 'Varoituksia ei saatu, joten niitä ei ole huomioitu.')
+            : 'The first day covers the hours left. Wet share is the fraction of simulations with at least 0.1 mm in any hour. Wind and gusts show peak speeds in m/s. Suggested periods balance precipitation, wind and daylight' +
+              (warnings
+                ? ' and exclude known warnings.'
+                : '. They have not been checked against warnings, which were unavailable.')}
         </p>
       </section>
       <TimeStrip r={r} lang={lang} />

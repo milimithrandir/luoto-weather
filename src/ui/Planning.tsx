@@ -23,7 +23,7 @@ import { clamp, isNum } from '../core/math.ts'
 import { atHour, clock, dayMonth, HOUR, MIN, weekday } from '../core/time.ts'
 import { amount, chance, degree, duration, num, windText } from './format.ts'
 import type { DayProps, ReportProps } from './Overview.tsx'
-import { Explain } from './Shell.tsx'
+import { Explain, External, warningLink } from './Shell.tsx'
 
 export function ShortRain({ r, lang, open }: ReportProps) {
   const fi = lang === 'fi'
@@ -480,6 +480,14 @@ export function Planner({
               ? 'Valinta huomioi sateen, tuulen ja päivänvalon.'
               : 'Chosen for precipitation, wind and daylight.'}
             {warning && (fi ? ' Varoitusajat on rajattu pois.' : ' Times under warning are excluded.')}
+          </p>
+        )}
+        {slot && !r.warnings && (
+          <p className="hint conflict">
+            {fi
+              ? 'Varoituksia ei saatu, joten niitä ei ole huomioitu.'
+              : 'FMI warnings are unavailable, so this period has not been checked against them.'}{' '}
+            <External href={warningLink(lang)}>{fi ? 'Tarkista varoitukset' : 'Check warnings'}</External>
           </p>
         )}
       </div>
