@@ -156,7 +156,10 @@ def grouped(values, field, width):
 
 
 def dates(delta):
-    per_day = np.nansum(delta, axis=1)
+    # Sum in lead order on all platforms. Counting daily wins via a
+    # pairwise reduction can flip the sign of a floating-point tie.
+    per_day = np.nancumsum(delta, axis=1)[:, -1]
+    per_day[np.abs(per_day) < 1e-12] = 0
     usable = np.isfinite(delta).any(axis=1)
     return {
         "wins": n(per_day > 0),
