@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { VectorTile } from '@mapbox/vector-tile'
 import { PbfReader } from 'pbf'
 import {
@@ -12,8 +12,10 @@ import {
   SkipBack,
   SkipForward,
   CloudOff,
+  Zap,
 } from 'lucide-react'
-import type { Place, Lang } from '../core/types.ts'
+import { recentFlashes } from '../data/parsers.ts'
+import type { Lightning, Place, Lang } from '../core/types.ts'
 import { clock, MIN, dayMonth } from '../core/time.ts'
 import { clamp, isNum } from '../core/math.ts'
 import { num } from './format.ts'
@@ -220,8 +222,15 @@ async function makeMap(v: Viewport, p: Place, mini: boolean, stop: () => boolean
   }
   return { bg: bg.canvas, fg: fg.canvas }
 }
-type Props = { place: Place; lang: Lang; mini?: boolean; open?: () => void; at: number }
-export function RadarMap({ place, lang, mini = false, open, at }: Props) {
+type Props = {
+  place: Place
+  lang: Lang
+  mini?: boolean
+  open?: () => void
+  at: number
+  lightning?: Lightning
+}
+export function RadarMap({ place, lang, mini = false, open, at, lightning }: Props) {
   const fi = lang === 'fi'
   const wrap = useRef<HTMLDivElement>(null),
     target = useRef<HTMLCanvasElement>(null)
@@ -242,6 +251,14 @@ export function RadarMap({ place, lang, mini = false, open, at }: Props) {
   const v = { ...center, ...size }
   const tick = Math.floor(at / (5 * MIN))
   const active = index < 0 ? scans.length - 1 : Math.min(index, scans.length - 1)
+  const flashEnd =
+    frame && lightning && frame.time - lightning.through <= 5 * MIN
+      ? Math.min(frame.time, lightning.through)
+      : undefined
+  const flashes = useMemo(
+    () => (flashEnd ? recentFlashes(lightning, at, flashEnd) : undefined),
+    [lightning, at, flashEnd],
+  )
   const rate = frame && localRate(frame, place.lat, place.lon)
   const selectedRate = probe && frame ? localRate(frame, probe.lat, probe.lon) : undefined
   const [px, py] = probe ? screenPoint(v, probe.lat, probe.lon) : [-1, -1]
@@ -347,8 +364,27 @@ export function RadarMap({ place, lang, mini = false, open, at }: Props) {
         .putImageData(new ImageData(radarPixels(v, frame), size.width, size.height), 0, 0)
       ctx.drawImage(texture, 0, 0, canvas.width, canvas.height)
     }
+    if (flashes?.length) {
+      ctx.save()
+      ctx.scale(canvas.width / size.width, canvas.height / size.height)
+      ctx.fillStyle = '#ffcf35'
+      ctx.strokeStyle = '#58371b'
+      ctx.lineWidth = 1.3
+      ctx.lineJoin = 'round'
+      const mark = new Path2D('M1 -6 L-4 1 L-1 1 L-2 6 L4 -1 L1 -1 Z')
+      for (const point of flashes) {
+        const [x, y] = screenPoint(v, point.lat, point.lon)
+        if (x < 0 || y < 0 || x > size.width || y > size.height) continue
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.fill(mark)
+        ctx.stroke(mark)
+        ctx.restore()
+      }
+      ctx.restore()
+    }
     ctx.drawImage(map.fg, 0, 0)
-  }, [map, frame, size, center])
+  }, [map, frame, size, center, flashes])
   const shift = (dx: number, dy: number) => {
     const v2 = shiftView(v, dx, dy)
     setCenter({ lat: v2.lat, lon: v2.lon, z: v2.z })
@@ -616,11 +652,25 @@ export function RadarMap({ place, lang, mini = false, open, at }: Props) {
         <span>{fi ? 'Voimakas' : 'Heavy'}</span>
         {!mini && <small>0.01 · 0.1 · 0.25 · 0.5 · 1 · 2.5 · 5+ mm/h</small>}
       </div>
+      {(!mini || !!flashes?.length) && (
+        <div className="flash-count">
+          <Zap size={15} fill={flashes?.length ? '#ffcf35' : 'none'} />
+          <span>
+            {flashes && flashEnd
+              ? fi
+                ? `FMI · ${flashes.length} salamahavaintoa 60 km:n säteellä · ${clock(flashEnd - 15 * MIN)}–${clock(flashEnd)}`
+                : `FMI · ${flashes.length} ${flashes.length === 1 ? 'flash' : 'flashes'} detected within 60 km · ${clock(flashEnd - 15 * MIN)}–${clock(flashEnd)}`
+              : fi
+                ? 'Salamahavaintoja ei saatu tälle ajalle.'
+                : 'Lightning observations unavailable for this period.'}
+          </span>
+        </div>
+      )}
       {!mini && (
         <p className="hint radar-hint">
           {fi
-            ? 'Napauta karttaa nähdäksesi sateen voimakkuuden. Viivoitus osoittaa katvealueet. Ajat ovat havaintoaikoja Suomen ajassa.'
-            : 'Select a point to check its precipitation rate. Hatching marks areas without coverage. The timeline shows past scans in Finnish local time.'}
+            ? 'Napauta karttaa nähdäksesi sateen voimakkuuden. Viivoitus osoittaa katvealueet. Ajat ovat havaintoaikoja Suomen ajassa. Salamat paikannetaan valitun paikan ympäriltä. Kaikkia salamoita ei havaita.'
+            : 'Select a point to check its precipitation rate. Hatching marks areas without coverage. The timeline uses Finnish local time. Flash counts are centred on the selected place. The network can miss flashes.'}
         </p>
       )}
     </section>

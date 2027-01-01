@@ -1,7 +1,7 @@
 import { ChevronRight, Database, MapPin, Printer } from 'lucide-react'
 import { rainLabels } from '../core/quality.ts'
 import { isNum } from '../core/math.ts'
-import { clock, dayMonth, localDate } from '../core/time.ts'
+import { clock, dayMonth, localDate, HOUR, MIN } from '../core/time.ts'
 import { models, sourceNames, type Bundle, type FeedKey, type Lang, type Report } from '../core/types.ts'
 import { feedKeys, isStandalone } from '../data/load.ts'
 import { degree, num, amount, pct, windText } from './format.ts'
@@ -10,6 +10,8 @@ import { Modal, External, warningLink, type Sheet } from './Shell.tsx'
 const feedNames: Record<FeedKey, [string, string]> = {
   air: ['CAMS · air & UV', 'CAMS · ilma ja UV'],
   obs: ['FMI station', 'FMI:n havaintoasema'],
+  lightning: ['FMI lightning', 'FMI:n salamahavainnot'],
+  stationAir: ['Urban air station', 'Ilmanlaatuasema'],
   fmi: ['FMI edited forecast', 'FMI:n muokattu ennuste'],
   met: ['MET Norway', 'MET Norway'],
   meps: ['FMI MEPS', 'FMI MEPS'],
@@ -66,6 +68,8 @@ function Sources({ r, b, lang, close }: Props) {
             const f = b.feeds[k]
             const missing =
               (k === 'obs' && !r.station) ||
+              (k === 'stationAir' && (!b.stationAir || r.stale || r.at - b.stationAir.time > 3 * HOUR)) ||
+              (k === 'lightning' && (!b.lightning || r.stale || r.at - b.lightning.through > 10 * MIN)) ||
               (k === 'nowcast' && !r.nowcast) ||
               (k === 'alerts' && !r.warnings)
             const ok = f && !f.error && !missing
@@ -101,8 +105,8 @@ function Sources({ r, b, lang, close }: Props) {
       </table>
       <p className="hint">
         {fi
-          ? 'Ajat ovat Suomen aikaa. Asemarivillä julkaisuaika on havaintohetki. Tyhjä kohta tarkoittaa, ettei tietoa ole saatavilla.'
-          : 'All times are local to Finland. For the station, issue time is the observation time. A dash means the information is unavailable.'}
+          ? 'Ajat ovat Suomen aikaa. Asemariveillä julkaisuaika on havaintohetki. Salamarivillä aika on haetun jakson loppu. Tyhjä kohta tarkoittaa, ettei tietoa ole saatavilla.'
+          : 'All times are local to Finland. For stations, issue time is the observation time. For lightning, it is the end of the requested period. A dash means the information is unavailable.'}
       </p>
       <details>
         <summary>{fi ? 'Mallien ajoajat' : 'Model run times'}</summary>

@@ -66,7 +66,9 @@ function useWeather(place: Place) {
           return
         }
         const ok = Object.entries(data.feeds).some(
-          ([k, v]) => !['alerts', 'nowcast', 'ensemble', 'supplement', 'air'].includes(k) && !v.error,
+          ([k, v]) =>
+            !['alerts', 'nowcast', 'ensemble', 'supplement', 'air', 'stationAir', 'lightning'].includes(k) &&
+            !v.error,
         )
         setOffline(!navigator.onLine || !ok)
         if (cache && result.stale && data.at > cache.at && !ok) return
@@ -195,7 +197,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
         )}
         {tab === 'radar' ? (
           <>
-            <RadarMap place={place} lang={lang} at={now} />
+            <RadarMap place={place} lang={lang} at={now} lightning={b?.lightning} />
             {props && (
               <div className="below-map">
                 <ShortRain {...props} />
@@ -227,7 +229,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
               <Hero {...props} b={b} saved={saved} toggle={toggle} busy={busy} refresh={refresh} />
               <div className="forecast-grid">
                 <DayPicker {...current} choose={setView} />
-                <RadarMap place={place} lang={lang} at={now} mini open={radar} />
+                <RadarMap place={place} lang={lang} at={now} lightning={b?.lightning} mini open={radar} />
                 <div className="column charts">
                   <Hourly key={current.day.date} {...current} />
                   <Planner {...current} groups={b?.ensemble} />
@@ -237,7 +239,14 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
                   <Daylight {...current} />
                   <History {...props} b={b} />
                 </div>
-                {b.air && <Atmosphere key={'air-' + current.day.date} {...current} air={b.air} />}
+                {(b.air || b.stationAir) && (
+                  <Atmosphere
+                    key={'air-' + current.day.date}
+                    {...current}
+                    air={b.air ?? {}}
+                    station={b.stationAir}
+                  />
+                )}
               </div>
             </>
           )

@@ -1074,3 +1074,53 @@ footer .external {
 .window-settings + div .slot {
   margin-top: 13px;
 }
+
+.flash-count {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--sub);
+  font-size: 13px;
+  margin-top: 12px;
+}
+.flash-count svg {
+  flex: none;
+}
+.observed-air {
+  border-top: 1px solid var(--line);
+  margin-top: 17px;
+  padding-top: 16px;
+}
+.observed-air > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.observed-air p,
+.observed-air > div > span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.observed-air p {
+  margin-top: 5px;
+}
+.observed-air dl {
+  display: flex;
+  gap: 12px 25px;
+  flex-wrap: wrap;
+  margin: 13px 0;
+}
+.observed-air dt {
+  font-size: 13px;
+  color: var(--sub);
+}
+.observed-air dd {
+  font-size: 17px;
+  font-weight: 650;
+}
+.observed-air small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}

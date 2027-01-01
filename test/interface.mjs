@@ -68,6 +68,10 @@ async function mock(route) {
       }),
     )
   if (u.pathname === '/timeseries') return send(raw('obs'))
+  if (u.pathname === '/wfs' && u.searchParams.get('storedquery_id').includes('airquality'))
+    return send(raw('stationAir'), 'application/xml')
+  if (u.pathname === '/wfs' && u.searchParams.get('storedquery_id').includes('lightning'))
+    return send(raw('lightning'), 'application/xml')
   if (u.pathname === '/wfs')
     return send(
       raw(u.searchParams.get('storedquery_id').includes('meps') ? 'meps' : 'fmi'),
@@ -200,6 +204,7 @@ try {
   assert.equal(await p.locator('.air-mark').innerText(), '23:00')
   await p.locator('.air details summary').click()
   assert.match(await p.locator('.air-more').innerText(), /Birch/)
+  assert.match(await p.locator('.observed-air').innerText(), /Mannerheimintie/)
   await audit(p, 'Air quality by hour')
   await p.locator('.air details summary').click()
   await p.locator('.air .segments button').first().click()
@@ -277,6 +282,7 @@ try {
   await p.locator('[aria-label="Expand radar"]').click()
   await p.locator('.big-map').waitFor()
   await p.locator('.big-map .map-notice').waitFor({ state: 'hidden' })
+  assert.match(await p.locator('.flash-count').innerText(), /0 flashes detected within 60 km/)
   await p.locator('[aria-label="Previous scan"]').click()
   await p.getByText('17:15', { exact: true }).first().waitFor()
   await p.locator('[aria-label="Play radar"]').click()

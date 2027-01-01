@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Flower2, Leaf, Sun, Wind } from 'lucide-react'
-import type { AirTable, Lang } from '../core/types.ts'
-import { clock, dayMonth, HOUR, offset } from '../core/time.ts'
+import type { AirReading, AirTable, Lang } from '../core/types.ts'
+import { clock, dayMonth, HOUR, offset, localDate } from '../core/time.ts'
 import { airSeries, type AirIndicator } from '../core/air.ts'
 import { isNum } from '../core/math.ts'
 import { num } from './format.ts'
@@ -14,13 +14,31 @@ function airCategory(index: number, lang: Lang) {
       : ['Good', 'Fair', 'Moderate', 'Poor', 'Very poor', 'Extremely poor']
   return names[[20, 40, 60, 80, 100].filter((v) => index > v).length]
 }
-export function Atmosphere({ r, day, lang, air }: DayProps & { air: AirTable }) {
+export function Atmosphere({
+  r,
+  day,
+  lang,
+  air,
+  station,
+}: DayProps & { air: AirTable; station?: AirReading }) {
   const fi = lang === 'fi'
   const { times, series } = airSeries(air, day, r.at)
   const [picked, setPicked] = useState<number>()
   const i = times.indexOf(picked ?? 0),
     hourly = i >= 0
-  if (!times.some((t) => air[t])) return null
+  const reading =
+    station && day.isToday && !r.stale && station.time <= r.at && r.at - station.time < 3 * HOUR ? (
+      <LocalAir station={station} at={r.at} lang={lang} />
+    ) : null
+  if (!times.some((t) => air[t]))
+    return (
+      reading && (
+        <section className="panel air">
+          <h2>{fi ? 'Ilmanlaatu' : 'Air quality'}</h2>
+          {reading}
+        </section>
+      )
+    )
   const hour = (t: number) =>
     clock(t) + (times.length === 25 && clock(t) === '03:00' ? ' UTC+' + offset(t) / 60 : '')
   const pollenUnit = fi ? 'hiukkasta/m³' : 'grains/m³'
@@ -179,6 +197,53 @@ export function Atmosphere({ r, day, lang, air }: DayProps & { air: AirTable }) 
         ·{' '}
         <a target="_blank" rel="noreferrer" href="https://open-meteo.com/en/docs/air-quality-api">
           Open-Meteo
+        </a>
+      </p>
+      {reading}
+    </section>
+  )
+}
+
+function LocalAir({ station, at, lang }: { station: AirReading; at: number; lang: Lang }) {
+  const fi = lang === 'fi'
+  const fields: [string, number | undefined][] = [
+    ['PM₂.₅', station.pm2_5],
+    ['PM₁₀', station.pm10],
+    ['NO₂', station.nitrogen_dioxide],
+    ['O₃', station.ozone],
+  ]
+  return (
+    <section className="observed-air">
+      <div>
+        <h3>{fi ? 'Ilmanlaadun havainto' : 'Measured air quality'}</h3>
+        <span>
+          {localDate(station.time) !== localDate(at) && dayMonth(station.time, lang) + ' '}
+          {clock(station.time)}
+        </span>
+      </div>
+      <p>
+        {station.station} ·{' '}
+        {station.distance < 0.1
+          ? num(station.distance * 1000, lang) + ' m'
+          : num(station.distance, lang, 1) + ' km'}
+      </p>
+      <dl>
+        {fields.map(
+          ([name, v]) =>
+            isNum(v) && (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>
+                  {num(v, lang, 1)} <small>µg/m³</small>
+                </dd>
+              </div>
+            ),
+        )}
+      </dl>
+      <p className="source-note">
+        {fi ? 'Alustava tunnin keskiarvo' : 'Provisional hourly average'} ·{' '}
+        <a target="_blank" rel="noreferrer" href="https://www.ilmatieteenlaitos.fi/ilmanlaatu">
+          {fi ? 'Ilmatieteen laitos ja kaupungit' : 'FMI & urban monitoring networks'}
         </a>
       </p>
     </section>
