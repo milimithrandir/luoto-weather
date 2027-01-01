@@ -29,6 +29,14 @@ async function mock(route) {
     host = u.host
   const send = (body, type = 'application/json') =>
     route.fulfill({ body, contentType: type, headers: { 'Access-Control-Allow-Origin': '*' } })
+  if (host === 'opendata-download-metfcst.smhi.se') {
+    // Move all timestamps together to match the older Helsinki test clock.
+    return send(
+      raw('smhi').replace(/2027-01-\d\dT\d\d:\d\d:\d\dZ/g, (s) =>
+        new Date(Date.parse(s) - 13 * HOUR).toISOString(),
+      ),
+    )
+  }
   if (host === 'tie.digitraffic.fi') {
     const target = u.pathname.split('/api/weather/v2/').at(1)
     if (target === 'stations') return send(JSON.stringify(road.list))
@@ -328,12 +336,33 @@ try {
     .locator('input[name="icon"]')
     .check({ force: true })
     .catch(async () => p.locator('label.source-row').filter({ hasText: 'DWD ICON' }).click())
+  await p.locator('label.source-row').filter({ hasText: 'SMHI SNOW' }).click()
+  assert.match(await p.locator('.smhi-info').innerText(), /1.1 km away/)
+  assert.equal(await p.locator('.source-list input:checked').count(), 5)
+  assert.equal(await p.locator('main').getAttribute('data-sources'), '18')
   await p.locator('.compare-range input').focus()
   await p.keyboard.press('End')
   assert.equal(await p.locator('.compare-range input').inputValue(), '119')
   const download = await csv(p, '.source-actions .soft-btn', 'luoto_temperature_C')
   assert.equal(download.trim().split('\n').length, 121)
+  const series = (data, k) => {
+    const [header, ...lines] = data.trimEnd().split(/\r?\n/)
+    const col = header.split(',').indexOf(k)
+    assert.ok(col >= 0)
+    return lines.map((line) => line.split(',')[col])
+  }
+  const temps = series(download, 'smhi_temperature_C')
+  assert.equal(temps.filter(Boolean).length, 67)
+  assert.equal(temps[0], '4.800')
+  assert.equal(temps[56], '')
   await p.locator('.comparison .segments button').nth(1).click()
+  const amounts = series(
+    await csv(p, '.source-actions .soft-btn', 'smhi_precipitation_mm_next_hour'),
+    'smhi_precipitation_mm_next_hour',
+  )
+  assert.equal(amounts.filter(Boolean).length, 55)
+  assert.equal(amounts[1], '0.200')
+  assert.equal(amounts[55], '')
   await audit(p, 'Compare, rain at 120 h')
   mark('Comparison across all 120 hours and selected-model CSV download')
   await p.locator('nav [href="#accuracy"]').click()

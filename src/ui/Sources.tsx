@@ -184,12 +184,13 @@ function Sources({ r, b, lang, close }: Props) {
       <h3>{fi ? 'Aineistot ja käyttöehdot' : 'Credits & licences'}</h3>
       <p className="hint">
         {fi
-          ? 'Luoto yhdistelee ja muokkaa FMI:n, MET Norwayn, Fintrafficin ja Open-Meteon avoimia aineistoja. Henkilökohtaiseen, ei-kaupalliseen käyttöön.'
-          : 'Luoto combines and modifies open data from FMI, MET Norway, Fintraffic and Open-Meteo. For personal, non-commercial use.'}
+          ? 'Luoto yhdistelee ja muokkaa FMI:n, MET Norwayn, SMHI:n, Fintrafficin ja Open-Meteon avoimia aineistoja. Henkilökohtaiseen, ei-kaupalliseen käyttöön.'
+          : 'Luoto combines and modifies open data from FMI, MET Norway, SMHI, Fintraffic and Open-Meteo. For personal, non-commercial use.'}
       </p>
       <div className="source-links">
         <External href="https://en.ilmatieteenlaitos.fi/open-data">Finnish Meteorological Institute</External>
         <External href="https://docs.api.met.no/doc/TermsOfService">MET Norway</External>
+        <External href="https://opendata.smhi.se/metfcst/snow1gv1/">SMHI SNOW</External>
         <External href="https://open-meteo.com/en/terms">Open-Meteo</External>
         <External href="https://www.digitraffic.fi/en/road-traffic/">Fintraffic / Digitraffic</External>
         <External href="https://confluence.ecmwf.int/spaces/CKB/pages/202173092/CAMS+Regional+European+air+quality+analysis+and+forecast+data+documentation">

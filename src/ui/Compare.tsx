@@ -6,18 +6,20 @@ import { rainLabels } from '../core/quality.ts'
 import { clamp, isNum } from '../core/math.ts'
 import { briefDate, num } from './format.ts'
 import { MetricSwitcher, metricValue, type Metric } from './Hourly.tsx'
+import { smhiUrl, swedishForecast, type SwedishForecast } from '../data/smhi.ts'
 import { exportText } from './Accuracy.tsx'
 import { Explain } from './Shell.tsx'
 import type { ReportProps } from './Overview.tsx'
 
 const palette = ['#1065d9', '#d27505', '#008071', '#9155d0', '#cb4772', '#456078']
 const defaults: Source[] = ['fmi', 'met', 'ifs']
-type Key = Source | 'luoto'
-const label = (s: Key) => (s === 'luoto' ? 'Luoto' : sourceNames[s])
+type Alternative = Source | 'smhi'
+type Key = Alternative | 'luoto'
+const label = (s: Key) => (s === 'luoto' ? 'Luoto' : s === 'smhi' ? 'SMHI SNOW' : sourceNames[s])
 const unitFor = (k: Metric) => (k === 'temp' ? '°C' : k === 'wind' ? 'm/s' : 'mm')
 type Props = ReportProps & { b: Bundle }
 type Row = { time: number; items: Partial<Record<Key, Fields>>; band?: number[] }
-export function compareRows({ r, b }: Pick<Props, 'r' | 'b'>) {
+export function compareRows({ r, b }: Pick<Props, 'r' | 'b'>, sweden?: SwedishForecast) {
   const first = atHour(r.at)
   const hours = new Map(r.hours.map((h) => [h.time, h]))
   return Array.from({ length: 120 }, (_, i): Row => {
@@ -25,6 +27,7 @@ export function compareRows({ r, b }: Pick<Props, 'r' | 'b'>) {
     const h = hours.get(time)
     const items: Row['items'] = { luoto: h }
     for (const s of r.sources) items[s] = b.members[s]?.[time]
+    if (sweden) items.smhi = sweden.table[time]
     return { time, items, band: h?.band }
   })
 }
@@ -168,7 +171,9 @@ function ComparePlot({
               const n = row.items[s]?.[metric]
               if (!isNum(n)) continue
               const point = `${x(i)} ${y(n)}`
-              if (s === 'met' && metric !== 'rain' && previous >= 0 && i - previous === 6) {
+              const step = i - previous
+              const sparse = (s === 'met' && step === 6) || (s === 'smhi' && (step === 3 || step === 6))
+              if (sparse && metric !== 'rain' && previous >= 0) {
                 bridges += `M${x(previous)} ${y(rows[previous].items[s]![metric]!)}L${point}`
                 marks.push(<circle key={i} cx={x(i)} cy={y(n)} r="2.7" fill={hue} />)
               }
@@ -248,24 +253,38 @@ function ComparePlot({
 }
 export function Compare({ r, b, lang, open }: Props) {
   const [metric, setMetric] = useState<Metric>('temp'),
-    [picked, setPicked] = useState<Source[]>()
+    [picked, setPicked] = useState<Alternative[]>()
+  const [snow, setSnow] = useState<{ url: string; value?: SwedishForecast }>()
+  const url = smhiUrl(b.place)
+  useEffect(() => {
+    if (r.stale) return
+    let cancelled = false
+    void swedishForecast(b.place, r.at).then((value) => {
+      if (!cancelled) setSnow({ url, value })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [url, b.place, r.at, r.stale])
+  const sweden = !r.stale && snow?.url === url ? snow.value : undefined
   const fi = lang === 'fi',
-    rows = compareRows({ r, b }),
+    rows = compareRows({ r, b }, sweden),
     [when, setWhen] = useState<number>()
   const i = when
     ? clamp(Math.round((when - rows[0].time) / HOUR), 0, rows.length - 1)
     : Math.min(11, rows.length - 1)
   const selected = rows[i]
   const setTime = (idx: number) => setWhen(rows[idx].time)
-  const ordered: Source[] = (['fmi', 'met', 'meps', ...models] as Source[]).filter((s) =>
-    r.sources.includes(s),
+  const ordered: Alternative[] = (['fmi', 'met', 'smhi', 'meps', ...models] as Alternative[]).filter((s) =>
+    s === 'smhi' ? !!sweden : r.sources.includes(s),
   )
   const initial = defaults.filter((s) => r.sources.includes(s))
-  const others = (picked ?? (initial.length ? initial : ordered.slice(0, 3))).filter((s) =>
-    r.sources.includes(s),
-  )
+  const others = (picked ?? (initial.length ? initial : ordered.slice(0, 3)))
+    .filter((s) => ordered.includes(s))
+    .slice(0, 5)
   const keys: Key[] = ['luoto', ...others]
-  const toggle = (s: Source) => setPicked(others.includes(s) ? others.filter((x) => x !== s) : [...others, s])
+  const toggle = (s: Alternative) =>
+    setPicked(others.includes(s) ? others.filter((x) => x !== s) : [...others, s])
   const base = selected.items.luoto?.[metric]
   const at = selected.time
   const summary = briefDate(at, lang) + ' · ' + clock(at) + (metric === 'rain' ? '–' + clock(at + HOUR) : '')
@@ -321,8 +340,8 @@ export function Compare({ r, b, lang, open }: Props) {
         </div>
         <p className="hint">
           {fi
-            ? 'Näytämme vain lähteiden julkaisemia tuntiarvoja. Katkoviiva yhdistää MET Norwayn kuuden tunnin välein julkaisemat arvot. Kuuden tunnin sademääriä ei jaeta tunneille.'
-            : 'Readings use each source’s published times. Dashes connect MET Norway’s six-hourly points. Six-hour precipitation totals are omitted from hourly comparisons.'}
+            ? 'Viivat yhdistävät julkaistut arvot. Katkoviivan kohdalla mittaväli on 3 tai 6 tuntia. Sademäärät näytetään vain tunnin jaksoilta.'
+            : 'Dashes connect forecasts three or six hours apart. Only one-hour precipitation totals are shown. Gaps stay blank in the CSV.'}
         </p>
       </section>
       <section className="panel source-list">
@@ -369,6 +388,20 @@ export function Compare({ r, b, lang, open }: Props) {
             </label>
           )
         })}
+        {sweden ? (
+          <p className="hint smhi-info">
+            SMHI SNOW · {briefDate(sweden.created, lang)} {clock(sweden.created)} ·{' '}
+            {fi ? 'Hilapiste' : 'Grid point'} {num(sweden.km, lang, 1)} km{' '}
+            {fi ? 'päässä. Vain vertailussa.' : 'away. Used for comparison only.'}
+          </p>
+        ) : (
+          !r.stale &&
+          snow?.url === url && (
+            <p className="hint smhi-info">
+              {fi ? 'SMHI SNOW ei ole tällä hetkellä saatavilla.' : 'SMHI SNOW is currently unavailable.'}
+            </p>
+          )
+        )}
         <div className="source-actions">
           <button type="button" className="link" onClick={() => open('data')}>
             {fi ? 'Lähteiden tila' : 'Source status'}
