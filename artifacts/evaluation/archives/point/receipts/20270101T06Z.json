@@ -1,0 +1,7 @@
+{
+  "src": "https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=60.1699&lon=24.9384",
+  "date": "2027-01-01T07:07:03.708Z",
+  "issue": "2027-01-01T06:27:21Z",
+  "expires": "Fri, 01 Jan 2027 07:17:21 GMT",
+  "lastModified": "Fri, 01 Jan 2027 06:46:23 GMT"
+}

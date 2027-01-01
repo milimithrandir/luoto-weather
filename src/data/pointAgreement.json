@@ -1,9 +1,16 @@
 {
   "recent": {
-    "wind": 192,
-    "rain": 143,
-    "temp": 192,
-    "n": 192,
-    "events": 15
+    "wind": 240,
+    "rain": 178,
+    "temp": 240,
+    "n": 240,
+    "events": 17
+  },
+  "archive": {
+    "wind": 48,
+    "rain": 35,
+    "temp": 48,
+    "n": 48,
+    "events": 2
   }
 }

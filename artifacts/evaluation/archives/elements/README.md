@@ -12,6 +12,12 @@ The precipitation differences are too large to attribute solely to simple roundi
 
 [Each point record](point/) contains the additional raw OPeNDAP response and query for the associated [temperature record](../point/). That record supplies the original API response, file URL and metadata. [point-values.csv](point-values.csv) includes one comparison per variable, valid time and stream. The recent and operational archive streams can describe the same forecast. Never pool them as separate issues.
 
+### Checks after the initial three captures
+
+For the 05 UTC update on 1 January, the recent grid agreed with 48 of 48 wind speeds and 39 of 48 precipitation amounts within 0.05 in their respective units. Four rain totals disagreed at 0.1 mm.
+
+For the [06 UTC update](../point/20270101T06Z.json.gz), the recent and archived grid values were identical to one another on both variables. Comparing the archive against the service gave **48/48** wind speeds within 0.05 m/s and **35/48** hourly amounts within 0.05 mm. Two cases differed on the 0.1 mm threshold. Mean absolute differences from the point service were 0.0193 m/s and 0.0562 mm. The largest amount gap occurred in the hour beginning at 13 UTC, when the grid gave 2.292 mm and the point service 1.3 mm. None of these comparisons involves the actual weather. Treat those 48 targets as one forecast cycle.
+
 ## Reproduction
 
 From the repository root run `.venv/bin/python calibration/met_elements.py` to verify the supplied selections offline. The files are immutable inputs to the score calculation. Use `--add-points` only after collecting a new public point response and verifying its temperature, while the corresponding recent forecast file still exists. The optional `--download` operation retrieves the historic grid subsets, reusing cached station-sized responses. It is unnecessary to reproduce the comparison.

@@ -50,6 +50,8 @@ In the [three-variable follow-up](other-elements.md), the temperature difference
 
 The separate [point service check](../artifacts/evaluation/archives/point/) uses the identical coordinate and 48-hour selection. Across the first three saved updates between 31 December and 1 January, **144 of 144** grid values agreed with the point API at its 0.1°C precision. The mean absolute gap before rounding was 0.024°C. These are recent live grids, outside the four daily cycles stored long term. This checks the choice of cell independently of the weather. It cannot establish exact reproduction of the historical point service, a user-selected altitude or Yr’s display.
 
+**Direct archive check.** The 06 UTC operational file on 1 January 2027 was also available in the recent stream. The [point forecast](../artifacts/evaluation/archives/point/20270101T06Z.json.gz) and the [operational archive](../artifacts/evaluation/archives/elements/point/20270101T06Z.json.gz) agreed on 48/48 temperatures and 48/48 wind speeds to the service’s precision. Only 35/48 precipitation amounts agreed to within 0.05 mm. The [paired records](../artifacts/evaluation/archives/elements/point-values.csv) show why agreement on wind or temperature cannot justify calling the historical rain forecast a replay of the public point forecast.
+
 ### Can rounding or overlapping hours explain the result?
 
 These are [additional checks specified after the primary result](https://github.com/milimithrandir/luoto-weather/blob/548fea2/docs/robustness-plan.md). The [26 rows](../artifacts/evaluation/archives/robustness.csv) use the same pairs. They describe this sample and cannot supply an independent confirmation.
