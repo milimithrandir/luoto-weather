@@ -1,25 +1,25 @@
 {
   "issued": "2027-01-01T02:29:49.733Z",
-  "retrieved": "2027-01-01T05:59:58.969Z",
+  "retrieved": "2027-01-01T06:10:03.912Z",
   "start": "2027-01-01T04:00:00.000Z",
   "end": "2027-01-02T02:00:00.000Z",
   "station": "Helsinki Kaisaniemi",
   "metrics": {
     "temp": {
       "possible": 23,
-      "n": 2,
-      "pending": 21,
+      "n": 3,
+      "pending": 20,
       "missingReading": 0,
       "missingForecast": 0,
       "mae": {
-        "luoto": 0.236185,
-        "fmi": 0.39,
-        "met": 0.35
+        "luoto": 0.22668,
+        "fmi": 0.38,
+        "met": 0.3333333
       },
       "bias": {
-        "luoto": -0.236185,
-        "fmi": -0.39,
-        "met": -0.35
+        "luoto": -0.22668,
+        "fmi": -0.38,
+        "met": -0.3333333
       },
       "worst": {
         "luoto": 0.26604,
@@ -29,19 +29,19 @@
     },
     "wind": {
       "possible": 23,
-      "n": 2,
-      "pending": 21,
+      "n": 3,
+      "pending": 20,
       "missingReading": 0,
       "missingForecast": 0,
       "mae": {
-        "luoto": 1.328125,
-        "fmi": 1.85,
-        "met": 3
+        "luoto": 0.90382,
+        "fmi": 1.4333333,
+        "met": 2.5
       },
       "bias": {
-        "luoto": 1.328125,
-        "fmi": 1.85,
-        "met": 3
+        "luoto": 0.90382,
+        "fmi": 1.4333333,
+        "met": 2.5
       },
       "worst": {
         "luoto": 1.4909,
@@ -51,23 +51,23 @@
     },
     "rain": {
       "possible": 22,
-      "n": 1,
-      "pending": 21,
+      "n": 2,
+      "pending": 20,
       "missingReading": 0,
       "missingForecast": 0,
       "mae": {
-        "luoto": 0.21142,
-        "fmi": 0.226,
-        "met": 0.2
+        "luoto": 0.19766,
+        "fmi": 0.328,
+        "met": 0.1
       },
       "bias": {
-        "luoto": 0.21142,
-        "fmi": 0.226,
-        "met": 0.2
+        "luoto": 0.19766,
+        "fmi": 0.328,
+        "met": 0.1
       },
       "worst": {
         "luoto": 0.21142,
-        "fmi": 0.226,
+        "fmi": 0.43,
         "met": 0.2
       }
     }
@@ -142,8 +142,8 @@
         0.53,
         0.1
       ],
-      "obs": null,
-      "status": "pending"
+      "obs": 0.1,
+      "status": "matched"
     },
     {
       "key": "temp",
@@ -154,8 +154,8 @@
         4.94,
         5
       ],
-      "obs": null,
-      "status": "pending"
+      "obs": 5.3,
+      "status": "matched"
     },
     {
       "key": "wind",
@@ -166,8 +166,8 @@
         5.3,
         6.2
       ],
-      "obs": null,
-      "status": "pending"
+      "obs": 4.7,
+      "status": "matched"
     },
     {
       "key": "rain",
