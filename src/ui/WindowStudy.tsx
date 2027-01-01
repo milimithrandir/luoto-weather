@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Lang } from '../core/types.ts'
 import type { WindowEvent } from '../core/windowRisk.ts'
+import { DetectionTable } from './DetectionTable.tsx'
 import { ErrorBars } from './Scores.tsx'
 import { num } from './format.ts'
 import { External } from './Shell.tsx'
@@ -117,33 +118,7 @@ export function WindowStudy({ lang }: { lang: Lang }) {
           ? `Tapahtuma ennustetaan, kun sen todennäköisyys on vähintään ${threshold}.`
           : `Count an event as predicted when its chance reaches ${threshold}.`}
       </p>
-      <table className="numbers calls">
-        <thead>
-          <tr>
-            <th>{fi ? 'Tulos' : 'Outcome'}</th>
-            {names.map((v) => (
-              <th key={v} scope="col">
-                {v}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {(['hits', 'misses', 'falseAlarms'] as const).map((field, i) => (
-            <tr key={field}>
-              <th scope="row">
-                {
-                  (fi
-                    ? ['Osumat', 'Ei ennustettu', 'Väärät hälytykset']
-                    : ['Hits', 'Misses', 'False alarms'])[i]
-                }
-              </th>
-              <td>{total(a[field])}</td>
-              <td>{total(b[field])}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <DetectionTable lang={lang} names={names} rows={[a, b]} />
       <details>
         <summary>{fi ? 'Aineisto ja epävarmuus' : 'Evidence and limitations'}</summary>
         <p className="hint">

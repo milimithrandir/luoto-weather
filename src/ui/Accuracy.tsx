@@ -363,8 +363,8 @@ export function Accuracy(props: Parameters<typeof LiveScore>[0]) {
           <h2>{fi ? 'Mitä testattiin?' : 'What was tested?'}</h2>
           <p>
             {fi
-              ? 'Helsingin arkistotesteissä ennusteet lasketaan jälkikäteen vanhoista malliajoista. Lämpötilamalli sovitettiin saman aseman aiempiin havaintoihin. Vertailu ei kerro, mitä eri sääsovelluksissa tuolloin näytettiin.'
-              : 'The Helsinki replays run Luoto on archived forecasts. Earlier measurements from the same thermometer trained the local model. We used MET Norway’s grid directly. These scores cannot tell you what a particular weather app displayed at the time.'}
+              ? 'Helsingin arkistotesteissä ennusteet lasketaan jälkikäteen vanhoista malliajoista. Aiemmat havainnot Kaisaniemestä auttavat arvioimaan tuulta, lämpötilaa ja kolmen tunnin sateen todennäköisyyttä. Vertailu ei kerro, mitä eri sääsovelluksissa tuolloin näytettiin.'
+              : 'The Helsinki replays run Luoto on archived forecasts. Earlier Kaisaniemi readings inform wind speed, temperature and three-hour rain chances. These scores cannot tell you what a particular weather app displayed at the time.'}
           </p>
           <p>
             {fi
@@ -374,9 +374,7 @@ export function Accuracy(props: Parameters<typeof LiveScore>[0]) {
           <External href="https://github.com/milimithrandir/luoto-weather/blob/main/docs/verification.md">
             {fi ? 'Menetelmät ja rajaukset' : 'Methods & limitations'}
           </External>
-          <External href="https://open-meteo.com/en/docs/previous-runs-api">
-            Open-Meteo Previous Runs
-          </External>
+          <External href="https://open-meteo.com/en/docs/single-runs-api">Open-Meteo Single Runs</External>
           <External href="https://en.ilmatieteenlaitos.fi/open-data">
             FMI · Helsinki Kaisaniemi 100971
           </External>

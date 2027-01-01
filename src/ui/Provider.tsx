@@ -7,6 +7,7 @@ import { RiskStudy } from './RiskStudy.tsx'
 import rainData from '../data/rainRisk.json' with { type: 'json' }
 import { InstrumentStudy } from './InstrumentStudy.tsx'
 import instrumentData from '../../artifacts/evaluation/instruments/scores.json' with { type: 'json' }
+import { WeatherModels } from './WeatherModels.tsx'
 import { WindowStudy } from './WindowStudy.tsx'
 import { FieldStudy } from './FieldStudy.tsx'
 import { FlaskConical } from 'lucide-react'
@@ -416,8 +417,11 @@ export function Tests({ lang, children, place }: { lang: Lang; place: Place; chi
           onChange={(e) => setView(e.target.value)}
         >
           {central && <option value="windows">{fi ? 'Sade ja tuuli · 3 t' : 'Rain and wind · 3 h'}</option>}
+          {central && (
+            <option value="five-days">{fi ? 'Sade ja tuuli · 5 pv' : 'Rain and wind · 5 days'}</option>
+          )}
           <option value="nordic">{fi ? 'MET Norway · 48 tuntia' : 'MET Norway · 48 hours'}</option>
-          <option value="common">{fi ? 'Mallit · viisi päivää' : 'Models · five days'}</option>
+          <option value="common">{fi ? 'Mallit · syksy 2026' : 'Models · autumn 2026'}</option>
           {!central && (
             <option value="stations">{fi ? 'Asemat · lämpötila' : 'Stations · temperature'}</option>
           )}
@@ -432,6 +436,8 @@ export function Tests({ lang, children, place }: { lang: Lang; place: Place; chi
       </div>
       {view === 'windows' ? (
         <WindowStudy lang={lang} />
+      ) : view === 'five-days' ? (
+        <WeatherModels lang={lang} />
       ) : view === 'nordic' ? (
         <Nordic lang={lang} />
       ) : view === 'common' ? (

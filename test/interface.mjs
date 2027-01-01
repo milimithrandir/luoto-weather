@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { launch, url } from './browser.mjs'
 import verification from '../src/data/verification.json' with { type: 'json' }
+import horizon from '../src/data/horizon.json' with { type: 'json' }
 import windowChecks from '../src/data/windowChecks.json' with { type: 'json' }
 import otherWeather from '../artifacts/evaluation/archives/elements/results.json' with { type: 'json' }
 import study from '../artifacts/evaluation/archives/comparison.json' with { type: 'json' }
@@ -634,6 +635,74 @@ try {
   await p.getByRole('button', { name: 'English', exact: true }).click()
   await p.setViewportSize(savedSize)
   mark('Three events, two probability references and three cutoffs in the Helsinki comparison')
+  await studyPicker.selectOption('five-days')
+  const historyView = p.locator('.horizon-study')
+  await historyView.locator('details summary').click()
+  await historyView.screenshot({ path: checksFolder + 'horizon.png' })
+  await p.setViewportSize({ width: 320, height: 820 })
+  for (const [j, key] of ['rain', 'wind'].entries()) {
+    await historyView.locator('.segments button').nth(j).click()
+    const { levels, views } = horizon[key]
+    const score = historyView.locator('select[name="horizonScore"]')
+    const day = historyView.locator('select[name="horizonDay"]')
+    const level = historyView.locator('select[name="horizonLevel"]')
+    const board = historyView.locator('.peer-board li')
+    const output = async () =>
+      await board.evaluateAll((items) =>
+        items.map((row) => [row.dataset.product, row.querySelector('b').textContent]),
+      )
+    for (const [lead, view] of views.entries()) {
+      await day.selectOption(String(lead))
+      const options = view.rows.filter((r) => r.name !== 'zero')
+      const by = (f) => options.toSorted((a, b) => f(a) - f(b))
+      const a = options.find((r) => r.name === 'luoto'),
+        b = options.find((r) => r.name === 'mean')
+      for (const field of ['mae', 'rmse']) {
+        await score.selectOption(field)
+        assert.deepEqual(
+          await output(),
+          by((r) => r[field]).map((r) => [r.name, r[field].toFixed(key === 'rain' ? 5 : 3)]),
+        )
+        if (key === 'rain' && lead === 5 && field === 'mae') assert.equal((await output())[0][0], 'gfs')
+      }
+      await score.selectOption('events')
+      for (const i of levels.keys()) {
+        await level.selectOption(String(i))
+        const detection = (r) => {
+          const c = r.calls[i]
+          return 100 * (c.hits / (c.hits + c.misses + c.falseAlarms))
+        }
+        assert.deepEqual(
+          await output(),
+          by((r) => -detection(r)).map((r) => [r.name, detection(r).toFixed(1) + '%']),
+        )
+        const values = (await historyView.locator('.calls td').allInnerTexts()).map((s) =>
+          Number(s.replaceAll(',', '')),
+        )
+        assert.deepEqual(
+          values,
+          ['hits', 'misses', 'falseAlarms'].flatMap((k) => [a.calls[i][k], b.calls[i][k]]),
+        )
+      }
+    }
+    await day.selectOption('0')
+    await level.selectOption('1')
+    await historyView.locator('select[name="horizonReference"]').selectOption('aifs')
+    assert.match(await historyView.locator('.calls').innerText(), /ECMWF AIFS/)
+    if (key === 'rain') assert.match(await historyView.locator('.study-verdict').innerText(), /76 of 788/)
+    else assert.match(await historyView.locator('.study-verdict').innerText(), /1,581 of 3,333/)
+    await widthCheck(p, 'Five days of ' + key)
+    await audit(p, 'Five-day Helsinki display for ' + key)
+    await historyView.locator('select[name="horizonReference"]').selectOption('mean')
+    await p.locator('.locale').click()
+    await p.getByRole('button', { name: 'Suomi' }).click()
+    await widthCheck(p, 'Finnish five days of ' + key)
+    await historyView.screenshot({ path: checksFolder + 'horizon-' + key + '-fi.png' })
+    await p.locator('.locale').click()
+    await p.getByRole('button', { name: 'English', exact: true }).click()
+  }
+  await p.setViewportSize(savedSize)
+  mark('All 308 product detections, hourly counts, large misses and five-day model errors')
   await studyPicker.selectOption('nordic')
   assert.equal(await studyPicker.inputValue(), 'nordic')
   assert.match(await p.locator('.nordic-study').innerText(), /MET Norway/)

@@ -713,10 +713,10 @@ select {
   }
 }
 
-.window-study .bench-tools {
+:is(.window-study, .horizon-study) .bench-tools {
   flex-wrap: wrap;
 }
-.window-study .bench-tools select {
+:is(.window-study, .horizon-study) .bench-tools select {
   max-width: 100%;
   min-width: 0;
 }
@@ -726,30 +726,93 @@ select {
 .window-study .bar-line {
   grid-template-columns: minmax(0, 1fr) 54px;
 }
-.window-study .calls {
+:is(.window-study, .horizon-study) .calls {
   table-layout: fixed;
   width: 100%;
 }
-.window-study .calls th {
+:is(.window-study, .horizon-study) .calls th {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.window-study .benchmark-config {
+:is(.window-study, .horizon-study) .benchmark-config {
   margin-top: 20px;
 }
-.window-study details {
+:is(.window-study, .horizon-study) details {
   margin-top: 18px;
 }
 @media (max-width: 520px) {
-  .window-study .bench-tools select {
+  :is(.window-study, .horizon-study) .bench-tools select {
     width: 100%;
   }
-  .window-study .calls th,
-  .window-study .calls td {
+  :is(.window-study, .horizon-study) .calls th,
+  :is(.window-study, .horizon-study) .calls td {
     font-size: 12px;
     padding: 8px 2px;
   }
   .window-study .bar-row {
     grid-template-columns: 42px minmax(0, 1fr);
+  }
+}
+
+.horizon-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 19px 0;
+}
+.horizon-controls label {
+  display: grid;
+  gap: 6px;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 550;
+}
+.horizon-controls select,
+.horizon-study .benchmark-config select {
+  min-width: 0;
+  width: 100%;
+  padding-right: 8px;
+}
+.horizon-study .peer-board li {
+  grid-template-columns: minmax(100px, 30%) minmax(0, 1fr) 60px;
+  gap: 10px;
+}
+.peer-board .chosen {
+  color: var(--text);
+  font-weight: 620;
+}
+.peer-board .chosen .bar-well > div {
+  background: #087e76;
+}
+.horizon-study .calls,
+.horizon-study .horizon-key {
+  margin-top: 12px;
+}
+.horizon-study .dry-check b {
+  display: block;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+.horizon-study .horizon-key b {
+  display: block;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.horizon-study .dry-check {
+  padding: 10px 12px;
+  border-left: 3px solid #94aac3;
+  background: var(--bg);
+}
+.horizon-study .study-verdict strong {
+  font-weight: 660;
+  line-height: 1.55;
+}
+@media (max-width: 520px) {
+  .horizon-study .benchmark-config label {
+    width: 100%;
+  }
+  .horizon-study .peer-board li {
+    gap: 7px;
+    grid-template-columns: minmax(90px, 33%) minmax(0, 1fr) 55px;
   }
 }
