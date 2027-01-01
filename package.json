@@ -19,7 +19,7 @@
     "test:mac": "./Luoto.app/Contents/MacOS/Luoto --smoke",
     "verify": "npm run check && npm test && npm run build && npm run test:ui && npm run test:contrast && npm run report -- --fixture && node scripts/radar-compare.mjs --replay && node scripts/radar-compare.mjs --check --replay && npm run test:field && npm run test:archive && npm run test:stations && npm run test:rain && npm run test:weather && npm run test:meps",
     "test:weather": "node scripts/verify-replay.mjs && node scripts/verify-windows.mjs && node scripts/verify-window-scores.mjs && node scripts/window-view.mjs && node scripts/verify-products.mjs",
-    "test:meps": "node scripts/verify-meps.mjs",
+    "test:meps": "node scripts/verify-meps.mjs && node scripts/meps-weather-grid.mjs",
     "test:rain": "node scripts/rain-risk-inputs.mjs && node scripts/verify-rain-risk.mjs && node scripts/risk-view.mjs",
     "test:stations": "node scripts/station-inputs.mjs && node scripts/station-verify.mjs && node scripts/station-view.mjs && node scripts/station-dates.mjs",
     "test:archive": "node scripts/audit-archive.mjs && node scripts/robustness.mjs && node scripts/input-sensitivity.mjs && node scripts/verify-elements.mjs",

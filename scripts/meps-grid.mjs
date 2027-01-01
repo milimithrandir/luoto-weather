@@ -36,7 +36,7 @@ function paths(run) {
   return { stamp, prefix, members, filename: prefix + 'meps_det_sfc_' + stamp + '.ncml' }
 }
 
-function metadata(text, run) {
+export function metadata(text, run) {
   for (const field of [
     'ensemble_member "00"',
     'processing_level "Operational"',
@@ -53,16 +53,22 @@ function metadata(text, run) {
   return time
 }
 
-export function forPoint(payload, point, run, first) {
+export function readSquare(payload, point, run, first, fields, size) {
   const file = paths(run)
   const xy = project.forward([point.lon, point.lat])
   const i = Math.floor((xy[0] + 1060084.06) / 2500)
   const j = Math.floor((xy[1] + 1332517.9) / 2500)
   const lo = (first - run) / hour,
-    hi = lo + 47
+    hi = lo + size - 1
   const span = `[${lo}:1:${hi}]`,
     box = `[${j}:1:${j + 1}][${i}:1:${i + 1}]`
-  const query = `forecast_reference_time,time${span},latitude${box},longitude${box},air_temperature_2m${span}[0:1:0]${box}`
+  const query = [
+    'forecast_reference_time',
+    `time${span}`,
+    `latitude${box}`,
+    `longitude${box}`,
+    ...fields.map(([name]) => `${name}${span}[0:1:0]${box}`),
+  ].join(',')
   assert.equal(decodeURIComponent(payload.url), service + 'dodsC/' + file.filename + '.ascii?' + query)
   if (payload.grid == null) return null
   const text = payload.grid.replaceAll('\r', '')
@@ -89,14 +95,18 @@ export function forPoint(payload, point, run, first) {
   }
   const x = linear('latitude.x', 2),
     y = linear('latitude.y', 2)
-  for (const name of ['longitude', 'air_temperature_2m']) {
+  for (const name of ['longitude', ...fields.map(([name]) => name)]) {
     assert.deepEqual(linear(name + '.x', 2), x)
     assert.deepEqual(linear(name + '.y', 2), y)
   }
-  assert.deepEqual(linear('air_temperature_2m.height1', 1), [2])
-  const times = Array.from({ length: 48 }, (_, h) => (first + h * hour) / 1000)
-  assert.deepEqual(linear('time', 48), times)
-  assert.deepEqual(linear('air_temperature_2m.time', 48), times)
+  const times = Array.from({ length: size }, (_, h) => (first + h * hour) / 1000)
+  assert.deepEqual(linear('time', size), times)
+  const data = {}
+  for (const [name, level, height] of fields) {
+    assert.deepEqual(linear(name + '.time', size), times)
+    assert.deepEqual(linear(name + '.height' + level, 1), [height])
+    data[name] = rows(name + '.' + name, '[' + size + '][1][2][2]', 2 * size)
+  }
   const lat = rows('latitude.latitude', '[2][2]', 2)
   const lon = rows('longitude.longitude', '[2][2]', 2)
   for (const b of [0, 1]) {
@@ -112,11 +122,21 @@ export function forPoint(payload, point, run, first) {
     fy = (xy[1] - y[0]) / (y[1] - y[0])
   assert.ok([fx, fy].every((v) => v >= 0 && v <= 1))
   const weights = [(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy]
-  const temps = rows('air_temperature_2m.air_temperature_2m', '[48][1][2][2]', 96)
+  return { data, weights, closest: Number(fx > 0.5) + 2 * Number(fy > 0.5), times }
+}
+
+export function forPoint(payload, point, run, first) {
+  const square = readSquare(payload, point, run, first, [['air_temperature_2m', 1, 2]], 48)
+  if (!square) return null
+  const {
+    weights,
+    times,
+    data: { air_temperature_2m: temps },
+  } = square
   return times.map((_, h) => {
     const cells = [...temps[2 * h], ...temps[2 * h + 1]].map((v) => v - 273.15)
     const usable = (t) => Number.isFinite(t) && t >= -80 && t <= 55
-    const closest = cells[Number(fx > 0.5) + 2 * Number(fy > 0.5)]
+    const closest = cells[square.closest]
     const bilinear = cells.every(usable) ? cells.reduce((v, t, k) => v + weights[k] * t, 0) : null
     return { bilinear, nearest: usable(closest) ? closest : null }
   })
@@ -147,7 +167,8 @@ function dates(xml) {
   }
   return result
 }
-export function identify(d, entry, locations) {
+export function cycleClocks(d, entry, required) {
+  assert.ok([48, 49].includes(required))
   const cutoff = d + 55 * 60000,
     run = d - 3 * hour
   const { prefix, filename, stamp, members } = paths(run)
@@ -161,14 +182,14 @@ export function identify(d, entry, locations) {
     files = dates(entry.members)
   const aggregate = index.get(filename)
   const header = entry.header ? metadata(entry.header, run) : null
-  const steps = Array.from({ length: 48 }, (_, i) =>
+  const steps = Array.from({ length: required }, (_, i) =>
     files.get(members + 'meps_sfc_' + String(i + 4).padStart(2, '0') + '_' + stamp + '.nc'),
   ).filter(Number.isFinite)
   const checks = [...steps, aggregate, header]
   const status =
     aggregate == null
       ? 'missing_cycle'
-      : steps.length !== 48
+      : steps.length !== required
         ? 'missing_step'
         : header == null
           ? 'missing_header'
@@ -177,7 +198,6 @@ export function identify(d, entry, locations) {
             : Math.max(...checks) > cutoff
               ? 'late'
               : 'eligible'
-  assert.deepEqual(Object.keys(entry.points), status === 'eligible' ? locations : [])
   const ts = (v) => (v == null ? '' : iso(v))
   return {
     date: iso(d).slice(0, 10),
@@ -188,6 +208,13 @@ export function identify(d, entry, locations) {
     files: String(steps.length),
     last_modified: steps.length ? ts(Math.max(...steps)) : '',
     status,
+  }
+}
+export function identify(d, entry, locations) {
+  const clocks = cycleClocks(d, entry, 48)
+  assert.deepEqual(Object.keys(entry.points), clocks.status === 'eligible' ? locations : [])
+  return {
+    ...clocks,
     points_expected: String(locations.length),
     points_present: String(Object.values(entry.points).filter((p) => p.grid).length),
   }
