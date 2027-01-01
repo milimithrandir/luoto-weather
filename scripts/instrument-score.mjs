@@ -158,6 +158,7 @@ function display(results) {
 async function main() {
   const raw = await readFile(folder + 'forecasts.csv', 'utf8')
   const manifest = await readFile(folder + 'manifest.json', 'utf8')
+  assert.equal(digest(manifest), 'b4f080aa509661145a64de12934fc998d24ef88581ad2e3540a45cb1e8f3ed8c')
   const data = JSON.parse(manifest)
   assert.equal(digest(raw), data.forecasts)
   const measurements = JSON.parse(await readFile(folder + '../measurements.json', 'utf8'))

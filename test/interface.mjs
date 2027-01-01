@@ -6,6 +6,7 @@ import otherWeather from '../artifacts/evaluation/archives/elements/results.json
 import study from '../artifacts/evaluation/archives/comparison.json' with { type: 'json' }
 import peers from '../src/data/peers.json' with { type: 'json' }
 import stations from '../src/data/regions.json' with { type: 'json' }
+import instrumentData from '../artifacts/evaluation/instruments/scores.json' with { type: 'json' }
 import fieldData from '../artifacts/evaluation/fixed-window.json' with { type: 'json' }
 import tails from '../src/data/tails.json' with { type: 'json' }
 import { bundle, raw, bytes, fixtureTime as time } from './fixtures.mjs'
@@ -501,6 +502,43 @@ try {
   await fixedSite.selectOption('kilpisjarvi')
   await audit(p, 'Fixed targets at a northern site')
   await p.locator('.field-study').screenshot({ path: checksFolder + 'field.png' })
+  await studyPicker.selectOption('instruments')
+  const sensor = p.locator('.instrument-study')
+  await sensor.locator('details summary').click()
+  const scope = sensor.locator('select[name="instrumentWindow"]')
+  const sensorPlace = sensor.locator('select[name="instrumentSite"]')
+  for (const window of ['fixed', 'full']) {
+    await scope.selectOption(window)
+    const group = instrumentData[window]
+    for (const [key, row] of Object.entries({ all: group.pooled, ...group.sites })) {
+      await sensorPlace.selectOption(key)
+      const tableRows = sensor.locator('.instrument-errors tbody tr')
+      assert.equal(await tableRows.count(), 5)
+      assert.ok((await sensor.locator('.study-verdict').innerText()).includes(row.n + ' / ' + row.possible))
+      if (row.n) {
+        for (const [index, name] of ['station', 'general', 'luoto', 'fmi', 'met'].entries()) {
+          const values = await tableRows.nth(index).locator('td').allInnerTexts()
+          assert.equal(Math.abs(Number(values[0]) - row.mae[name]) < 0.000501, true)
+          assert.equal(Math.abs(Number(values[1].replace('−', '-')) - row.bias[name]) < 0.000501, true)
+        }
+      } else {
+        assert.match(await sensor.innerText(), /No shared readings yet/)
+      }
+    }
+  }
+  await sensorPlace.selectOption('all')
+  await scope.selectOption('fixed')
+  await audit(p, 'Five simultaneous temperature forecasts')
+  await widthCheck(p, 'January instrument comparison, English')
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'Suomi' }).click()
+  await sensorPlace.selectOption('rovaniemi')
+  await widthCheck(p, 'January instrument comparison, Finnish')
+  await audit(p, 'January instrument comparison, Finnish')
+  await sensor.screenshot({ path: checksFolder + 'instrument-results.png' })
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'English', exact: true }).click()
+  mark('Seven instruments, fixed and full windows, all five systems on matched observations')
   await p.setViewportSize({ width: 1340, height: 900 })
   mark('Eight fixed sites, all three forecast quantities and missing station readings')
   await studyPicker.selectOption('daily')

@@ -3,6 +3,8 @@ import { OtherElements, PointCheck } from './OtherElements.tsx'
 import weather from '../../artifacts/evaluation/archives/elements/results.json' with { type: 'json' }
 import { StationStudy } from './StationStudy.tsx'
 import stations from '../data/regions.json' with { type: 'json' }
+import { InstrumentStudy } from './InstrumentStudy.tsx'
+import instrumentData from '../../artifacts/evaluation/instruments/scores.json' with { type: 'json' }
 import { FieldStudy } from './FieldStudy.tsx'
 import { FlaskConical } from 'lucide-react'
 import type { Lang, Model } from '../core/types.ts'
@@ -410,6 +412,7 @@ export function Tests({ lang, children }: { lang: Lang; children: React.ReactNod
           <option value="common">{fi ? 'Mallit · viisi päivää' : 'Models · five days'}</option>
           <option value="stations">{fi ? 'Asemat · lämpötila' : 'Stations · temperature'}</option>
           <option value="field">{fi ? 'Julkaistut · 8 paikkakuntaa' : 'Issued · 8 locations'}</option>
+          <option value="instruments">{fi ? 'Julkaistut · 7 asemaa' : 'Issued · 7 stations'}</option>
           <option value="hourly">{fi ? 'Tuntiennusteet' : 'Hourly calibration'}</option>
           <option value="daily">{fi ? 'Päiväkohtaiset arvot' : 'Daily highs, lows & totals'}</option>
         </select>
@@ -422,6 +425,8 @@ export function Tests({ lang, children }: { lang: Lang; children: React.ReactNod
         <StationStudy lang={lang} archive={stations} />
       ) : view === 'field' ? (
         <FieldStudy lang={lang} />
+      ) : view === 'instruments' ? (
+        <InstrumentStudy lang={lang} data={instrumentData} />
       ) : view === 'daily' ? (
         <DailyBenchmark lang={lang} />
       ) : (

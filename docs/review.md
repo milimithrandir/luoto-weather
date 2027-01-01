@@ -12,6 +12,12 @@
 
 - [src/ui/responsive.css:1033](../src/ui/responsive.css#L1033) · On a 320 px Finnish display, the warning triangle beside “Tänään” extended into the next date. It now sits beside the date on the smallest displays.
 
+## Station names and comparisons
+
+- Long names could leave too little room for the favourite star, especially with the Finnish time label. On phones the [long-name layout](../src/ui/responsive.css) now places the update action beside the local date. I checked the seven instrument names in English and Finnish at 15 widths from 320 to 1,120 pixels. The controls stayed separate in all 210 layouts.
+- The [station estimate](../src/ui/StationOutlook.tsx) keeps both the unadjusted temperature and the main report visible. It identifies fallback and missing hours, and its CSV includes the measuring site and valid UTC time. Search by station name, FMI number or “FMI”. Choosing a city drops the extra estimate.
+- [Comparison charts](../src/ui/Compare.tsx) now centre the first hour label and leave more space between times on small phones. The screen-reader value includes the time and every plotted estimate. The instrument menu and chart are covered by the [keyboard and accessibility tests](../test/interface.mjs).
+
 ## Five-day weather and suggested periods
 
 - [src/ui/Overview.tsx:409](../src/ui/Overview.tsx#L409) · A daily icon showing mainly snow could hide short periods of freezing rain. The forecast lists each period, with links to the affected days. The [print view](../src/ui/PrintReport.tsx#L133) flags intermittent events even if the main icon shows snow.

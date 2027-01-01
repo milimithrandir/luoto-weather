@@ -91,6 +91,14 @@ The [summary and retrieval time](../artifacts/evaluation/field.json), [matched r
 
 We also fixed [544 individual targets](https://github.com/milimithrandir/luoto-weather/blob/03fa982/artifacts/evaluation/fixed-window.csv) before 04 UTC on 1 January. This [station-by-station check](../artifacts/evaluation/fixed-window.csv) excludes the first target hour, already examined before the [rules](comparison-plan.md) were published. The last measurement time is 02 UTC on 2 January. The file keeps the prediction for a missing reading and marks that case explicitly. Run `npm run test:field` to check the forecasts and both ledgers offline.
 
+### Issued at the instruments
+
+After developing the regional estimate, we [published an additional issue](https://github.com/milimithrandir/luoto-weather/tree/3815d58a77b8de6cd3c8170bd47c213be2bd1774/artifacts/evaluation/instruments) at the seven fixed thermometer positions on 1 January. Collections ran from 05:14:53 to 05:15:50 UTC. The [plan](instruments-plan.md) fixes 147 cases from 06 UTC through 02 UTC the next day. A match needs a temperature from all five systems at the same target time and the same valid station reading. The native MET Norway service includes only 65 of 120 hourly targets per site. The full five-day tally can therefore match at most 455 of 840 cases. The 147 cases in the fixed window all have complete forecasts.
+
+The [tables](../artifacts/evaluation/instruments/) show signed bias and mean absolute error for both windows. The [independent Python check](../calibration/instrument_check.py) reads the original point responses directly, verifies the coordinates and target hours, then checks every pairing and score. This is one episode of the same weather as the city test. Both forecasts keep their own issue times, forecast rules and ledgers.
+
+### Personal scorecard
+
 In the app, the local scorecard separately tracks forecasts issued on the device. It keeps up to 35 days of samples. Reopening within six days lets it match missed observations. A score requires all three forecasts and a station within 10 km. No scheduled tasks run.
 
 ## Reproduce the historical analysis
