@@ -24,10 +24,18 @@ type RiskData = {
   cards: Record<string, Card>
 }
 
-export function RiskStudy({ lang, data }: { lang: Lang; data: RiskData }) {
+export function RiskStudy({
+  lang,
+  data,
+  helsinkiOnly,
+}: {
+  lang: Lang
+  data: RiskData
+  helsinkiOnly: boolean
+}) {
   const fi = lang === 'fi'
   const [level, setLevel] = useState('1')
-  const [site, setSite] = useState('regional')
+  const [site, setSite] = useState(helsinkiOnly ? 'helsinki' : 'regional')
   const [day, setDay] = useState('all')
   const [method, setMethod] = useState(0)
   const card = data.cards[[level, site, day].join('/')]
@@ -61,7 +69,14 @@ export function RiskStudy({ lang, data }: { lang: Lang; data: RiskData }) {
           ? 'Kuinka hyvin ennustettu todennäköisyys vastasi sademittarin havaintoja? Lumi on mukana vesiarvona.'
           : 'How well did the probabilities match the gauges? Snow counts as its liquid equivalent.'}
       </p>
-      {!data.offer && (
+      {helsinkiOnly && (
+        <p className="risk-decision">
+          {fi
+            ? 'Helsinki Kaisaniemi · Vain tutkimuskäytössä. Suppea malli oli tarkempi molemmilla saderajoilla viiden päivän vertailussa.'
+            : 'Helsinki Kaisaniemi · Research only. The simpler fit scored better at both thresholds over five days.'}
+        </p>
+      )}
+      {!helsinkiOnly && !data.offer && (
         <p className="risk-decision">
           {fi
             ? 'Vain tutkimuskäytössä. Suppea malli oli tarkempi molemmilla saderajoilla. Millimetrin rajalla kokeen etu malliperheisiin nähden jäi osoittamatta.'
@@ -79,17 +94,19 @@ export function RiskStudy({ lang, data }: { lang: Lang; data: RiskData }) {
             ))}
           </select>
         </label>
-        <label>
-          {fi ? 'Mittauspaikka' : 'Gauge'}
-          <select name="rainStation" value={site} onChange={(e) => setSite(e.target.value)}>
-            <option value="regional">{fi ? 'Viisi mittauspaikkaa' : 'Five gauges together'}</option>
-            {Object.entries(data.locations).map(([k, name]) => (
-              <option key={k} value={k}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!helsinkiOnly && (
+          <label>
+            {fi ? 'Mittauspaikka' : 'Gauge'}
+            <select name="rainStation" value={site} onChange={(e) => setSite(e.target.value)}>
+              <option value="regional">{fi ? 'Viisi mittauspaikkaa' : 'Five gauges together'}</option>
+              {Object.entries(data.locations).map(([k, name]) => (
+                <option key={k} value={k}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           {fi ? 'Ennustejakso' : 'Forecast period'}
           <select name="rainDay" value={day} onChange={(e) => setDay(e.target.value)}>
@@ -146,8 +163,8 @@ export function RiskStudy({ lang, data }: { lang: Lang; data: RiskData }) {
         {local && (
           <p>
             {fi
-              ? 'Helsingin sää tunnettiin jo etukäteen. Nämä tulokset ovat erillisiä.'
-              : 'We had already studied Helsinki weather. These hours are excluded from the five-gauge result.'}
+              ? 'Helsingin säätä oli tutkittu jo aiemmin. Luvut ovat kuvailevia.'
+              : 'These Helsinki measurements had already been studied. The figures are descriptive.'}
           </p>
         )}
       </div>

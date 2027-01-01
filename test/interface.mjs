@@ -8,7 +8,7 @@ import peers from '../src/data/peers.json' with { type: 'json' }
 import stations from '../src/data/regions.json' with { type: 'json' }
 import rainData from '../src/data/rainRisk.json' with { type: 'json' }
 import instrumentData from '../artifacts/evaluation/instruments/scores.json' with { type: 'json' }
-import fieldData from '../artifacts/evaluation/fixed-window.json' with { type: 'json' }
+import fieldData from '../artifacts/evaluation/helsinki/results.json' with { type: 'json' }
 import tails from '../src/data/tails.json' with { type: 'json' }
 import { bundle, raw, bytes, fixtureTime as time } from './fixtures.mjs'
 import { HOUR, DAY, MIN } from '../src/core/time.ts'
@@ -143,6 +143,176 @@ async function open({
   await page.evaluate(() => document.fonts.ready)
   return page
 }
+// Only exercise the pre-existing archived views from the station interface.
+// The Helsinki picker should never offer these archived comparisons.
+async function archivedViews(p) {
+  const studyPicker = p.locator('select[name="study"]')
+  await p.setViewportSize({ width: 1340, height: 900 })
+  await studyPicker.selectOption('common')
+  await studyPicker.selectOption('stations')
+  await p.locator('select[name="stationModel"]').selectOption('local')
+  await p.locator('select[name="stationView"]').selectOption('all')
+  const siteRef = p.locator('select[name="stationRef"]')
+  const siteWindow = p.locator('select[name="stationLead"]')
+  const siteLines = p.locator('.site-errors .peer-board b')
+  await p.locator('.station-study details summary').click()
+  assert.equal(await siteRef.locator('option').count(), Object.keys(stations.scores).length)
+  for (const [ref, periods] of Object.entries(stations.scores)) {
+    await siteRef.selectOption(ref)
+    assert.equal(await siteWindow.inputValue(), 'all')
+    for (const [when, { all }] of Object.entries(periods)) {
+      await siteWindow.selectOption(when)
+      assert.equal(await p.locator('.regional-sites tbody tr').count(), 7)
+      assert.equal(
+        await p.locator('.site-errors .study-verdict').count(),
+        Number(Boolean(stations.summaries[ref] && when === 'all')),
+      )
+      const values = ref === 'general' ? [all.local, all.ref] : [all.local, all.base, all.ref]
+      assert.deepEqual(await siteLines.allInnerTexts(), all.n ? values.map((n) => n.toFixed(3)) : [])
+    }
+  }
+  await siteRef.selectOption('met')
+  await audit(p, 'Regional forecast errors and uncertainty')
+  await p.locator('.station-study').screenshot({ path: checksFolder + 'stations.png' })
+  await p.setViewportSize({ width: 320, height: 780 })
+  await widthCheck(p, 'Station results at 320 pixels')
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'Suomi' }).click()
+  await siteRef.selectOption('general')
+  await widthCheck(p, 'Regional comparison, Finnish phone')
+  await audit(p, 'Regional comparison, Finnish phone')
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'English', exact: true }).click()
+  await p.setViewportSize({ width: 1340, height: 900 })
+  const track = p.locator('select[name="stationModel"]')
+  const locationScope = p.locator('select[name="stationView"]')
+  await track.selectOption('general')
+  assert.equal(await siteRef.inputValue(), 'met')
+  assert.equal(await siteRef.locator('option[value="general"]').count(), 0)
+  for (const [ref, scope, period] of [
+    ['met', 'all', 'day_1'],
+    ['met', 'tampere', 'all'],
+    ['mean', 'all', 'all'],
+    ['ifs', 'kilpisjarvi', 'day_5'],
+  ]) {
+    await siteRef.selectOption(ref)
+    await siteWindow.selectOption(period)
+    await locationScope.selectOption(scope)
+    const s = stations.scores[ref][period][scope]
+    assert.deepEqual(
+      await siteLines.allInnerTexts(),
+      [s.base, s.ref].map((v) => v.toFixed(3)),
+    )
+    assert.equal(await p.locator('.site-errors .study-verdict').count(), 0)
+    assert.equal(await p.locator('.regional-sites tr[aria-current="true"]').count(), Number(scope !== 'all'))
+    const msg = await p.locator('.site-errors .regional-extra').innerText()
+    assert.ok(msg.replace('−', '-').includes((s.ref - s.base).toFixed(3)))
+    assert.match(msg, /Descriptive comparison only/)
+  }
+  await track.selectOption('local')
+  assert.equal(await locationScope.inputValue(), 'kilpisjarvi')
+  await siteRef.selectOption('met')
+  assert.equal(await p.locator('.site-errors .study-verdict').count(), 0)
+  await locationScope.selectOption('all')
+  assert.equal(await p.locator('.site-errors .study-verdict').count(), 1)
+  mark('Seven stations, every reference and window including absent products')
+  await studyPicker.selectOption('instruments')
+  const sensor = p.locator('.instrument-study')
+  await sensor.locator('details summary').click()
+  const scope = sensor.locator('select[name="instrumentWindow"]')
+  const sensorPlace = sensor.locator('select[name="instrumentSite"]')
+  for (const window of ['fixed', 'full']) {
+    await scope.selectOption(window)
+    const group = instrumentData[window]
+    for (const [key, row] of Object.entries({ all: group.pooled, ...group.sites })) {
+      await sensorPlace.selectOption(key)
+      const tableRows = sensor.locator('.instrument-errors tbody tr')
+      assert.equal(await tableRows.count(), 5)
+      assert.ok((await sensor.locator('.study-verdict').innerText()).includes(row.n + ' / ' + row.possible))
+      if (row.n) {
+        for (const [index, name] of ['station', 'general', 'luoto', 'fmi', 'met'].entries()) {
+          const values = await tableRows.nth(index).locator('td').allInnerTexts()
+          assert.equal(Math.abs(Number(values[0]) - row.mae[name]) < 0.000501, true)
+          assert.equal(Math.abs(Number(values[1].replace('−', '-')) - row.bias[name]) < 0.000501, true)
+        }
+      } else {
+        assert.match(await sensor.innerText(), /No shared readings yet/)
+      }
+    }
+  }
+  await sensorPlace.selectOption('all')
+  await scope.selectOption('fixed')
+  await audit(p, 'Five simultaneous temperature forecasts')
+  await widthCheck(p, 'January instrument comparison, English')
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'Suomi' }).click()
+  await sensorPlace.selectOption('rovaniemi')
+  await widthCheck(p, 'January instrument comparison, Finnish')
+  await audit(p, 'January instrument comparison, Finnish')
+  await sensor.screenshot({ path: checksFolder + 'instrument-results.png' })
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'English', exact: true }).click()
+  mark('Seven instruments, fixed and full windows, all five systems on matched observations')
+  await studyPicker.selectOption('rain-risk')
+  const rainStudy = p.locator('.risk-study')
+  for (const key of ['.risk-interv', '.risk-counts', '.risk-method'])
+    await rainStudy.locator(key + ' summary').click()
+  const checkLevel = rainStudy.locator('select[name="rainEvent"]')
+  const checkGauge = rainStudy.locator('select[name="rainStation"]')
+  const checkDay = rainStudy.locator('select[name="rainDay"]')
+  const checkMethod = rainStudy.locator('select[name="rainMethod"]')
+  for (const [level, gauge, day] of [
+    ['1', 'regional', 'all'],
+    ['0.1', 'regional', '5'],
+    ['1', 'helsinki', 'all'],
+    ['0.1', 'turku', '1'],
+    ['1', 'kilpisjarvi', '3'],
+  ]) {
+    await checkLevel.selectOption(level)
+    await checkGauge.selectOption(gauge)
+    await checkDay.selectOption(day)
+    const row = rainData.cards[[level, gauge, day].join('/')]
+    assert.ok(
+      (await rainStudy.locator('.study-verdict').innerText()).includes(row.events + ' / ' + row.n + ' hours'),
+    )
+    assert.equal(
+      await rainStudy.locator('.risk-interv').count(),
+      Number(gauge === 'regional' && day === 'all'),
+    )
+    const models = rainStudy.locator('.risk-scores tbody tr')
+    assert.equal(await models.count(), 5)
+    for (const [i, m] of row.methods.entries()) {
+      const values = await models.nth(i).locator('td').allInnerTexts()
+      assert.equal(values[0], m.brier == null ? '–' : m.brier.toFixed(5))
+      await checkMethod.selectOption(String(i))
+      assert.deepEqual(
+        (await rainStudy.locator('.risk-alarms tbody td').allInnerTexts()).map(Number),
+        m.counts.flatMap((v) => v.slice(0, 3)),
+      )
+      assert.equal(await rainStudy.locator('.risk-bins tbody tr').count(), 8)
+      assert.deepEqual(
+        (await rainStudy.locator('.risk-bins tbody td:nth-child(2)').allInnerTexts()).map(Number),
+        m.bins.map((v) => v[0]),
+      )
+    }
+    await widthCheck(p, 'Gauge table ' + level + ' ' + gauge + ' ' + day)
+  }
+  await checkGauge.selectOption('regional')
+  await checkDay.selectOption('all')
+  await checkMethod.selectOption('0')
+  await audit(p, 'Rain risk, all comparison tables')
+  await rainStudy.screenshot({ path: checksFolder + 'rain-trial.png' })
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'Suomi' }).click()
+  await checkLevel.selectOption('0.1')
+  await widthCheck(p, 'Gauge probabilities, Finnish')
+  await audit(p, 'Gauge probabilities and bins, Finnish')
+  await rainStudy.screenshot({ path: checksFolder + 'rain-trial-fi.png' })
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'English', exact: true }).click()
+  mark('Two rain thresholds, five methods, different gauges, probability bins and hits')
+}
+
 async function audit(page, label) {
   if (!(await page.evaluate(() => Boolean(window.axe))))
     await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' })
@@ -448,189 +618,62 @@ try {
   await audit(p, 'Five-day wind ranking on common hours')
   await p.setViewportSize({ width: 1340, height: 900 })
   mark('Locked comparison and full product ranking at all seven windows and three metrics')
-  await studyPicker.selectOption('stations')
-  const siteRef = p.locator('select[name="stationRef"]')
-  const siteWindow = p.locator('select[name="stationLead"]')
-  const siteLines = p.locator('.site-errors .peer-board b')
-  await p.locator('.station-study details summary').click()
-  assert.equal(await siteRef.locator('option').count(), Object.keys(stations.scores).length)
-  for (const [ref, periods] of Object.entries(stations.scores)) {
-    await siteRef.selectOption(ref)
-    assert.equal(await siteWindow.inputValue(), 'all')
-    for (const [when, { all }] of Object.entries(periods)) {
-      await siteWindow.selectOption(when)
-      assert.equal(await p.locator('.regional-sites tbody tr').count(), 7)
-      assert.equal(
-        await p.locator('.site-errors .study-verdict').count(),
-        Number(Boolean(stations.summaries[ref] && when === 'all')),
-      )
-      const values = ref === 'general' ? [all.local, all.ref] : [all.local, all.base, all.ref]
-      assert.deepEqual(await siteLines.allInnerTexts(), all.n ? values.map((n) => n.toFixed(3)) : [])
-    }
-  }
-  await siteRef.selectOption('met')
-  await audit(p, 'Regional forecast errors and uncertainty')
-  await p.locator('.station-study').screenshot({ path: checksFolder + 'stations.png' })
-  await p.setViewportSize({ width: 320, height: 780 })
-  await widthCheck(p, 'Station results at 320 pixels')
-  await p.locator('.locale').click()
-  await p.getByRole('button', { name: 'Suomi' }).click()
-  await siteRef.selectOption('general')
-  await widthCheck(p, 'Regional comparison, Finnish phone')
-  await audit(p, 'Regional comparison, Finnish phone')
-  await p.locator('.locale').click()
-  await p.getByRole('button', { name: 'English', exact: true }).click()
-  await p.setViewportSize({ width: 1340, height: 900 })
-  const track = p.locator('select[name="stationModel"]')
-  const locationScope = p.locator('select[name="stationView"]')
-  await track.selectOption('general')
-  assert.equal(await siteRef.inputValue(), 'met')
-  assert.equal(await siteRef.locator('option[value="general"]').count(), 0)
-  for (const [ref, scope, period] of [
-    ['met', 'all', 'day_1'],
-    ['met', 'tampere', 'all'],
-    ['mean', 'all', 'all'],
-    ['ifs', 'kilpisjarvi', 'day_5'],
-  ]) {
-    await siteRef.selectOption(ref)
-    await siteWindow.selectOption(period)
-    await locationScope.selectOption(scope)
-    const s = stations.scores[ref][period][scope]
-    assert.deepEqual(
-      await siteLines.allInnerTexts(),
-      [s.base, s.ref].map((v) => v.toFixed(3)),
-    )
-    assert.equal(await p.locator('.site-errors .study-verdict').count(), 0)
-    assert.equal(await p.locator('.regional-sites tr[aria-current="true"]').count(), Number(scope !== 'all'))
-    const msg = await p.locator('.site-errors .regional-extra').innerText()
-    assert.ok(msg.replace('−', '-').includes((s.ref - s.base).toFixed(3)))
-    assert.match(msg, /Descriptive comparison only/)
-  }
-  await track.selectOption('local')
-  assert.equal(await locationScope.inputValue(), 'kilpisjarvi')
-  await siteRef.selectOption('met')
-  assert.equal(await p.locator('.site-errors .study-verdict').count(), 0)
-  await locationScope.selectOption('all')
-  assert.equal(await p.locator('.site-errors .study-verdict').count(), 1)
-  mark('Seven stations, every reference and window including absent products')
+  for (const opt of ['stations', 'instruments'])
+    assert.equal(await studyPicker.locator('option[value="' + opt + '"]').count(), 0)
   await studyPicker.selectOption('field')
-  await p.locator('.field-study details summary').click()
-  assert.equal(await p.locator('.field-table tbody tr').count(), 8)
-  const fixedSite = p.locator('select[name="fieldSite"]')
-  await fixedSite.selectOption('helsinki')
-  assert.match(await p.locator('.field-study').innerText(), /Helsinki Kaisaniemi/)
+  const issued = p.locator('.field-study')
+  await issued.locator('.field-pairs summary').click()
+  assert.match(await issued.innerText(), /Helsinki Kaisaniemi/)
   await p.setViewportSize({ width: 320, height: 780 })
   for (const [index, metric] of ['temp', 'rain', 'wind'].entries()) {
-    await p.locator('.field-study .segments button').nth(index).click()
-    const sample = fieldData.places.helsinki[metric]
+    await issued.locator('.segments button').nth(index).click()
+    const sample = fieldData.metrics[metric]
     assert.ok(
-      (await p.locator('.field-study .study-verdict').innerText()).includes(
-        sample.n + ' / ' + sample.possible,
-      ),
+      (await issued.locator('.study-verdict').innerText()).includes(sample.n + ' / ' + sample.possible),
     )
-    assert.equal(await p.locator('.issued-values li').count(), sample.n ? 3 : 0)
-    await widthCheck(p, 'Fixed issue site details ' + metric)
+    assert.equal(await issued.locator('.issued-values li').count(), sample.n ? 3 : 0)
+    assert.equal(await issued.locator('.field-table tr[data-status]').count(), sample.possible)
+    assert.equal(await issued.locator('.field-table tr[data-status="matched"]').count(), sample.n)
+    assert.equal(await issued.locator('.field-table tr[data-status="pending"]').count(), sample.pending)
+    const raw = fieldData.rows.filter((row) => row.key === metric)
+    const decimals = metric === 'rain' ? 3 : 2
+    const fmt = new Intl.NumberFormat('en-GB', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+      useGrouping: false,
+    })
+    const expectedValues = raw
+      .flatMap((v) => [
+        v.status === 'pending' ? '…' : v.obs == null ? '–' : fmt.format(v.obs),
+        ...v.triple.map((t) => (t == null ? '–' : fmt.format(t))),
+      ])
+      .map((v) => v.replace('-', '−'))
+    assert.deepEqual(await issued.locator('.field-table tbody td').allInnerTexts(), expectedValues)
+    await widthCheck(p, 'Helsinki forecast and readings ' + metric)
   }
-  await fixedSite.selectOption('kilpisjarvi')
-  await audit(p, 'Fixed targets at a northern site')
-  await p.locator('.field-study').screenshot({ path: checksFolder + 'field.png' })
-  await studyPicker.selectOption('instruments')
-  const sensor = p.locator('.instrument-study')
-  await sensor.locator('details summary').click()
-  const scope = sensor.locator('select[name="instrumentWindow"]')
-  const sensorPlace = sensor.locator('select[name="instrumentSite"]')
-  for (const window of ['fixed', 'full']) {
-    await scope.selectOption(window)
-    const group = instrumentData[window]
-    for (const [key, row] of Object.entries({ all: group.pooled, ...group.sites })) {
-      await sensorPlace.selectOption(key)
-      const tableRows = sensor.locator('.instrument-errors tbody tr')
-      assert.equal(await tableRows.count(), 5)
-      assert.ok((await sensor.locator('.study-verdict').innerText()).includes(row.n + ' / ' + row.possible))
-      if (row.n) {
-        for (const [index, name] of ['station', 'general', 'luoto', 'fmi', 'met'].entries()) {
-          const values = await tableRows.nth(index).locator('td').allInnerTexts()
-          assert.equal(Math.abs(Number(values[0]) - row.mae[name]) < 0.000501, true)
-          assert.equal(Math.abs(Number(values[1].replace('−', '-')) - row.bias[name]) < 0.000501, true)
-        }
-      } else {
-        assert.match(await sensor.innerText(), /No shared readings yet/)
-      }
-    }
-  }
-  await sensorPlace.selectOption('all')
-  await scope.selectOption('fixed')
-  await audit(p, 'Five simultaneous temperature forecasts')
-  await widthCheck(p, 'January instrument comparison, English')
+  await issued.locator('.field-extremes summary').click()
+  await issued.locator('.segments button').first().click()
+  await audit(p, 'Kaisaniemi fixed times and actual readings')
+  await issued.screenshot({ path: checksFolder + 'field.png' })
   await p.locator('.locale').click()
   await p.getByRole('button', { name: 'Suomi' }).click()
-  await sensorPlace.selectOption('rovaniemi')
-  await widthCheck(p, 'January instrument comparison, Finnish')
-  await audit(p, 'January instrument comparison, Finnish')
-  await sensor.screenshot({ path: checksFolder + 'instrument-results.png' })
-  await p.locator('.locale').click()
-  await p.getByRole('button', { name: 'English', exact: true }).click()
-  mark('Seven instruments, fixed and full windows, all five systems on matched observations')
+  await widthCheck(p, 'Kaisaniemi forecast, Finnish')
+  await audit(p, 'Kaisaniemi comparison, Finnish')
+  await issued.screenshot({ path: checksFolder + 'field-fi.png' })
   await studyPicker.selectOption('rain-risk')
-  const rainStudy = p.locator('.risk-study')
-  for (const key of ['.risk-interv', '.risk-counts', '.risk-method'])
-    await rainStudy.locator(key + ' summary').click()
-  const checkLevel = rainStudy.locator('select[name="rainEvent"]')
-  const checkGauge = rainStudy.locator('select[name="rainStation"]')
-  const checkDay = rainStudy.locator('select[name="rainDay"]')
-  const checkMethod = rainStudy.locator('select[name="rainMethod"]')
-  for (const [level, gauge, day] of [
-    ['1', 'regional', 'all'],
-    ['0.1', 'regional', '5'],
-    ['1', 'helsinki', 'all'],
-    ['0.1', 'turku', '1'],
-    ['1', 'kilpisjarvi', '3'],
-  ]) {
-    await checkLevel.selectOption(level)
-    await checkGauge.selectOption(gauge)
-    await checkDay.selectOption(day)
-    const row = rainData.cards[[level, gauge, day].join('/')]
-    assert.ok(
-      (await rainStudy.locator('.study-verdict').innerText()).includes(row.events + ' / ' + row.n + ' hours'),
-    )
-    assert.equal(
-      await rainStudy.locator('.risk-interv').count(),
-      Number(gauge === 'regional' && day === 'all'),
-    )
-    const models = rainStudy.locator('.risk-scores tbody tr')
-    assert.equal(await models.count(), 5)
-    for (const [i, m] of row.methods.entries()) {
-      const values = await models.nth(i).locator('td').allInnerTexts()
-      assert.equal(values[0], m.brier == null ? '–' : m.brier.toFixed(5))
-      await checkMethod.selectOption(String(i))
-      assert.deepEqual(
-        (await rainStudy.locator('.risk-alarms tbody td').allInnerTexts()).map(Number),
-        m.counts.flatMap((v) => v.slice(0, 3)),
-      )
-      assert.equal(await rainStudy.locator('.risk-bins tbody tr').count(), 8)
-      assert.deepEqual(
-        (await rainStudy.locator('.risk-bins tbody td:nth-child(2)').allInnerTexts()).map(Number),
-        m.bins.map((v) => v[0]),
-      )
-    }
-    await widthCheck(p, 'Gauge table ' + level + ' ' + gauge + ' ' + day)
+  const gauge = p.locator('.risk-study')
+  assert.equal(await gauge.locator('select[name="rainStation"]').count(), 0)
+  assert.match(await gauge.innerText(), /Helsinki Kaisaniemi/)
+  for (const level of ['0.1', '1']) {
+    await gauge.locator('select[name="rainEvent"]').selectOption(level)
+    const observed = rainData.cards[level + '/helsinki/all']
+    assert.match(await gauge.innerText(), new RegExp(observed.events + ' / ' + observed.n))
+    await widthCheck(p, 'Helsinki gauge ' + level)
   }
-  await checkGauge.selectOption('regional')
-  await checkDay.selectOption('all')
-  await checkMethod.selectOption('0')
-  await audit(p, 'Rain risk, all comparison tables')
-  await rainStudy.screenshot({ path: checksFolder + 'rain-trial.png' })
-  await p.locator('.locale').click()
-  await p.getByRole('button', { name: 'Suomi' }).click()
-  await checkLevel.selectOption('0.1')
-  await widthCheck(p, 'Gauge probabilities, Finnish')
-  await audit(p, 'Gauge probabilities and bins, Finnish')
-  await rainStudy.screenshot({ path: checksFolder + 'rain-trial-fi.png' })
   await p.locator('.locale').click()
   await p.getByRole('button', { name: 'English', exact: true }).click()
-  mark('Two rain thresholds, five methods, different gauges, probability bins and hits')
   await p.setViewportSize({ width: 1340, height: 900 })
-  mark('Eight fixed sites, all three forecast quantities and missing station readings')
+  mark('Only Helsinki studies shown in Helsinki. All 68 scheduled hours and both gauge thresholds match.')
   await studyPicker.selectOption('daily')
   assert.match(await p.locator('.daily-benchmark .subtle').innerText(), /84 five-day forecasts/)
   assert.equal(await p.locator('.daily-benchmark .bar-row').count(), 5)
@@ -784,6 +827,7 @@ try {
   assert.deepEqual(await point.locator('.site-errors .peer-board b').allInnerTexts(), ['0.963', '0.888'])
   await audit(point, 'General blend result in Tampere')
   await point.locator('.station-study').screenshot({ path: checksFolder + 'general-forecast.png' })
+  await archivedViews(point)
   await point.close()
   mark('Separate station placement, 120-hour CSV, keyboard chart and no transfer to the city')
   const evolving = await open({ width: 390 })

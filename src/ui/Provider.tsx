@@ -416,10 +416,14 @@ export function Tests({ lang, children, place }: { lang: Lang; place: Place; chi
         >
           <option value="nordic">{fi ? 'MET Norway · 48 tuntia' : 'MET Norway · 48 hours'}</option>
           <option value="common">{fi ? 'Mallit · viisi päivää' : 'Models · five days'}</option>
-          <option value="stations">{fi ? 'Asemat · lämpötila' : 'Stations · temperature'}</option>
+          {!central && (
+            <option value="stations">{fi ? 'Asemat · lämpötila' : 'Stations · temperature'}</option>
+          )}
           <option value="rain-risk">{fi ? 'Sateen todennäköisyys' : 'Rain probabilities'}</option>
-          <option value="field">{fi ? 'Julkaistut · 8 paikkakuntaa' : 'Issued · 8 locations'}</option>
-          <option value="instruments">{fi ? 'Julkaistut · 7 asemaa' : 'Issued · 7 stations'}</option>
+          <option value="field">{fi ? 'Helsinki · julkaistu ennuste' : 'Issued · Helsinki'}</option>
+          {!central && (
+            <option value="instruments">{fi ? 'Arkisto · 7 asemaa' : 'Archive · 7 stations'}</option>
+          )}
           <option value="hourly">{fi ? 'Tuntiennusteet' : 'Hourly calibration'}</option>
           <option value="daily">{fi ? 'Päiväkohtaiset arvot' : 'Daily highs, lows & totals'}</option>
         </select>
@@ -437,7 +441,7 @@ export function Tests({ lang, children, place }: { lang: Lang; place: Place; chi
           place={place.name}
         />
       ) : view === 'rain-risk' ? (
-        <RiskStudy lang={lang} data={rainData} />
+        <RiskStudy lang={lang} data={rainData} helsinkiOnly={central} />
       ) : view === 'field' ? (
         <FieldStudy lang={lang} />
       ) : view === 'instruments' ? (

@@ -1,0 +1,27 @@
+{
+  "requested": "2027-01-01T05:59:58.502Z",
+  "retrieved": "2027-01-01T05:59:58.969Z",
+  "url": "https://opendata.fmi.fi/timeseries?producer=opendata&precision=double&tz=UTC&format=json&fmisid=100971&starttime=2027-01-01T04%3A00%3A00Z&endtime=2027-01-01T05%3A00%3A00Z&timestep=60&param=utctime%2Cfmisid%2Cstationname%2Cstationlat%2Cstationlon%2Ct2m%2Cws_10min%2Cr_1h",
+  "rows": [
+    {
+      "utctime": "20270101T040000",
+      "fmisid": 100971,
+      "stationname": "Helsinki Kaisaniemi",
+      "stationlat": 60.17523,
+      "stationlon": 24.94459,
+      "t2m": 5.3,
+      "ws_10min": 5,
+      "r_1h": 0
+    },
+    {
+      "utctime": "20270101T050000",
+      "fmisid": 100971,
+      "stationname": "Helsinki Kaisaniemi",
+      "stationlat": 60.17523,
+      "stationlon": 24.94459,
+      "t2m": 5.3,
+      "ws_10min": 4.5,
+      "r_1h": 0
+    }
+  ]
+}

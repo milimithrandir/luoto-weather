@@ -683,3 +683,32 @@ select {
     padding-right: 0;
   }
 }
+
+.field-study .field-date th {
+  color: var(--sub);
+  background: #f1f6fc;
+  padding-left: 8px;
+  padding-block: 8px;
+}
+.field-study .field-table {
+  font-variant-numeric: tabular-nums;
+}
+.field-study .field-table tr[data-status] td:nth-child(2) {
+  font-weight: 680;
+}
+.field-study .field-table [data-status='pending'] td:nth-child(2) {
+  color: var(--muted);
+}
+.field-study .hint + .hint {
+  margin-top: 8px;
+}
+@media (max-width: 400px) {
+  .field-study .field-table :is(td, th) {
+    font-size: 11.5px;
+    padding-inline: 2px;
+    white-space: nowrap;
+  }
+  .field-study .field-table .field-date th {
+    padding-left: 6px;
+  }
+}

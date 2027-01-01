@@ -83,6 +83,12 @@ node scripts/daily.mjs --validation
 
 ## 3. Forecasts saved before verification
 
+**Helsinki is the only ongoing comparison.** The [original 68 Helsinki targets](../artifacts/evaluation/helsinki/forecast.csv) are an exact extract of the schedule published before 04 UTC. They use the forecast saved at 02:29:49 UTC on 1 January 2027, unchanged. The [scope update](helsinki-scope.md) was made after two scheduled temperature and wind readings and one hour of precipitation were visible. No target was added or removed from the Helsinki result.
+
+[Helsinki results and original readings](../artifacts/evaluation/helsinki/) include every matched, missing and pending row. Run `npm run test:helsinki` for the offline JavaScript check and `.venv/bin/python calibration/kaisaniemi_check.py` for an independent calculation from the issued file and raw readings. The explicit `npm run field:refresh` command now contacts FMI for station 100971 alone, with an end time no later than 02 UTC on 2 January. A later retrieval may include delayed observations or corrections. Git preserves earlier versions.
+
+### Earlier field sample
+
 The [fixed forecast file](../artifacts/evaluation/issued.json) contains the original values and issue times for a Helsinki pilot on 31 December 2026 and a separate eight-location sample on 1 January 2027. The pilot used the earlier calibration. The January sample uses the updated FMI fit. The overlapping cases remain separate. Utsjoki was excluded before scoring because the station was farther than 10 km away.
 
 The comparison requires actual Luoto, edited FMI and MET Norway values for the same valid hour and the same station. No interpolation fills a missing competitor. The model inputs overlap, including public guidance used by Luoto. A short field sample is a check on behaviour in a particular weather pattern. It cannot settle whether one service is better across seasons or all of Finland. Yle [sources weather from FMI and Foreca](https://yle.fi/a/74-20259000). A comparison with MET Norway’s public API cannot establish an exact score for the Yr app.
@@ -91,11 +97,13 @@ The [initial public commit](https://github.com/milimithrandir/luoto-weather/comm
 
 The field comparison uses hourly precipitation totals in millimetres. Neither the [MET Norway data model](https://docs.api.met.no/doc/locationforecast/datamodel) nor the [FMI FAQ](https://www.ilmatieteenlaitos.fi/saaennustekysymyksia) establishes the same hourly threshold as the 0.1 mm event used in Luoto’s historical rain test. No ranking is based on those native probability percentages. The lead groups use hours since issuance, with the upper limit included. A group can have fewer gauge readings because the hour must end before its total can be checked.
 
-The [summary and retrieval time](../artifacts/evaluation/field.json), [matched readings](../artifacts/evaluation/paired.csv) and [station inputs](../artifacts/evaluation/measurements.json) record the latest evaluation. Counts of zero mean there is no completed match. Run `node scripts/field.mjs` to verify these files offline. The explicit command `npm run field:refresh` requests the station data from FMI and writes new results while keeping the original forecasts fixed. Station reports can arrive late. Until the last forecast has expired, the available match count depends on when the command is run.
+The [summary and retrieval time](../artifacts/evaluation/field.json), [matched readings](../artifacts/evaluation/paired.csv) and [station inputs](../artifacts/evaluation/measurements.json) record the initial multi-location evaluation, stopped at the 05:09 UTC retrieval. Counts of zero mean there is no completed match. Run `node scripts/field.mjs` to verify these files offline. This unfinished sample does not count towards the Helsinki result.
 
 We also fixed [544 individual targets](https://github.com/milimithrandir/luoto-weather/blob/03fa982/artifacts/evaluation/fixed-window.csv) before 04 UTC on 1 January. This [station-by-station check](../artifacts/evaluation/fixed-window.csv) excludes the first target hour, already examined before the [rules](comparison-plan.md) were published. The last measurement time is 02 UTC on 2 January. The file keeps the prediction for a missing reading and marks that case explicitly. Run `npm run test:field` to check the forecasts and both ledgers offline.
 
 ### Issued at the instruments
+
+Collection was stopped before the first verifying hour in this separate study. Its predictions and methods remain available for transparency.
 
 After developing the regional estimate, we [published an additional issue](https://github.com/milimithrandir/luoto-weather/tree/3815d58a77b8de6cd3c8170bd47c213be2bd1774/artifacts/evaluation/instruments) at the seven fixed thermometer positions on 1 January. Collections ran from 05:14:53 to 05:15:50 UTC. The [plan](instruments-plan.md) fixes 147 cases from 06 UTC through 02 UTC the next day. A match needs a temperature from all five systems at the same target time and the same valid station reading. The native MET Norway service includes only 65 of 120 hourly targets per site. The full five-day tally can therefore match at most 455 of 840 cases. The 147 cases in the fixed window all have complete forecasts.
 
