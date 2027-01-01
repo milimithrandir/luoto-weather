@@ -1018,3 +1018,20 @@ footer .external {
     font-size: 13px;
   }
 }
+
+.guidance-source {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.guidance-source .link {
+  font-size: 12.5px;
+  min-height: 32px;
+  gap: 3px;
+  margin-block: -4px;
+}

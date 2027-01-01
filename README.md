@@ -8,7 +8,7 @@ A five-day weather report for Finland. Luoto opens in Helsinki in English. Searc
 
 - **Forecast** shows station conditions, a short outlook and five Finnish calendar days. Today covers the hours left until midnight. Pick a day to see the wettest period, wind, daylight, air quality and a suggested outdoor window.
 - **Weather risks** shows how many simulations predict measurable precipitation, a heavy burst, subzero temperatures or strong wind. The daily percentages are model shares. Choose **Ranges** to compare Luoto’s forecast to the 10th to 90th percentiles of simulated highs, lows, precipitation totals and peak wind speeds. Each system carries equal weight.
-- **Radar** plays the last hour of FMI scans. Select any point to inspect the rate in mm/h. The separate short-range panel shows MET Norway’s five-minute guidance when available.
+- **Radar** plays the last hour of FMI scans. Select any point to inspect the rate in mm/h. The short-range panel shows MET Norway’s five-minute guidance when available. Luoto also [tracks the motion of precipitation](docs/radar.md) in successive FMI images to estimate the next hour, including in the browser edition.
 - **Compare** plots the next 120 hours. Choose up to five products alongside Luoto and export the values as CSV. Missing native values stay blank.
 - **Accuracy** shows historical tests against Kaisaniemi station and keeps a separate, local record of forecasts issued while you use the app.
 

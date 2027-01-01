@@ -1,4 +1,5 @@
 import type { Condition, Day, Hour, Lang } from '../core/types.ts'
+import { isWet } from '../core/conditions.ts'
 import { isNum } from '../core/math.ts'
 import { cap, clock, dayMonth, HOUR, localDate, weekday } from '../core/time.ts'
 
@@ -66,12 +67,13 @@ export function headline(hours: Hour[], lang: Lang, at: number) {
   const strongest = [...wet].sort((a, b) => (b.rain ?? 0) - (a.rain ?? 0))[0]
   const dry = next.find(
     (_, i) =>
-      i > 0 &&
-      i < next.length - 1 &&
+      wet.length > 0 &&
+      next[i].time > wet[wet.length - 1].time &&
+      next[i + 1]?.time === next[i].time + HOUR &&
       next.slice(i, i + 2).every((t) => (t.pop ?? 100) < 30 && (t.rain ?? 1) < 0.08),
   )
   const drop = next.find((h) => h.temp <= 0 && first.temp > 0)
-  const gust = [...next].sort((a, b) => (b.gust ?? 0) - (a.gust ?? 0))[0]
+  const gust = next.filter((h) => h.time > at).sort((a, b) => (b.gust ?? 0) - (a.gust ?? 0))[0]
   const t = (h: Hour) => labelHour(h.time, lang, at)
   const main: string[] = []
   if (strongGust(gust))
@@ -85,32 +87,38 @@ export function headline(hours: Hour[], lang: Lang, at: number) {
       fi ? `Lämpötila laskee nollaan noin klo ${t(drop)}.` : `Temperatures reach freezing around ${t(drop)}.`,
     )
   if (wet.length) {
-    const type =
-      strongest.condition === 'snow' || strongest.condition === 'snowfall'
-        ? fi
-          ? 'Lumisade'
-          : 'Snow'
-        : strongest.condition === 'sleet'
-          ? fi
-            ? 'Räntäsade'
-            : 'Sleet'
-          : fi
-            ? 'Sade'
-            : 'Rain'
-    if (
-      wet[0].time > first.time + HOUR &&
-      !['drizzle', 'rain', 'sleet', 'heavy', 'snowfall', 'snow', 'thunder', 'freezing'].includes(
-        first.condition,
-      )
-    )
+    // Use the phase at the time described. A late peak can be snow even
+    // when the first precipitation is rain. Avoid a false onset after a
+    // damp or uncertain early period.
+    const type = (h: Hour) => {
+      if (h.condition === 'snow' || h.condition === 'snowfall') return fi ? 'Lumisade' : 'Snow'
+      if (h.condition === 'sleet') return fi ? 'Räntäsade' : 'Sleet'
+      if (h.condition === 'freezing') return fi ? 'Jäätävä sade' : 'Freezing rain'
+      if (h.condition === 'thunder') return fi ? 'Ukkossade' : 'Thundery rain'
+      return fi ? 'Sade' : 'Rain'
+    }
+    const before = next.filter((h) => h.time < wet[0].time)
+    const dryStart =
+      before.length >= 2 &&
+      before.length * HOUR === wet[0].time - first.time &&
+      before.every((h) => !isWet(h.condition) && (h.pop ?? 100) < 35 && (h.rain ?? 1) < 0.08)
+    if (dryStart)
       main.push(
-        fi ? `${type} on todennäköistä klo ${t(wet[0])} alkaen.` : `${type} is likely from ${t(wet[0])}.`,
+        fi
+          ? `${type(wet[0])} on todennäköistä noin klo ${t(wet[0])}.`
+          : `${type(wet[0])} is likely around ${t(wet[0])}.`,
       )
     else if (several && strongest.time > at)
       main.push(
         fi
-          ? `${type} on voimakkaimmillaan noin klo ${t(strongest)}.`
-          : `${type} peaks around ${t(strongest)}.`,
+          ? `${type(strongest)} on voimakkaimmillaan noin klo ${t(strongest)}.`
+          : `${type(strongest)} looks heaviest around ${t(strongest)}.`,
+      )
+    else if (wet[0].time > at)
+      main.push(
+        fi
+          ? `${type(wet[0])} on mahdollista noin klo ${t(wet[0])}.`
+          : `${type(wet[0])} is possible around ${t(wet[0])}.`,
       )
     if (dry && dry.time > wet[0].time)
       main.push(fi ? `Sade hellittää noin klo ${t(dry)}.` : `A drier spell starts around ${t(dry)}.`)
@@ -118,11 +126,15 @@ export function headline(hours: Hour[], lang: Lang, at: number) {
       main.push(
         fi ? 'Ajoittaista sadetta lähitunteina.' : 'Expect intermittent precipitation in the next few hours.',
       )
-  } else if (next.length >= 6 && next.slice(0, 6).every((h) => (h.pop ?? 100) < 30 && (h.rain ?? 1) < 0.08))
+  } else if (
+    next.length >= 6 &&
+    next[5].time === first.time + 5 * HOUR &&
+    next.slice(0, 6).every((h) => !isWet(h.condition) && (h.pop ?? 100) < 30 && (h.rain ?? 1) < 0.08)
+  )
     main.push(fi ? 'Lähitunnit ovat todennäköisesti poutaisia.' : 'The next few hours look mostly dry.')
   else if (next.some((h) => (h.pop ?? 0) >= 30))
     main.push(fi ? 'Paikoin voi sataa lähitunteina.' : 'A chance of showers in the next few hours.')
-  if (main.length < 2 && next.length > 5) {
+  if (main.length < 2 && next.length > 5 && next[5].time === first.time + 5 * HOUR) {
     const end = next[5]
     const diff = Math.round(end.temp) - Math.round(first.temp)
     if (Math.abs(diff) >= 2)

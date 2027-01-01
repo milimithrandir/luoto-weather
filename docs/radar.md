@@ -20,3 +20,26 @@ The [calculation](../src/data/motion.ts) uses the native 1 km Finnish projection
 For each future time, trace the position back into the latest image. Sample the upstream field with a Gaussian kernel whose width grows with lead. The starting width is 0.85 km. The additional width is 0.10 km per minute, combined in quadrature. This represents uncertainty in motion. It cannot predict formation or dissipation of precipitation.
 
 Across the development dates there were 1,872 matched site and lead combinations. The original 0.10 setting had 0.0277 mm/h mean absolute error and a critical success index of 0.654. Keeping the last observation gave 0.0529 and 0.445. A wider kernel improved detection slightly, while a narrower one reduced average error slightly. The original setting is retained for the check. A second reference widens the sampling area without moving it.
+
+## Check on 26–31 December
+
+All 360 requested images were retrieved. Thirteen locations had coverage. Kilpisjärvi lacked the required pixels. Across the 24 check times there were 1,248 comparisons out of 1,344 possible. Motion was resolved in 808. The rest retained the last rate. Lower mean absolute error (MAE) and higher critical success index (CSI) are better.
+
+| Lead | Luoto MAE | Unchanged MAE | Luoto CSI | Unchanged CSI |
+| ---: | ---: | ---: | ---: | ---: |
+| 15 min | 0.0132 | 0.0323 | 0.750 | 0.605 |
+| 30 min | 0.0196 | 0.0387 | 0.703 | 0.537 |
+| 45 min | 0.0294 | 0.0445 | 0.477 | 0.340 |
+| 60 min | 0.0382 | 0.0606 | 0.600 | 0.308 |
+| All leads | 0.0251 | 0.0440 | 0.620 | 0.431 |
+
+The check passed at all four leads. Widening the sampling area alone scored 0.0396 mm/h and 0.466. These scores apply to local radar rates. They are separate from the five-day model tests and station observations. The app shows the motion estimate separately and keeps MET Norway as the default when available. It stops at gaps in coverage and labels periods without a reliable motion estimate.
+
+The [development results](../artifacts/evaluation/radar-development.json) and [check results](../artifacts/evaluation/radar-check.json) include hits, misses and false alarms. Both files have a compressed companion containing the matched values. Replay the statistics offline after installing dependencies.
+
+```sh
+node scripts/radar-compare.mjs --replay
+node scripts/radar-compare.mjs --check --replay
+```
+
+The [retrieval script](../scripts/radar-set.mjs) records the exact 360 image times and S3 naming scheme. FMI only keeps the live files in this bucket for a limited time. With the original GeoTIFF files in `calibration/cache/radar`, omit `--replay` to rerun inference. The software includes [tests](../test/motion.test.mjs) for known motion, projection, missing data and a real composite.

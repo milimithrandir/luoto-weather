@@ -515,3 +515,25 @@ test('Keep credible isolated cloudbursts, official forecasts and individual extr
   delete b.members.fmi
   assert.deepEqual(rainOutliers(b, t), [])
 })
+
+test('The short summary distinguishes a dry start, early drizzle and later changing phase', () => {
+  const t = utc('2027-01-02T03:00Z')
+  const rows = Array.from({ length: 10 }, (_, i) => ({
+    time: t + i * HOUR,
+    temp: 3,
+    gust: 7,
+    pop: 0,
+    rain: 0,
+    condition: 'cloudy',
+  }))
+  for (const i of [3, 4, 5]) Object.assign(rows[i], { pop: 85, rain: 0.5, condition: 'rain' })
+  Object.assign(rows[5], { rain: 1.5, condition: 'snow' })
+  assert.match(headline(rows, 'en', t), /Rain is likely around 08:00.*drier spell starts around 11:00/)
+  Object.assign(rows[1], { condition: 'drizzle', pop: 40, rain: 0.1 })
+  assert.match(headline(rows, 'en', t), /Snow looks heaviest around 10:00/)
+  assert.match(headline(rows, 'fi', t), /Lumisade.*10:00/)
+  Object.assign(rows[8], { condition: 'rain', pop: 90, rain: 0.7 })
+  assert.doesNotMatch(headline(rows, 'en', t), /drier spell/)
+  const sparse = rows.filter((_, i) => i !== 2)
+  assert.doesNotMatch(headline(sparse, 'en', t), /Temperatures stay/)
+})

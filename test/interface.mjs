@@ -35,7 +35,7 @@ async function mock(route) {
     if (u.search)
       return send(
         '<ListBucketResult>' +
-          ['1505', '1530']
+          ['1515', '1530']
             .map(
               (s) =>
                 `<Key>2026/12/31/finradfast/20261231${s}_composite_cappi_600_rate_finradfast_qc.tif</Key>`,
@@ -45,7 +45,7 @@ async function mock(route) {
         'application/xml',
       )
     return send(
-      bytes('rate-20261231' + (u.pathname.includes('1530') ? '1530' : '1505') + '.tif'),
+      bytes('rate-20261231' + (u.pathname.includes('1530') ? '1530' : '1515') + '.tif'),
       'image/tiff',
     )
   }
@@ -182,6 +182,16 @@ try {
   assert.equal(await p.locator('.map-header .stamp').innerText(), '17:30')
   assert.ok(await p.locator('.scene').evaluate((el) => el.complete && el.naturalWidth === 1460))
   await audit(p, 'Forecast, English')
+  await p.locator('.short-rain[data-guidance="met"] .guidance-source button').click()
+  assert.equal(await p.locator('.short-rain').getAttribute('data-guidance'), 'local')
+  assert.match(await p.locator('.short-rain').innerText(), /Luoto · FMI 17:30/)
+  await p.locator('.rate-chart input').focus()
+  await p.keyboard.press('End')
+  assert.match(await p.locator('.rate-chart input').getAttribute('aria-valuetext'), /18:25/)
+  await audit(p, 'Local radar projection')
+  await p.locator('.guidance-source button').click()
+  assert.equal(await p.locator('.short-rain').getAttribute('data-guidance'), 'met')
+  mark('Select Luoto radar motion or MET Norway, inspect rates using arrow keys')
   mark('English first launch, Helsinki, asynchronous data, Finland clock, latest radar and five days')
   assert.match(await p.locator('.outlook').first().innerText(), /Highs|highs/)
   await p.locator('.air .segments button').last().click()
@@ -256,7 +266,7 @@ try {
   await p.locator('.big-map').waitFor()
   await p.locator('.big-map .map-notice').waitFor({ state: 'hidden' })
   await p.locator('[aria-label="Previous scan"]').click()
-  await p.getByText('17:05', { exact: true }).first().waitFor()
+  await p.getByText('17:15', { exact: true }).first().waitFor()
   await p.locator('[aria-label="Play radar"]').click()
   await p.getByText('17:30', { exact: true }).first().waitFor()
   await p.locator('[aria-label="Pause radar"]').click()
@@ -438,6 +448,9 @@ try {
   const cold = await open({ initial: null })
   assert.equal(await cold.locator('main').getAttribute('data-sources'), '17')
   assert.equal(await cold.locator('main').getAttribute('data-checks'), '0')
+  await cold.locator('.short-rain[data-guidance="local"]').waitFor()
+  assert.match(await cold.locator('.short-rain').innerText(), /Next hour/)
+  assert.equal(await cold.locator('.rate-chart > div').count(), 12)
   await cold.close()
   mark('Offline cache, expired warnings, retry, and cold browser startup without native-only feeds')
   if (errors.length) failures.push('Uncaught errors ' + errors.join('; '))

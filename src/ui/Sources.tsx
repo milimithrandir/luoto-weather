@@ -285,6 +285,12 @@ export function Explanation({ sheet, lang, close, r, b }: Props & { sheet: Sheet
             ? 'Sateen ajankohta voi vaihdella suuresti, vaikka kaikki ennusteet olisivat sateisia. Luku ei kerro, kuinka suuren osan päivästä sataa.'
             : 'Even when all simulations show precipitation, their timing can differ by hours. The percentage says nothing about how long it will last.'}
         </p>
+        <h3>{fi ? 'Tutkaennusteet' : 'Short-range radar guidance'}</h3>
+        <p>
+          {fi
+            ? 'MET Norway ennustaa sadetta kahdeksi tunniksi. Luoto arvioi sadealueiden liikettä kahdesta FMI:n tutkakuvasta ja näyttää lähitunnin sateen noin 3 × 3 km:n alueelle. Jos liikettä ei voi arvioida, näytetään viimeisin voimakkuus. Uudet kuurot, sateen hälveneminen ja tihku voivat jäädä arviolta huomaamatta.'
+            : 'MET Norway predicts up to two hours. Luoto tracks precipitation across two FMI scans taken 15 minutes apart. It estimates the next hour around your location, starting with a 3 × 3 km area. Without clear motion, it holds the last rate. Radar can miss drizzle, new showers and changes in intensity.'}
+        </p>
         <h3>{fi ? 'Tuntikohtainen riski' : 'Hourly chance'}</h3>
         <p>
           {fi

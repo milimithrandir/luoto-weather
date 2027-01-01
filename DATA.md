@@ -1,6 +1,6 @@
 # Data sources and credits
 
-The report, examples, validation files and test fixtures use public data. Luoto converts units, aligns timestamps, selects stations and map areas, estimates missing continuous fields for the blend, combines forecasts, computes statistics and redraws radar imagery. The original providers have no responsibility for these changes. Provider data remain subject to their own terms.
+The report, examples, validation files and test fixtures use public data. Luoto converts units, aligns timestamps, selects stations and map areas, estimates missing continuous fields for the blend, combines forecasts, computes statistics and redraws radar imagery. Luoto’s experimental short-range projection tracks motion between two FMI radar scans. The [radar comparisons](docs/radar.md) are derived from RATE composites on 17–31 December 2026. The original providers have no responsibility for these changes. Provider data remain subject to their own terms.
 
 ## Forecasts and observations
 
