@@ -18,6 +18,7 @@ import { RadarMap } from './Map.tsx'
 import { Compare } from './Compare.tsx'
 import { Accuracy } from './Accuracy.tsx'
 import { Footer, Explanation } from './Sources.tsx'
+import { PrintReport } from './PrintReport.tsx'
 import { Brand } from './icons.tsx'
 
 function startPlace() {
@@ -198,7 +199,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
             {props && (
               <div className="below-map">
                 <ShortRain {...props} />
-                {current && <Planner {...current} />}
+                {current && <Planner {...current} groups={b?.ensemble} />}
               </div>
             )}
           </>
@@ -229,7 +230,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
                 <RadarMap place={place} lang={lang} at={now} mini open={radar} />
                 <div className="column charts">
                   <Hourly key={current.day.date} {...current} />
-                  <Planner {...current} />
+                  <Planner {...current} groups={b?.ensemble} />
                 </div>
                 <div className="column extras">
                   <ShortRain {...props} />
@@ -268,6 +269,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
           </section>
         )}
       </main>
+      {r && <PrintReport r={r} lang={lang} />}
       <Footer r={r} lang={lang} open={open} />
       {sheet === 'warnings' ? (
         <Warnings r={r} lang={lang} close={close} />

@@ -93,7 +93,9 @@ final class WeatherBridge: NSObject, WKScriptMessageHandlerWithReply {
 
 @main
 @MainActor
-final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDownloadDelegate {
+final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDownloadDelegate,
+  WKScriptMessageHandler
+{
   private var window: NSWindow!
   private var web: WKWebView!
   private let testing = CommandLine.arguments.contains("--smoke")
@@ -116,6 +118,7 @@ final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
     let scripts = config.userContentController
     scripts.addScriptMessageHandler(
       WeatherBridge(report: report), contentWorld: .page, name: "weather")
+    scripts.add(self, name: "printReport")
     if testing {
       config.websiteDataStore = .nonPersistent()
       var script = """
@@ -177,7 +180,8 @@ final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
     let file = menu("File")
     file.addItem(withTitle: "Search Locations…", action: #selector(find), keyEquivalent: "k")
       .target = self
-    file.addItem(withTitle: "Print…", action: #selector(printReport), keyEquivalent: "p").target =
+    file.addItem(withTitle: "Print Forecast…", action: #selector(printReport), keyEquivalent: "p")
+      .target =
       self
     file.addItem(.separator())
     file.addItem(
@@ -222,6 +226,16 @@ final class Luoto: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
       sender.keyEquivalent == "0"
       ? 1 : min(2, max(0.65, zoom + (sender.keyEquivalent == "-" ? -0.1 : 0.1)))
     web.pageZoom = zoom
+  }
+  func userContentController(
+    _ userContentController: WKUserContentController, didReceive message: WKScriptMessage
+  ) {
+    guard !testing, message.name == "printReport", message.frameInfo.isMainFrame,
+      let source = message.frameInfo.request.url, source.isFileURL,
+      source.standardizedFileURL.path == report.standardizedFileURL.path,
+      window.attachedSheet == nil
+    else { return }
+    printReport()
   }
   @objc private func printReport() {
     let info = NSPrintInfo.shared.copy() as! NSPrintInfo

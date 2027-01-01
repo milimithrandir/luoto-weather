@@ -148,7 +148,7 @@ async function widthCheck(p, label) {
     if (document.documentElement.scrollWidth > window.innerWidth + 1)
       problems.push('body ' + document.documentElement.scrollWidth + '/' + innerWidth)
     for (const node of document.querySelectorAll(
-      'h1,h2,.day,.hour-col,.hero-data,.segments,.hour-grid,.panel,.day-temps,nav,.hero-actions,.day-caption,.hero-title,.alert-tiny,.sky,.slot,.sun-labels,.rate-labels',
+      'h1,h2,.day,.hour-col,.hero-data,.segments,.hour-grid,.panel,.day-temps,nav,.hero-actions,.day-caption,.hero-title,.alert-tiny,.sky,.slot,.window-settings,.sun-labels,.rate-labels',
     )) {
       const r = node.getBoundingClientRect()
       if (!r.width || node.closest('dialog:not([open])')) continue
@@ -222,13 +222,25 @@ try {
   await p.locator('.day-help .explain').click()
   assert.match(await p.locator('dialog').innerText(), /0.1 mm/)
   await p.keyboard.press('Escape')
-  await p.locator('footer button').click()
+  await p.evaluate(() => {
+    window.print = () => (window.printSelected = true)
+  })
+  await p.locator('footer .print-button').click()
+  assert.equal(await p.evaluate(() => window.printSelected), true)
+  await p.getByRole('button', { name: /forecast products/ }).click()
   await p.locator('dialog summary').first().click()
   assert.match(await p.locator('dialog').innerText(), /ECMWF AIFS/)
   await audit(p, 'Source health, expanded')
   await p.keyboard.press('Escape')
   mark('Favourite, station series, warnings, risk guide, native modal focus and model health')
   await p.locator('.day-list button').nth(3).click()
+  await p.locator('.window-settings button').first().click()
+  await p.locator('.window-settings input').check()
+  assert.match(await p.locator('.slot strong').innerText(), /14:00–15:00/)
+  assert.match(await p.locator('.planning').innerText(), /Times under warning are excluded/)
+  await p.locator('.window-settings input').uncheck()
+  await p.locator('.window-settings button').last().click()
+  mark('Daylight and duration constraints, full periods outside warning times and print action')
   assert.match(await p.locator('.hourly .title-pair').innerText(), /3 Jan/)
   await p.locator('.plan-warning').click()
   await p.keyboard.press('Escape')

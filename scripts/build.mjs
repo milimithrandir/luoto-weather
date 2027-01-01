@@ -38,7 +38,7 @@ const font = await readFile('node_modules/@fontsource-variable/dm-sans/files/dm-
 const license = await read('node_modules/@fontsource-variable/dm-sans/LICENSE')
 const styles = (
   await Promise.all(
-    ['style', 'details', 'evidence', 'responsive'].map((file) => read('src/ui/' + file + '.css')),
+    ['style', 'details', 'evidence', 'responsive', 'print'].map((file) => read('src/ui/' + file + '.css')),
   )
 ).join('\n')
 const css = (await transform(styles, { loader: 'css', minify: true, target: ['safari17.5', 'chrome120'] }))

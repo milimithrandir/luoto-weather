@@ -6,11 +6,13 @@ A five-day weather report for Finland. Luoto opens in Helsinki in English. Searc
 
 ## Read the forecast
 
-- **Forecast** shows station conditions, a short outlook and five Finnish calendar days. Today covers the hours left until midnight. Pick a day to see the wettest period, wind, daylight, air quality and a suggested outdoor window.
+- **Forecast** shows station conditions, a short outlook and five Finnish calendar days. Today covers the hours left until midnight. Pick a day to see the wettest period, wind, daylight, air quality and a suggested one-, two- or three-hour window. Select **Daylight only** to keep the whole period between sunrise and sunset. Luoto excludes known warning times.
 - **Weather risks** shows how many simulations predict measurable precipitation, a heavy burst, subzero temperatures or strong wind. The daily percentages are model shares. Choose **Ranges** to compare Luoto’s forecast to the 10th to 90th percentiles of simulated highs, lows, precipitation totals and peak wind speeds. Each system carries equal weight.
 - **Radar** plays the last hour of FMI scans. Select any point to inspect the rate in mm/h. The short-range panel shows MET Norway’s five-minute guidance when available. Luoto also [tracks the motion of precipitation](docs/radar.md) in successive FMI images to estimate the next hour, including in the browser edition.
 - **Compare** plots the next 120 hours. Choose up to five products alongside Luoto and export the values as CSV. Missing native values stay blank.
 - **Accuracy** shows historical tests against Kaisaniemi station and keeps a separate, local record of forecasts issued while you use the app.
+
+Choose **Print forecast** at the bottom of the page to print the five-day table, three-hour precipitation chart and warnings on one sheet. The print dialog can also save a PDF. The printed suggestions use three hours.
 
 Press `/` or `⌘K` to search. Use the arrow keys to inspect hours. On the radar map, use the arrows to pan and Space to inspect the centre.
 
@@ -40,7 +42,10 @@ npm run check
 npm test
 npx playwright-core install chromium --only-shell
 npm run verify
+npm run report
 ```
+
+`npm run report` renders the saved Helsinki snapshot as English and Finnish A4 PDFs in `artifacts/reports`. Refresh the snapshot first for the latest conditions.
 
 The interface tests use saved public feed responses and a fixed clock. To use an existing Chromium installation, set `CHROME_BIN` to its executable. On macOS, `npm run test:mac` checks the native app. The `-- --cold` option exercises a fresh network load.
 

@@ -1035,3 +1035,42 @@ footer .external {
   gap: 3px;
   margin-block: -4px;
 }
+
+.print-button {
+  min-height: 32px;
+  justify-self: start;
+  margin-top: -1px;
+}
+.window-settings,
+.window-settings label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.window-settings {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 16px 0 12px;
+}
+.window-settings .segments button {
+  min-width: 48px;
+  padding: 6px 9px;
+  font-size: 13px;
+}
+.window-settings label {
+  min-height: 36px;
+  font-size: 13px;
+  color: var(--sub);
+  font-weight: 550;
+  cursor: pointer;
+}
+.window-settings input {
+  accent-color: var(--blue);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.window-settings + .slot,
+.window-settings + div .slot {
+  margin-top: 13px;
+}

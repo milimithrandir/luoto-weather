@@ -169,7 +169,9 @@ type NativeHandler = {
 }
 declare global {
   interface Window {
-    webkit?: { messageHandlers?: { weather?: NativeHandler } }
+    webkit?: {
+      messageHandlers?: { weather?: NativeHandler; printReport?: { postMessage: (body: null) => void } }
+    }
     __snapshot?: Bundle
   }
 }

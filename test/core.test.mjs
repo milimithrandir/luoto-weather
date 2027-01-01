@@ -537,3 +537,26 @@ test('The short summary distinguishes a dry start, early drizzle and later chang
   const sparse = rows.filter((_, i) => i !== 2)
   assert.doesNotMatch(headline(sparse, 'en', t), /Temperatures stay/)
 })
+
+test('Planner uses complete future hours, excludes warning overlaps and respects exact sunrise and sunset', () => {
+  const t = utc('2027-01-03T07:00Z')
+  const h = Array.from({ length: 6 }, (_, i) => ({
+    time: t + i * HOUR,
+    day: true,
+    wind: 2,
+    rain: 0,
+    pop: 1,
+    condition: 'clear',
+  }))
+  const day = { sun: { rise: t + 24 * MIN, set: t + 4 * HOUR + 9 * MIN }, hours: h }
+  const daylightOnly = true
+  assert.equal(bestWindow(day, t, { daylightOnly }).start, t + HOUR)
+  assert.equal(bestWindow(day, t + 20 * MIN, { length: 1 }).start, t + HOUR)
+  const warnings = [{ start: t + 2 * HOUR, end: t + 3 * HOUR }]
+  assert.equal(bestWindow(day, t, { warnings, length: 2 }).end, t + 2 * HOUR)
+  assert.equal(bestWindow(day, t, { warnings, length: 3 }).start, t + 3 * HOUR)
+  assert.equal(bestWindow(day, t, { warnings, daylightOnly }), undefined)
+  assert.equal(bestWindow({ ...day, sun: { polar: 'down' } }, t, { daylightOnly, length: 1 }), undefined)
+  for (const v of h) v.condition = 'thunder'
+  assert.equal(bestWindow(day, t, { length: 1 }), undefined)
+})

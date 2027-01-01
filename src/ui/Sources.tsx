@@ -1,4 +1,4 @@
-import { ChevronRight, Database, MapPin } from 'lucide-react'
+import { ChevronRight, Database, MapPin, Printer } from 'lucide-react'
 import { rainLabels } from '../core/quality.ts'
 import { isNum } from '../core/math.ts'
 import { clock, dayMonth, localDate } from '../core/time.ts'
@@ -338,6 +338,20 @@ export function Footer({ r, lang, open }: { r?: Report; lang: Lang; open: (s: Sh
           </button>
         )}
         <span>{fi ? 'Ajat Suomen aikaa' : 'Finland local time'} · °C · m/s · mm</span>
+        {r && (
+          <button
+            className="link print-button"
+            type="button"
+            onClick={() => {
+              const printer = window.webkit?.messageHandlers?.printReport
+              if (printer) printer.postMessage(null)
+              else window.print()
+            }}
+          >
+            <Printer size={15} />
+            {fi ? 'Tulosta ennuste' : 'Print forecast'}
+          </button>
+        )}
       </div>
       <div className="credits">
         <span>

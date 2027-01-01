@@ -12,6 +12,9 @@ import {
 import { useRadarGuidance } from './radarGuidance.ts'
 import { dailyBrief } from './outlook.ts'
 import { bestWindow } from '../core/forecast.ts'
+import type { EnsembleGroup } from '../core/types.ts'
+import { likelihood } from '../core/scenarios.ts'
+import { screenedGroups } from '../core/quality.ts'
 import { isWet } from '../core/conditions.ts'
 import { clamp, isNum } from '../core/math.ts'
 import { atHour, clock, dayMonth, HOUR, MIN, weekday } from '../core/time.ts'
@@ -329,32 +332,35 @@ export function Daylight({ r, lang, day }: DayProps) {
     </section>
   )
 }
-export function Planner({ r, day, lang, open }: DayProps) {
+export function Planner({ r, day, lang, open, groups }: DayProps & { groups?: EnsembleGroup[] }) {
+  const [length, setLength] = useState<1 | 2 | 3>(3)
+  const [daylightOnly, setDaylight] = useState(false)
   const fi = lang === 'fi',
-    slot = bestWindow(day, r.at)
+    slot = bestWindow(day, r.at, { length, daylightOnly, warnings: r.warnings })
+  const risk = slot && likelihood(screenedGroups(groups, r.omittedRain), slot.times, 'wet').pop
   const warning = r.warnings?.find((w) => w.start < day.end && w.end > day.start)
   const brief = dailyBrief(day, r.at, lang)
   const spread = day.uncertainty
   const title = day.isToday && !r.stale ? (fi ? 'Tänään' : 'Today') : weekday(day.start + 12 * HOUR, lang)
   const label = slot
-    ? slot.rain < 0.2 && slot.pop < 35
+    ? slot.rain < 0.2 && slot.pop < 35 && (risk ?? 100) < 35
       ? fi
-        ? 'Ulkoilusää'
-        : 'Outdoor window'
+        ? 'Todennäköisesti poutaa'
+        : 'Likely dry'
       : fi
         ? 'Vähiten sadetta ja tuulta'
         : 'Best mix of rain & wind'
     : undefined
   const period = slot && (slot.start < r.at ? clock(r.at) : clock(slot.start)) + '–' + clock(slot.end)
   const indicator = slot
-    ? slot.daylight === 3
+    ? slot.daylight === length
       ? fi
         ? 'Valoisaan aikaan'
         : 'In daylight'
       : slot.daylight === 0
         ? fi
           ? 'Pimeään aikaan'
-          : 'After dark'
+          : 'Outside daylight hours'
         : fi
           ? 'Osin valoisaa'
           : 'Some daylight'
@@ -379,41 +385,80 @@ export function Planner({ r, day, lang, open }: DayProps) {
         </button>
       )}
       {brief && <p className="outlook">{brief}</p>}
-      {slot ? (
-        <div className="slot">
-          <div className="slot-icon">
-            <Footprints size={22} />
-          </div>
-          <div>
-            <span className="muted">{label}</span>
-            <strong>{period}</strong>
-            <span>{indicator}</span>
-          </div>
-          <div className="slot-details">
-            <span>
-              <CloudRain size={17} />
-              {amount(slot.rain, lang)}
-            </span>
-            <span>
-              <Wind size={17} />
-              {windText(slot.wind, lang)}
-            </span>
-          </div>
+      <div className="window-settings">
+        <div className="segments" role="group" aria-label={fi ? 'Ajanjakson pituus' : 'Window length'}>
+          {([1, 2, 3] as const).map((n) => (
+            <button
+              type="button"
+              className={n === length ? 'active' : ''}
+              key={n}
+              aria-pressed={n === length}
+              onClick={() => setLength(n)}
+            >
+              {n} {fi ? 't' : 'h'}
+            </button>
+          ))}
         </div>
-      ) : (
-        <p className="hint">
-          {fi
-            ? 'Kolmen peräkkäisen tunnin tietoja ei ole. Kokeile seuraavaa päivää.'
-            : 'No three-hour stretch with enough data. Try another day.'}
-        </p>
-      )}
-      {slot && (
-        <p className="hint">
-          {fi
-            ? 'Valinta huomioi sateen, tuulen ja valoisuuden. Tuuli on jakson suurin keskinopeus.'
-            : 'Chosen for precipitation, wind and daylight. Wind shows the highest hourly speed.'}
-        </p>
-      )}
+        <label>
+          <input
+            type="checkbox"
+            name="daylight"
+            checked={daylightOnly}
+            onChange={(e) => setDaylight(e.target.checked)}
+          />
+          {fi ? 'Vain päivänvalossa' : 'Daylight only'}
+        </label>
+      </div>
+      <div aria-live="polite">
+        {slot ? (
+          <div className="slot">
+            <div className="slot-icon">
+              <Footprints size={22} />
+            </div>
+            <div>
+              <span className="muted">{label}</span>
+              <strong>{period}</strong>
+              <span>{indicator}</span>
+            </div>
+            <div className="slot-details">
+              <span>
+                <CloudRain size={17} />
+                {amount(slot.rain, lang)}
+              </span>
+              <span>
+                <Wind size={17} />
+                {windText(slot.wind, lang)}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <p className="hint">
+            {warning && bestWindow(day, r.at, { length, daylightOnly })
+              ? fi
+                ? 'Kaikille sopiville jaksoille on annettu varoitus.'
+                : 'An FMI warning covers every matching period.'
+              : daylightOnly
+                ? fi
+                  ? 'Valoisaan aikaan ei löydy sopivaa jaksoa.'
+                  : 'No matching period fits entirely in daylight.'
+                : fi
+                  ? 'Sopivaa jaksoa ei löytynyt. Kokeile toista ajankohtaa.'
+                  : 'No matching period. Try a different length or day.'}
+          </p>
+        )}
+        {slot && (
+          <p className="hint">
+            {isNum(risk) &&
+              (fi
+                ? chance(risk, lang) + ' parvien jäsenistä ennustaa sadetta jaksolle. '
+                : chance(risk, lang) + ' of simulations show precipitation during this window. ')}
+            {fi
+              ? 'Valinta huomioi sateen, tuulen ja päivänvalon.'
+              : 'Chosen for precipitation, wind and daylight.'}
+            {warning && (fi ? ' Varoitusajat on rajattu pois.' : ' Times under warning are excluded.')}
+          </p>
+        )}
+      </div>
       <div className="spread-summary">
         <div>
           <h3>{fi ? 'Lämpötilaennusteiden hajonta' : 'Temperature spread'}</h3>
