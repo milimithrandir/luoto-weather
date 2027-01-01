@@ -1,0 +1,173 @@
+{
+  "forecasts": "1eaac913030174cc92f580d8dc61308638b1e7e5915f8439077df1d3cee47f2b",
+  "sites": [
+    {
+      "site": "turku",
+      "id": 100949,
+      "lat": 60.4544,
+      "lon": 22.1787,
+      "started": "2027-01-01T05:14:53.952Z",
+      "finished": "2027-01-01T05:14:55.846Z",
+      "eligible": true,
+      "station_used": 100949,
+      "forecasts": {
+        "fmi": {
+          "retrieved": "2027-01-01T05:14:54.223Z",
+          "issued": "2027-01-01T04:44:43Z"
+        },
+        "met": {
+          "retrieved": "2027-01-01T05:14:54.547Z",
+          "issued": "2027-01-01T04:28:18Z"
+        }
+      },
+      "adjusted": 120,
+      "fallback": 0,
+      "missing": 0,
+      "sha256": "67512cd476876bb43d2d812d5edb1cd2b9750c89d5482f54853fd1c9858b698f"
+    },
+    {
+      "site": "tampere",
+      "id": 101311,
+      "lat": 61.5176,
+      "lon": 23.7539,
+      "started": "2027-01-01T05:15:03.925Z",
+      "finished": "2027-01-01T05:15:05.061Z",
+      "eligible": true,
+      "station_used": 101311,
+      "forecasts": {
+        "fmi": {
+          "retrieved": "2027-01-01T05:15:04.104Z",
+          "issued": "2027-01-01T04:44:43Z"
+        },
+        "met": {
+          "retrieved": "2027-01-01T05:15:04.193Z",
+          "issued": "2027-01-01T04:27:49Z"
+        }
+      },
+      "adjusted": 120,
+      "fallback": 0,
+      "missing": 0,
+      "sha256": "f06cad0815101b7df8eabb3d42fe10b7edc3e1d2ac5ca3235c650f7de7e1a75d"
+    },
+    {
+      "site": "oulu",
+      "id": 108040,
+      "lat": 64.9969,
+      "lon": 25.5223,
+      "started": "2027-01-01T05:15:13.173Z",
+      "finished": "2027-01-01T05:15:14.303Z",
+      "eligible": true,
+      "station_used": 108040,
+      "forecasts": {
+        "fmi": {
+          "retrieved": "2027-01-01T05:15:13.343Z",
+          "issued": "2027-01-01T04:44:43Z"
+        },
+        "met": {
+          "retrieved": "2027-01-01T05:15:13.922Z",
+          "issued": "2027-01-01T04:27:50Z"
+        }
+      },
+      "adjusted": 120,
+      "fallback": 0,
+      "missing": 0,
+      "sha256": "0878976303abfc551f340ca2a99eef80f71e7bcc5c31a287e79a8a440611e257"
+    },
+    {
+      "site": "kuopio",
+      "id": 101586,
+      "lat": 62.8926,
+      "lon": 27.6333,
+      "started": "2027-01-01T05:15:22.657Z",
+      "finished": "2027-01-01T05:15:23.648Z",
+      "eligible": true,
+      "station_used": 101586,
+      "forecasts": {
+        "fmi": {
+          "retrieved": "2027-01-01T05:15:22.769Z",
+          "issued": "2027-01-01T04:44:43Z"
+        },
+        "met": {
+          "retrieved": "2027-01-01T05:15:22.884Z",
+          "issued": "2027-01-01T04:28:18Z"
+        }
+      },
+      "adjusted": 120,
+      "fallback": 0,
+      "missing": 0,
+      "sha256": "e7e80de3379a6d759f5c64ce38b081c49caedf1e6e8e3079b3aa0559e734cf4f"
+    },
+    {
+      "site": "vaasa",
+      "id": 101485,
+      "lat": 63.0987,
+      "lon": 21.6394,
+      "started": "2027-01-01T05:15:31.736Z",
+      "finished": "2027-01-01T05:15:32.373Z",
+      "eligible": true,
+      "station_used": 101485,
+      "forecasts": {
+        "fmi": {
+          "retrieved": "2027-01-01T05:15:31.941Z",
+          "issued": "2027-01-01T04:44:43Z"
+        },
+        "met": {
+          "retrieved": "2027-01-01T05:15:32.075Z",
+          "issued": "2027-01-01T04:27:50Z"
+        }
+      },
+      "adjusted": 120,
+      "fallback": 0,
+      "missing": 0,
+      "sha256": "8abd48261b40118d86dcfa0d0bfd2a7adb8bf5fd19ee458736bc47d7e2b89787"
+    },
+    {
+      "site": "rovaniemi",
+      "id": 101928,
+      "lat": 66.4983,
+      "lon": 25.7088,
+      "started": "2027-01-01T05:15:40.457Z",
+      "finished": "2027-01-01T05:15:41.214Z",
+      "eligible": true,
+      "station_used": 101928,
+      "forecasts": {
+        "fmi": {
+          "retrieved": "2027-01-01T05:15:40.749Z",
+          "issued": "2027-01-01T04:44:43Z"
+        },
+        "met": {
+          "retrieved": "2027-01-01T05:15:40.762Z",
+          "issued": "2027-01-01T04:28:18Z"
+        }
+      },
+      "adjusted": 120,
+      "fallback": 0,
+      "missing": 0,
+      "sha256": "46451434cfa33f027b99aa468dbfb02815533d3d136432833021afd8cebd10af"
+    },
+    {
+      "site": "kilpisjarvi",
+      "id": 102016,
+      "lat": 69.0391,
+      "lon": 20.8138,
+      "started": "2027-01-01T05:15:49.296Z",
+      "finished": "2027-01-01T05:15:50.065Z",
+      "eligible": true,
+      "station_used": 102016,
+      "forecasts": {
+        "fmi": {
+          "retrieved": "2027-01-01T05:15:49.471Z",
+          "issued": "2027-01-01T04:44:43Z"
+        },
+        "met": {
+          "retrieved": "2027-01-01T05:15:49.570Z",
+          "issued": "2027-01-01T04:28:18Z"
+        }
+      },
+      "adjusted": 120,
+      "fallback": 0,
+      "missing": 0,
+      "sha256": "1a52dd238a657dc96a0b6ffd58c4316334743fde14691cfb6c35bb483efd8c23"
+    }
+  ]
+}

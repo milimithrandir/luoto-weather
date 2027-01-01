@@ -1,0 +1,395 @@
+{
+  "retrieved": "2027-01-01T05:09:57.322Z",
+  "fixed": {
+    "start": "2027-01-01T06:00:00Z",
+    "end": "2027-01-02T02:00:00Z",
+    "pooled": {
+      "possible": 147,
+      "n": 0,
+      "pending": 147,
+      "missingForecast": 0,
+      "missingReading": 0,
+      "fallback": 0,
+      "mae": {
+        "station": null,
+        "general": null,
+        "luoto": null,
+        "fmi": null,
+        "met": null
+      },
+      "bias": {
+        "station": null,
+        "general": null,
+        "luoto": null,
+        "fmi": null,
+        "met": null
+      }
+    },
+    "sites": {
+      "turku": {
+        "name": "Turku Artukainen",
+        "id": 100949,
+        "possible": 21,
+        "n": 0,
+        "pending": 21,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "tampere": {
+        "name": "Tampere Siilinkari",
+        "id": 101311,
+        "possible": 21,
+        "n": 0,
+        "pending": 21,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "oulu": {
+        "name": "Oulu Kaukovainio",
+        "id": 108040,
+        "possible": 21,
+        "n": 0,
+        "pending": 21,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "kuopio": {
+        "name": "Kuopio Savilahti",
+        "id": 101586,
+        "possible": 21,
+        "n": 0,
+        "pending": 21,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "vaasa": {
+        "name": "Vaasa Klemettilä",
+        "id": 101485,
+        "possible": 21,
+        "n": 0,
+        "pending": 21,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rovaniemi": {
+        "name": "Rovaniemi railway station",
+        "id": 101928,
+        "possible": 21,
+        "n": 0,
+        "pending": 21,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "kilpisjarvi": {
+        "name": "Enontekiö Kilpisjärvi",
+        "id": 102016,
+        "possible": 21,
+        "n": 0,
+        "pending": 21,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    }
+  },
+  "full": {
+    "start": "2027-01-01T06:00:00Z",
+    "end": "2027-01-06T05:00:00Z",
+    "pooled": {
+      "possible": 840,
+      "n": 0,
+      "pending": 840,
+      "missingForecast": 0,
+      "missingReading": 0,
+      "fallback": 0,
+      "mae": {
+        "station": null,
+        "general": null,
+        "luoto": null,
+        "fmi": null,
+        "met": null
+      },
+      "bias": {
+        "station": null,
+        "general": null,
+        "luoto": null,
+        "fmi": null,
+        "met": null
+      }
+    },
+    "sites": {
+      "turku": {
+        "name": "Turku Artukainen",
+        "id": 100949,
+        "possible": 120,
+        "n": 0,
+        "pending": 120,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "tampere": {
+        "name": "Tampere Siilinkari",
+        "id": 101311,
+        "possible": 120,
+        "n": 0,
+        "pending": 120,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "oulu": {
+        "name": "Oulu Kaukovainio",
+        "id": 108040,
+        "possible": 120,
+        "n": 0,
+        "pending": 120,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "kuopio": {
+        "name": "Kuopio Savilahti",
+        "id": 101586,
+        "possible": 120,
+        "n": 0,
+        "pending": 120,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "vaasa": {
+        "name": "Vaasa Klemettilä",
+        "id": 101485,
+        "possible": 120,
+        "n": 0,
+        "pending": 120,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rovaniemi": {
+        "name": "Rovaniemi railway station",
+        "id": 101928,
+        "possible": 120,
+        "n": 0,
+        "pending": 120,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "kilpisjarvi": {
+        "name": "Enontekiö Kilpisjärvi",
+        "id": 102016,
+        "possible": 120,
+        "n": 0,
+        "pending": 120,
+        "missingForecast": 0,
+        "missingReading": 0,
+        "fallback": 0,
+        "mae": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        },
+        "bias": {
+          "station": null,
+          "general": null,
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    }
+  }
+}
