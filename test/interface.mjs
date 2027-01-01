@@ -39,8 +39,8 @@ async function mock(route) {
   if (host === 'opendata-download-metfcst.smhi.se') {
     // Move all timestamps together to match the older Helsinki test clock.
     return send(
-      raw('smhi').replace(/2027-01-\d\dT\d\d:\d\d:\d\dZ/g, (s) =>
-        new Date(Date.parse(s) - 13 * HOUR).toISOString(),
+      raw('smhi-gust').replace(/2027-01-\d\dT\d\d:\d\d:\d\dZ/g, (s) =>
+        new Date(Date.parse(s) - 17 * HOUR).toISOString(),
       ),
     )
   }
@@ -595,19 +595,48 @@ try {
     return lines.map((line) => line.split(',')[col])
   }
   const temps = series(download, 'smhi_temperature_C')
-  assert.equal(temps.filter(Boolean).length, 67)
-  assert.equal(temps[0], '4.800')
+  assert.equal(temps.filter(Boolean).length, 66)
+  assert.equal(temps[0], '5.000')
   assert.equal(temps[56], '')
   await p.locator('.comparison .segments button').nth(1).click()
   const amounts = series(
     await csv(p, '.source-actions .soft-btn', 'smhi_precipitation_mm_next_hour'),
     'smhi_precipitation_mm_next_hour',
   )
-  assert.equal(amounts.filter(Boolean).length, 55)
-  assert.equal(amounts[1], '0.200')
+  assert.equal(amounts.filter(Boolean).length, 54)
+  assert.equal(amounts[1], '0.500')
   assert.equal(amounts[55], '')
   await audit(p, 'Compare, rain at 120 h')
-  mark('Comparison across all 120 hours and selected-model CSV download')
+  await p.locator('.comparison .segments button').nth(3).click()
+  assert.match(await p.locator('.gust-timing').innerText(), /peak gust/)
+  const peakCsv = await csv(p, '.source-actions .soft-btn', 'luoto_gust_ms_next_hour')
+  assert.equal(peakCsv.trim().split('\n').length, 121)
+  const peaks = series(peakCsv, 'smhi_gust_ms_at_time')
+  assert.equal(peaks.filter(Boolean).length, 66)
+  assert.equal(peaks[0], '9.900')
+  assert.equal(peaks[55], '')
+  assert.equal(peaks[57], '8.900')
+  assert.ok(series(peakCsv, 'met_gust_ms_at_time').filter(Boolean).length > 24)
+  assert.ok(series(peakCsv, 'fmi_gust_ms_next_hour').filter(Boolean).length > 24)
+  await p.locator('.compare-range input').focus()
+  await p.keyboard.press('Home')
+  for (const key of ['smhi', 'met']) {
+    const row = p.locator('label.source-row').filter({ has: p.locator('input[name="' + key + '"]') })
+    assert.equal(await row.locator('span').last().innerText(), '–')
+  }
+  assert.match(await p.locator('.selected-values').innerText(), /9.9 m\/s/)
+  const beforeGust = p.viewportSize()
+  await p.setViewportSize({ width: 320, height: 820 })
+  await widthCheck(p, 'Four variables and gust units in Compare')
+  await p.locator('.comparison').screenshot({ path: checksFolder + 'gust-chart.png' })
+  await audit(p, 'Gusts at valid time and hourly peaks in Compare')
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'Suomi' }).click()
+  await widthCheck(p, 'Four forecast variables in Finnish')
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'English', exact: true }).click()
+  await p.setViewportSize(beforeGust)
+  mark('Comparison across all 120 hours, gust timestamps, gaps and selected-model CSV download')
   await p.locator('nav [href="#accuracy"]').click()
   const studyPicker = p.locator('select[name="study"]')
   assert.equal(await studyPicker.inputValue(), 'windows')

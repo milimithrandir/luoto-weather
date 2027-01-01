@@ -61,3 +61,24 @@ test('SMHI is only requested when needed, shares a pending call and caches failu
   assert.notEqual(a, swedishForecast(HELSINKI, at + HOUR))
   assert.equal(fetch.mock.callCount(), 4)
 })
+
+test('The Helsinki 07:30 cycle gives hourly gusts at the forecast stamp, independent of rain', () => {
+  const data = JSON.parse(raw('smhi-gust'))
+  const now = Date.parse('2027-01-01T08:01:31Z')
+  const { reference, table } = parseSmhi(data, HELSINKI, now)
+  assert.equal(reference, Date.parse('2027-01-01T07:30:00Z'))
+  assert.match(smhiUrl(HELSINKI), /wind_speed_of_gust/)
+  assert.equal(table[start + 4 * HOUR].gust, 9.8)
+  assert.equal(table[start + 3 * HOUR].rain, 0.2)
+  assert.equal(table[start + 3 * HOUR].gust, undefined)
+  assert.equal(Object.values(table).filter((t) => t.gust != null).length, 89)
+  for (const s of data.timeSeries) assert.equal(s.data.wind_speed_of_gust, table[Date.parse(s.time)].gust)
+  data.timeSeries[0].data.wind_speed_of_gust = 9999
+  data.timeSeries[1].data.wind_speed_of_gust = 0
+  const gap = parseSmhi(data, HELSINKI, now).table
+  assert.equal(gap[start + 4 * HOUR].gust, undefined)
+  assert.equal(gap[start + 5 * HOUR].gust, 0)
+  assert.throws(() => parseSmhi({ ...data, createdTime: '2027-01-01T07:00:00Z' }, HELSINKI, now), /time/)
+  data.timeSeries[0].time = '2027-01-01T08:30:00Z'
+  assert.throws(() => parseSmhi(data, HELSINKI, now), /axis/)
+})

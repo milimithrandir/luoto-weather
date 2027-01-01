@@ -16,7 +16,11 @@ const defaults: Source[] = ['fmi', 'met', 'ifs']
 type Alternative = Source | 'smhi'
 type Key = Alternative | 'luoto'
 const label = (s: Key) => (s === 'luoto' ? 'Luoto' : s === 'smhi' ? 'SMHI SNOW' : sourceNames[s])
-const unitFor = (k: Metric) => (k === 'temp' ? '°C' : k === 'wind' ? 'm/s' : 'mm')
+type ComparisonMetric = Metric | 'gust'
+const unitFor = (k: ComparisonMetric) => (k === 'temp' ? '°C' : k === 'rain' ? 'mm' : 'm/s')
+// MET and SMHI publish gust values on their instant time axes. Keep the
+// raw time and avoid subtracting an hourly peak from an instant.
+const gustAtTime = (k: Key) => k === 'met' || k === 'smhi'
 type Props = ReportProps & { b: Bundle }
 type Row = { time: number; items: Partial<Record<Key, Fields>>; band?: number[] }
 export function compareRows({ r, b }: Pick<Props, 'r' | 'b'>, sweden?: SwedishForecast) {
@@ -31,11 +35,17 @@ export function compareRows({ r, b }: Pick<Props, 'r' | 'b'>, sweden?: SwedishFo
     return { time, items, band: h?.band }
   })
 }
-export function comparisonCsv(rows: Row[], keys: Key[], metric: Metric) {
+export function comparisonCsv(rows: Row[], keys: Key[], metric: ComparisonMetric) {
   const name =
     metric === 'temp' ? 'temperature_C' : metric === 'wind' ? 'wind_ms' : 'precipitation_mm_next_hour'
   return [
-    'valid_utc,' + keys.map((s) => s + '_' + name).join(','),
+    'valid_utc,' +
+      keys
+        .map(
+          (s) =>
+            s + '_' + (metric === 'gust' ? (gustAtTime(s) ? 'gust_ms_at_time' : 'gust_ms_next_hour') : name),
+        )
+        .join(','),
     ...rows.map((v) =>
       [
         new Date(v.time).toISOString(),
@@ -59,7 +69,7 @@ export function ComparePlot<K extends string>({
   rows: { time: number; items: Partial<Record<K, Fields>>; band?: number[] }[]
   title: (key: K) => string
   keys: K[]
-  metric: Metric
+  metric: ComparisonMetric
   lang: Lang
   index: number
   change: (n: number) => void
@@ -175,10 +185,12 @@ export function ComparePlot<K extends string>({
               const point = `${x(i)} ${y(n)}`
               const step = i - previous
               const sparse = (s === 'met' && step === 6) || (s === 'smhi' && (step === 3 || step === 6))
-              if (sparse && metric !== 'rain' && previous >= 0) {
+              if (sparse && metric !== 'rain' && metric !== 'gust' && previous >= 0) {
                 bridges += `M${x(previous)} ${y(rows[previous].items[s]![metric]!)}L${point}`
                 marks.push(<circle key={i} cx={x(i)} cy={y(n)} r="2.7" fill={hue} />)
               }
+              if (metric === 'gust' && (previous < 0 || step > 1) && !isNum(rows[i + 1]?.items[s]?.[metric]))
+                marks.push(<circle key={i} cx={x(i)} cy={y(n)} r="2.7" fill={hue} />)
               if (previous < 0 || i - previous > 1) line += 'M' + point
               else line += 'L' + point
               previous = i
@@ -254,7 +266,7 @@ export function ComparePlot<K extends string>({
   )
 }
 export function Compare({ r, b, lang, open }: Props) {
-  const [metric, setMetric] = useState<Metric>('temp'),
+  const [metric, setMetric] = useState<ComparisonMetric>('temp'),
     [picked, setPicked] = useState<Alternative[]>()
   const [snow, setSnow] = useState<{ url: string; value?: SwedishForecast }>()
   const url = smhiUrl(b.place)
@@ -297,7 +309,12 @@ export function Compare({ r, b, lang, open }: Props) {
           <h2>
             {fi ? 'Seuraavat 120 tuntia' : 'Next 120 hours'} · {unitFor(metric)}
           </h2>
-          <MetricSwitcher value={metric} lang={lang} choose={setMetric} />
+          <MetricSwitcher
+            value={metric}
+            lang={lang}
+            choose={setMetric}
+            chooseGust={() => setMetric('gust')}
+          />
         </div>
         <div className="keyline">
           {keys.map((s, k) => (
@@ -314,6 +331,13 @@ export function Compare({ r, b, lang, open }: Props) {
             </span>
           )}
         </div>
+        {metric === 'gust' && (
+          <p className="hint gust-timing">
+            {fi
+              ? 'Luoto arvioi alkavan tunnin voimakkaimman puuskan. MET Norway ja SMHI ilmoittavat puuskan tasatunnille. Niitä ei vähennetä Luodon tuntihuipusta.'
+              : 'Luoto estimates the peak gust in the hour starting at the selected time. MET Norway and SMHI timestamp gusts at the hour, so we omit their differences from Luoto.'}
+          </p>
+        )}
         {metric === 'rain' && keys.some((k) => r.omittedRain.includes(k)) && (
           <p className="notice">
             {fi
@@ -349,9 +373,13 @@ export function Compare({ r, b, lang, open }: Props) {
           ))}
         </div>
         <p className="hint">
-          {fi
-            ? 'Viivat yhdistävät julkaistut arvot. Katkoviivan kohdalla mittaväli on 3 tai 6 tuntia. Sademäärät näytetään vain tunnin jaksoilta.'
-            : 'Dashes connect forecasts three or six hours apart. Only one-hour precipitation totals are shown. Gaps stay blank in the CSV.'}
+          {metric === 'gust'
+            ? fi
+              ? 'Erilliset pisteet ovat yksittäisiä puuskaennusteita. Puuttuvat tunnit jätetään tyhjiksi myös CSV-tiedostossa.'
+              : 'Isolated dots are individual gust forecasts. Missing hours remain blank on the chart and in the CSV.'
+            : fi
+              ? 'Viivat yhdistävät julkaistut arvot. Katkoviivan kohdalla mittaväli on 3 tai 6 tuntia. Sademäärät näytetään vain tunnin jaksoilta.'
+              : 'Dashes connect forecasts three or six hours apart. Only one-hour precipitation totals are shown. Gaps stay blank in the CSV.'}
         </p>
       </section>
       <section className="panel source-list">
@@ -375,7 +403,8 @@ export function Compare({ r, b, lang, open }: Props) {
         {ordered.map((s) => {
           const chosen = others.includes(s),
             value = selected.items[s]?.[metric]
-          const diff = isNum(value) && isNum(base) ? value - base : undefined
+          const diff =
+            !(metric === 'gust' && gustAtTime(s)) && isNum(value) && isNum(base) ? value - base : undefined
           const hue = chosen ? palette[keys.indexOf(s)] : ''
           return (
             <label className="source-row" key={s}>

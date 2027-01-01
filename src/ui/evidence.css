@@ -841,3 +841,34 @@ select {
     grid-template-columns: minmax(90px, 33%) minmax(0, 1fr) 55px;
   }
 }
+
+.comparison .bench-tools {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.comparison .gust-timing {
+  margin-bottom: 12px;
+}
+@media (max-width: 640px) {
+  .comparison .bench-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .comparison .segments {
+    width: 100%;
+    min-width: 0;
+  }
+  .comparison .segments button {
+    padding-inline: 5px;
+    flex: auto;
+  }
+}
+@media (max-width: 450px) {
+  .comparison .segments button svg {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .comparison .segments button {
+    padding-inline: 3px;
+  }
+}

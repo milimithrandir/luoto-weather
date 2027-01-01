@@ -5,7 +5,7 @@ import { atHour, distance, HOUR, MIN } from '../core/time.ts'
 import type { ForecastTable, Place } from '../core/types.ts'
 
 const endpoint = 'https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point'
-const params = 'air_temperature,wind_speed,precipitation_amount_mean_deterministic'
+const params = 'air_temperature,wind_speed,wind_speed_of_gust,precipitation_amount_mean_deterministic'
 export function smhiUrl(p: Place) {
   return `${endpoint}/lon/${p.lon.toFixed(4)}/lat/${p.lat.toFixed(4)}/data.json?parameters=${params}`
 }
@@ -29,22 +29,26 @@ export function parseSmhi(input: SnowPoint, p: Place, at: number): SwedishForeca
     throw Error('Outside the SMHI grid')
   const reference = Date.parse(input.referenceTime),
     created = Date.parse(input.createdTime)
+  // SNOW can start at :30. Reference time timestamps the model cycle,
+  // while all individual valid times still land on the hour.
   if (
     ![reference, created].every((t) => isNum(t) && t <= at + 5 * MIN && at - t < 6 * HOUR) ||
-    reference % HOUR
+    created < reference
   )
     throw Error('SMHI forecast time is outside the permitted window')
   const table: ForecastTable = {}
   let previous = reference - HOUR
   for (const entry of input.timeSeries) {
     const t = Date.parse(entry.time)
-    if (!isNum(t) || t % HOUR || t <= previous) throw Error('Unexpected SMHI time axis')
+    if (!isNum(t) || t % HOUR || t < reference || t <= previous) throw Error('Unexpected SMHI time axis')
     previous = t
     const f = entry.data
     const temp = clean(f.air_temperature, -70, 55),
-      wind = clean(f.wind_speed, 0, 85)
+      wind = clean(f.wind_speed, 0, 85),
+      gust = clean(f.wind_speed_of_gust, 0, 120)
     if (isNum(temp) || isNum(wind)) table[t] = { temp, wind }
-    // Instantaneous temperature and wind are stamped at the valid time.
+    if (isNum(gust)) (table[t] ??= {}).gust = gust
+    // Temperature, wind and gusts are stamped at the valid time.
     // The accumulation ends then. A kg/m² equals a millimetre of water.
     const start = Date.parse(entry.intervalParametersStartTime)
     const rain = clean(f.precipitation_amount_mean_deterministic, 0, 250)

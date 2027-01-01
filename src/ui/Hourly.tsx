@@ -1,5 +1,14 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
-import { ArrowDown, ChevronLeft, ChevronRight, CloudRain, Droplet, Thermometer, Wind } from 'lucide-react'
+import {
+  ArrowDown,
+  ChevronLeft,
+  ChevronRight,
+  CloudRain,
+  Droplet,
+  Thermometer,
+  Wind,
+  WindArrowDown,
+} from 'lucide-react'
 import { WindowRisk } from './WindowRisk.tsx'
 import type { Bundle, Hour, Lang } from '../core/types.ts'
 import { clamp, isNum } from '../core/math.ts'
@@ -15,10 +24,12 @@ export function MetricSwitcher({
   lang,
   value,
   choose,
+  chooseGust,
 }: {
   lang: Lang
-  value: Metric
+  value: Metric | 'gust'
   choose: (k: Metric) => void
+  chooseGust?: () => void
 }) {
   const fi = lang === 'fi',
     labels = fi ? ['Lämpötila', 'Sade', 'Tuuli'] : ['Temperature', 'Rain', 'Wind']
@@ -40,12 +51,23 @@ export function MetricSwitcher({
           </button>
         )
       })}
+      {chooseGust && (
+        <button
+          type="button"
+          className={value === 'gust' ? 'active' : ''}
+          onClick={chooseGust}
+          aria-pressed={value === 'gust'}
+        >
+          <WindArrowDown size={15} />
+          {fi ? 'Puuskat' : 'Gusts'}
+        </button>
+      )}
     </div>
   )
 }
-export const metricValue = (v: number | undefined, key: Metric, lang: Lang, d = 1) => {
+export const metricValue = (v: number | undefined, key: Metric | 'gust', lang: Lang, d = 1) => {
   if (key === 'temp') return degree(v, lang, d)
-  if (key === 'wind') return windText(v, lang, d)
+  if (key === 'wind' || key === 'gust') return windText(v, lang, d)
   return amount(v, lang)
 }
 export const agreementText = (a: Hour['agreement'], l: Lang) => {
