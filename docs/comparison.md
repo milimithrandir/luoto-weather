@@ -2,7 +2,7 @@
 
 **Luoto had 17.4% lower mean absolute temperature error than MET Norway’s 1 km Nordic forecast in this 48-hour replay.** It also had lower temperature error than all eight qualifying model products on the hours shared across the full five days. These are historical results at one station. Wind and rain tell a different story at some leads.
 
-This page distinguishes the historical replay from the [January forecasts published in advance](#issued-forecasts). [Yle’s published comparison](https://yle.fi/a/74-20259000) groups provider scores by region. We could not recover the individual forecast values and times needed for a direct, paired comparison with Yle from that chart. The scores here do not rank the Yle, Yr or FMI apps.
+This page distinguishes the historical replay from the [January forecasts published in advance](#issued-forecasts). [Yle’s published comparison](https://yle.fi/a/74-20259000) groups provider scores by region. We could not recover the individual forecast values and times needed for a direct, paired comparison with Yle from that chart. [Ilma’s Helsinki table](https://ilma.io/accuracy/helsinki/) and its [published statistics](https://ilma.io/api/stats) also summarise different samples. Comparing these averages to our own would mix dates, locations or forecast times. The scores here do not rank the Yle, Yr or FMI apps.
 
 ## How to audit the comparison
 
@@ -14,7 +14,7 @@ The local temperature model was fit using observations through 23 September 2026
 
 ## A named operational forecast
 
-[MET Norway](https://docs.api.met.no/doc/locationforecast/FAQ) identifies its post-processed 1 km Nordic temperature forecast as a source of Locationforecast. We used the original forecast grids from [the MET archive](https://thredds.met.no/thredds/catalog/metpparchive/catalog.html). The API and Yr can apply additional processing and use different updates or altitudes.
+[MET Norway’s forecast documentation](https://github.com/metno/NWPdocs/wiki/MET-Nordic-dataset) identifies its post-processed 1 km Nordic product as the basis for forecasts on Yr. This grid supplies short-range temperature guidance to [Locationforecast](https://docs.api.met.no/doc/locationforecast/FAQ). We used the original forecast grids from [the MET archive](https://thredds.met.no/thredds/catalog/metpparchive/catalog.html). The API and Yr can apply additional processing and use different updates or altitudes.
 
 Both forecasts target central Helsinki at 60.1699° N, 24.9384° E. We checked them against the exact same hours at [FMI Helsinki Kaisaniemi](https://en.ilmatieteenlaitos.fi/open-data), station 100971, 0.68 km away. We sampled 84 consecutive forecast dates from 1 October through 23 December 2026. The cutoff on each date was 00:55 UTC. The first target was 01:00 UTC and the last was 00:00 UTC two days later.
 
@@ -41,6 +41,10 @@ MAE is the average absolute distance from the observed temperature. Luoto was cl
 **Uncertainty.** The estimated advantage was 0.119°C. The paired 95% resampling interval was **0.055 to 0.183°C** using seven-day blocks and **0.059 to 0.190°C** using 14-day blocks. Both cleared zero. We sampled whole blocks of issue dates 10,000 times, preserving all forecasts and observations together. There were only 12 weekly blocks or six two-week blocks. Shared weather patterns, repeated target hours and this particular autumn limit what the intervals say about future performance.
 
 **Location sensitivity.** The difference stayed positive with all three pre-specified alternatives. It was 0.115°C using bilinear interpolation, 0.108°C adjusting from the 27 m grid cell to the 40 m height of the point API, and 0.093°C at the cell nearest the station. These checks do not replace the primary result. See the [complete statistics](../artifacts/evaluation/archives/comparison.json).
+
+### Does the grid match the point forecast?
+
+The separate [point service check](../artifacts/evaluation/archives/point/) uses the identical coordinate and 48-hour selection. Across the first three saved updates between 31 December and 1 January, **144 of 144** grid values agreed with the point API at its 0.1°C precision. The mean absolute gap before rounding was 0.024°C. These are recent live grids, outside the four daily cycles stored long term. This checks the choice of cell independently of the weather. It cannot establish exact reproduction of the historical point service, a user-selected altitude or Yr’s display.
 
 ## Five-day comparison on common hours
 

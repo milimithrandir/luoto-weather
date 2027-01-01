@@ -108,6 +108,7 @@ unzip Luoto-verification.zip
 node scripts/compare-inputs.mjs --check
 .venv/bin/python calibration/test_comparison.py
 .venv/bin/python calibration/comparison.py
+.venv/bin/python calibration/locationforecast.py
 npm run test:archive
 .venv/bin/python calibration/replay.py
 node scripts/daily.mjs

@@ -1,6 +1,6 @@
 // An independent check of the committed comparison, implemented separately
 // from the Python scorer. Inputs are data files only. No live requests.
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -265,3 +265,59 @@ console.log(
   board.length,
   'model comparisons directly from the archived rows.',
 )
+
+// Separate check of whether the grid is representative of the point API.
+// This calculation uses neither station readings nor Luoto forecasts.
+const published = await csv('point/values.csv')
+let rowIndex = 0,
+  live = 0,
+  archived = 0
+for (const name of (await readdir(dir + 'point')).filter((n) => n.endsWith('.json.gz')).sort()) {
+  const source = JSON.parse(await read('point/' + name))
+  const target = JSON.parse(source.api)
+  assert.deepEqual(target.geometry.coordinates, [HELSINKI.lon, HELSINKI.lat, 40])
+  const meta = target.properties.meta
+  assert.equal(meta.units.air_temperature, 'celsius')
+  const t0 = Math.floor(Date.parse(meta.updated_at) / HOUR) * HOUR
+  const tag = iso(t0).slice(0, 13).replaceAll('-', '') + 'Z'
+  assert.equal(name, tag + '.json.gz')
+  const points = new Map(
+    target.properties.timeseries.map((h) => [Date.parse(h.time), h.data.instant.details.air_temperature]),
+  )
+  assert.ok(source.grids.recent)
+  for (const [stream, g] of Object.entries(source.grids)) {
+    assert.ok(['recent', 'archive'].includes(stream))
+    assert.ok(g.subset.includes('met_forecast_1_0km_nordic_' + tag + '.nc'))
+    assert.equal(+g.subset.match(/forecast_reference_time, ([^\n]+)/)[1] * 1000, t0)
+    const grid = new Map()
+    for (const [, hour, value] of g.subset.matchAll(/^\[(\d+)\]\[1\], [^,]+, ([^\n]+)$/gm)) {
+      grid.set(+hour, Number(value) - 273.15)
+    }
+    assert.equal(grid.size, 49)
+    for (let i = 1; i <= 48; i++) {
+      const time = t0 + i * HOUR
+      const value = grid.get(i),
+        api = points.get(time)
+      const row = published[rowIndex++]
+      assert.equal(row.cycle, tag)
+      assert.equal(row.stream, stream)
+      assert.equal(+row.hour, i)
+      assert.equal(Date.parse(row.valid), time)
+      assert.equal(row.updated, meta.updated_at)
+      assert.ok(g.metadata.includes('Created ' + row.created))
+      close(value, row.nearest_c, 5.1e-7)
+      if (!Number.isFinite(api)) {
+        assert.equal(row.point_c + row.abs_gap_c + row.agrees_at_one_decimal, '')
+        continue
+      }
+      close(api, row.point_c)
+      close(Math.abs(value - api), row.abs_gap_c, 5.1e-7)
+      assert.equal(+row.agrees_at_one_decimal, Number(+value.toFixed(1) === api))
+      if (stream === 'recent') live++
+      else archived++
+    }
+  }
+}
+assert.equal(rowIndex, published.length)
+assert.ok(live >= 144)
+console.log('Verified point service matches against', live, 'recent and', archived, 'archived grid values.')
