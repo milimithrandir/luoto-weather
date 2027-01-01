@@ -84,6 +84,16 @@ for (const hour of issues) {
   const input = JSON.parse(gunzipSync(await readFile(file + '.json.gz')))
   const value = await open(file + '.json')
   const output = forecast(hour, input, Date.parse(value.issued))
+  // Keep the published numbers for scoring. Transcendental functions in
+  // the local wind fit can round differently between JS architectures.
+  for (const [i, row] of output.rows.entries()) {
+    const original = value.rows[i].triple[0]
+    if (row.key !== 'wind' || original === row.triple[0]) continue
+    const speed = row.triple[0]
+    assert.ok(isNum(original) && isNum(speed) && Math.abs(original - speed) <= 2e-12)
+    for (const threshold of thresholds.wind) assert.equal(speed >= threshold, original >= threshold)
+    row.triple[0] = original
+  }
   assert.deepEqual(value, output)
   for (const row of value.rows)
     targets.push({ key: row.key, t: Date.parse(row.t), end: Date.parse(row.end), triple: row.triple })
