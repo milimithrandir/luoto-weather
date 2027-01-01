@@ -1638,3 +1638,102 @@ footer .external {
     margin: 0;
   }
 }
+
+.window-risk .risk-compare {
+  border-top: 1px solid #dfe7ef;
+  padding-top: 5px;
+  margin-top: 15px;
+}
+.risk-compare + .risk-about {
+  margin-top: 0;
+}
+.risk-compare table {
+  width: 100%;
+  border-spacing: 0 4px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.risk-compare caption {
+  margin: 3px 0 6px;
+  text-align: left;
+  font-size: 12px;
+}
+.risk-compare th {
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.35;
+}
+.risk-compare th span {
+  color: var(--text);
+  font-weight: 660;
+  white-space: nowrap;
+}
+.risk-compare tbody th,
+.risk-compare thead th:first-child {
+  width: 24%;
+  text-align: left;
+}
+.risk-compare th button {
+  display: block;
+  color: var(--link);
+  padding: 6px 5px;
+  white-space: nowrap;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 32px;
+}
+.risk-compare tbody tr {
+  position: relative;
+}
+.risk-compare tbody button:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.risk-compare tr:hover button:not(:disabled) {
+  text-decoration: underline;
+}
+.risk-compare button[aria-pressed='true'] {
+  background: var(--link);
+  color: white;
+}
+.risk-compare button:disabled {
+  color: var(--sub);
+}
+.risk-compare td {
+  padding: 0 3px;
+  width: 25%;
+}
+.risk-compare td span {
+  display: block;
+  background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--risk) 19%, white),
+      color-mix(in srgb, var(--risk) 19%, white)
+    )
+    no-repeat left white;
+  padding: 6px 8px;
+  border-radius: 5px;
+  color: var(--text);
+  font-weight: 620;
+}
+.risk-compare .is-active td span {
+  box-shadow: inset 0 0 0 1px var(--risk);
+}
+@media (max-width: 420px) {
+  .risk-compare th button {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .risk-compare th {
+    font-size: 11.5px;
+  }
+  .risk-compare td {
+    padding: 0 2px;
+  }
+  .risk-compare td span {
+    padding-inline: 3px;
+  }
+}

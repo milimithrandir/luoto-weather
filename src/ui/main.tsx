@@ -296,7 +296,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle, choose }: Re
           </section>
         )}
       </main>
-      {r && <PrintReport r={r} lang={lang} />}
+      {r && b && <PrintReport r={r} b={b} lang={lang} />}
       <Footer r={r} lang={lang} open={open} />
       {sheet === 'warnings' ? (
         <Warnings r={r} lang={lang} close={close} />

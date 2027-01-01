@@ -2,73 +2,120 @@ import { useMemo } from 'react'
 import { ChevronDown, Droplet, Wind } from 'lucide-react'
 import type { Bundle, Lang, Report } from '../core/types.ts'
 import { isNum } from '../core/math.ts'
-import { atHour, clock, HOUR, localDate, offset, weekday } from '../core/time.ts'
-import { screenedBundle } from '../core/quality.ts'
-import { windowEstimates, windowEvents } from '../core/windowRisk.ts'
-import fit from '../../artifacts/evaluation/windows/coefficients.json' with { type: 'json' }
-import verdict from '../../artifacts/evaluation/windows/results.json' with { type: 'json' }
+import { atHour, clock, HOUR, weekday } from '../core/time.ts'
 import { chance, num } from './format.ts'
 import { External } from './Shell.tsx'
+import { offered, periodRange, periodReader, riskLabels, type Period } from './periods.ts'
 
-function range(start: number, lang: Lang) {
-  const end = start + 3 * HOUR
-  const changed = offset(start) !== offset(end)
-  const label = (t: number) => clock(t) + (changed ? ' UTC+' + offset(t) / 60 : '')
+type RangeProps = { lang: Lang; selected: number; options: number[]; choose: (start: number) => void }
+function CompareTimes({
+  lang,
+  periods,
+  selected,
+  choose,
+}: Omit<RangeProps, 'options'> & { periods: Period[] }) {
+  const fi = lang === 'fi'
+  if (periods.length < 2) return null
+  const titles = riskLabels(lang)
   return (
-    weekday(start, lang, true) +
-    ' ' +
-    label(start) +
-    '–' +
-    (localDate(start) === localDate(end) ? '' : weekday(end, lang, true) + ' ') +
-    label(end)
+    <details className="risk-compare">
+      <summary>
+        {fi ? 'Vertaile ajankohtia' : 'Compare times'} <ChevronDown size={14} />
+      </summary>
+      <table>
+        <caption>
+          {fi
+            ? 'Valitse aloitusaika. Luvut kertovat kolmen tunnin jakson todennäköisyydet.'
+            : 'Choose a start time. Each row gives the chances over three hours.'}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{fi ? 'Alkaa' : 'From'}</th>
+            {offered.map((k) => (
+              <th key={k} scope="col" className={'risk-' + k}>
+                {k === 'breeze' ? (fi ? 'Tuuli' : 'Wind') : fi ? 'Sade' : 'Precip.'}
+                <br />
+                <span>
+                  {k === 'wet' ? '≥' + num(0.1, lang, 1) + ' mm' : k === 'one' ? '≥1 mm' : '≥6 m/s'}
+                </span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {periods.map(({ start, probabilities }) => (
+            <tr key={start} className={start === selected ? 'is-active' : ''}>
+              <th scope="row">
+                <button
+                  type="button"
+                  disabled={!Object.keys(probabilities).length}
+                  aria-label={periodRange(start, lang)}
+                  aria-pressed={start === selected}
+                  onClick={() => choose(start)}
+                >
+                  {weekday(start, lang, true)} {clock(start)}
+                </button>
+              </th>
+              {offered.map((k) => {
+                const p = probabilities[k]
+                return (
+                  <td key={k} className={'risk-' + k} title={titles[k] + ' · ' + chance(p, lang)}>
+                    <span style={{ backgroundSize: (p ?? 0) + '% 100%' }}>{chance(p, lang)}</span>
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
   )
 }
 
-export function WindowRisk({ b, r, lang, selected }: { b: Bundle; r: Report; lang: Lang; selected: number }) {
+export function WindowRisk({ b, r, lang, selected, options, choose }: { b: Bundle; r: Report } & RangeProps) {
   const fi = lang === 'fi'
   const start = Math.max(selected, atHour(r.at) + HOUR)
-  const values = useMemo(() => {
-    if (r.stale) return {}
-    const { members } = screenedBundle(b, r.omittedRain)
-    return windowEstimates(fit, r.place, members, r.at, start)
-  }, [b, r, start])
-  if (!Object.keys(values).length) return null
-  const titles = {
-    wet: (fi ? 'Sade' : 'Precip.') + ' ≥' + num(0.1, lang, 1) + ' mm',
-    one: (fi ? 'Sade' : 'Precip.') + ' ≥1 mm',
-    breeze: (fi ? 'Tuuli' : 'Wind') + ' ≥6 m/s',
-  }
+  const read = useMemo(() => periodReader(b, r), [b, r])
+  const values = read(start).probabilities
+  const titles = riskLabels(lang)
+  const periods = options.map(read)
+  if (!Object.keys(values).length && !periods.some((p) => Object.keys(p.probabilities).length)) return null
   return (
     <section className="window-risk">
       <div aria-live="polite" aria-atomic="true">
         <div className="window-title">
           <h3>{fi ? 'Sade ja tuuli · 3 t' : 'Rain and wind · 3 h'}</h3>
-          <span>{range(start, lang)}</span>
+          <span>{periodRange(start, lang)}</span>
         </div>
-        <dl>
-          {windowEvents.map((event) => {
-            const wind = event === 'breeze'
-            if (!(wind ? verdict.offer.wind : verdict.offer.rain)) return null
-            const estimate = values[event]?.model
-            const p = isNum(estimate) ? 100 * estimate : undefined
-            return (
-              <div key={event} className={'risk-' + event}>
-                <dt>{titles[event]}</dt>
-                <dd>
-                  {wind ? <Wind size={17} /> : <Droplet size={15} fill="currentColor" />}
-                  {chance(p, lang)}
-                </dd>
-                {isNum(p) && (
-                  <dd aria-hidden="true" className="risk-size">
-                    <i style={{ width: p + '%' }} />
+        {!Object.keys(values).length ? (
+          <p className="hint">
+            {fi ? 'Tälle jaksolle ei ole riittävästi tietoja.' : 'Too few inputs for this period.'}
+          </p>
+        ) : (
+          <dl>
+            {offered.map((event) => {
+              const wind = event === 'breeze'
+              const p = values[event]
+              return (
+                <div key={event} className={'risk-' + event}>
+                  <dt>{titles[event]}</dt>
+                  <dd>
+                    {wind ? <Wind size={17} /> : <Droplet size={15} fill="currentColor" />}
+                    {chance(p, lang)}
                   </dd>
-                )}
-              </div>
-            )
-          })}
-        </dl>
+                  {isNum(p) && (
+                    <dd aria-hidden="true" className="risk-size">
+                      <i style={{ width: p + '%' }} />
+                    </dd>
+                  )}
+                </div>
+              )
+            })}
+          </dl>
+        )}
       </div>
-      <details>
+      <CompareTimes periods={periods} selected={start} choose={choose} lang={lang} />
+      <details className="risk-about">
         <summary>
           {fi ? 'Mitä prosentit kertovat?' : 'What do the chances mean?'} <ChevronDown size={14} />
         </summary>

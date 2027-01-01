@@ -159,11 +159,71 @@
   .paper-days .paper-fine {
     margin-top: 9px;
   }
-  .print-strip svg {
+  .paper-periods {
+    border-spacing: 0;
     width: 100%;
-    display: block;
     margin-top: 8px;
+    table-layout: fixed;
+    text-align: center;
+    font-size: 9pt;
+    line-height: 1.28;
+  }
+  .paper-periods tr > :first-child {
+    width: 113px;
+    text-align: left;
+    padding-left: 6px;
+  }
+  .paper-periods :is(th, td) {
+    padding: 3px 0;
+    font-weight: 580;
+  }
+  .paper-periods thead {
+    color: #234e78;
+    background: #e8f2fd;
+  }
+  .paper-periods thead th {
+    padding-block: 4px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .paper-wind {
+    color: #125f61;
+  }
+  .paper-wind td {
+    padding-block: 5px 2px;
+  }
+  .paper-wind strong {
+    color: #183657;
+  }
+  .paper-graph td {
+    padding-block: 0;
+    vertical-align: top;
+    position: relative;
+  }
+  .paper-graph span {
+    display: block;
+    font-size: 8.6pt;
+  }
+  .paper-graph span:last-child {
+    position: absolute;
+    bottom: 0;
+    left: 6px;
+  }
+  .paper-graph svg {
+    display: block;
+    width: 100%;
     overflow: visible;
+  }
+  .paper-amount,
+  .paper-chance th {
+    color: #155399;
+  }
+  .paper-chance.risk-breeze th {
+    color: #125f61;
+  }
+  .paper-chance td {
+    border-left: 1px solid white;
+    border-top: 1px solid white;
   }
   .paper-alert {
     border-left: 3px solid #cf932c;
@@ -191,6 +251,38 @@
     border-top: 1px solid #bdcede;
     margin-top: 15px;
     padding-top: 10px;
+  }
+  /* Leave room for several hazard lines on a single A4 sheet. */
+  .print-report:has(.paper-alert p:nth-of-type(2), .paper-ice)
+    :is(.paper-days, .print-strip, .paper-alert, .paper-credit) {
+    margin-top: 12px;
+  }
+  .print-report:has(.paper-ice) .paper-current {
+    padding-block: 9px 5px;
+  }
+  .print-report:has(.paper-ice) .paper-current svg {
+    width: 44px;
+    height: 44px;
+  }
+  .print-report:has(.paper-ice) .paper-days {
+    padding-top: 10px;
+  }
+  .print-report:has(.paper-ice) .paper-outlook {
+    margin: 4px 0 7px;
+  }
+  .print-report:has(.paper-ice) .paper-icon svg {
+    height: 24px;
+    width: 24px;
+  }
+  .print-report:has(.paper-ice) .paper-days tbody :is(td, th) {
+    padding-top: 3px;
+  }
+  .print-report:has(.paper-ice) .paper-days .day-notes td {
+    padding-block: 0 4px;
+    line-height: 1.26;
+  }
+  .print-report:has(.paper-ice) .paper-periods .paper-chance :is(td, th) {
+    padding-block: 2px;
   }
   .paper-credit a {
     color: #325480;

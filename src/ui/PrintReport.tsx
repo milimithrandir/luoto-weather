@@ -1,103 +1,143 @@
-import type { Day, Lang, Report } from '../core/types.ts'
+import type { Bundle, Day, Lang, Report } from '../core/types.ts'
 import { isNum } from '../core/math.ts'
-import { HOUR, atHour, clock, dayMonth, formatted, localDate, weekday } from '../core/time.ts'
+import { HOUR, clock, dayMonth, formatted, localDate, weekday } from '../core/time.ts'
 import { outdoorWindow } from '../core/outdoor.ts'
 import { bySeverity } from '../core/warnings.ts'
 import { Brand, WeatherIcon } from './icons.tsx'
 import { amount, briefDate, chance, degree, describe, headline, num, windText } from './format.ts'
 import { freezingPeriods, iceTimes, outlook, wettestPeriod } from './outlook.ts'
+import { nextPeriods, periodReader, riskLabels, offered, periodRange } from './periods.ts'
 import { warningLink } from './Shell.tsx'
 
 type Props = { r: Report; lang: Lang }
 
-function TimeStrip({ r, lang }: Props) {
+function TimeStrip({ b, r, lang }: Props & { b: Bundle }) {
   const fi = lang === 'fi'
-  const table = new Map(r.hours.map((h) => [h.time, h]))
-  const buckets = Array.from({ length: 8 }, (_, i) => {
-    const start = atHour(r.at) + (1 + i * 3) * HOUR
-    const rows = [0, 1, 2].map((j) => table.get(start + j * HOUR))
-    const peak = (key: 'wind' | 'gust') => {
-      const values = rows.map((h) => h?.[key])
-      if (values.every(isNum)) return Math.max(...values)
-    }
-    const rain = rows.map((h) => h?.rain)
-    return {
-      start,
-      wind: peak('wind'),
-      gust: peak('gust'),
-      rain: rain.every(isNum) ? rain.reduce((a, b) => a + b, 0) : undefined,
-    }
-  })
+  const buckets = nextPeriods(periodReader(b, r), r.at)
+  const risks = offered.filter((k) => buckets.some((v) => isNum(v.probabilities[k])))
+  const labels = riskLabels(lang)
   if (!buckets.some((v) => isNum(v.wind) || isNum(v.gust) || isNum(v.rain))) return null
   const maxSpeed = Math.max(4, ...buckets.flatMap((v) => [v.wind ?? 0, v.gust ?? 0]))
   const maxRain = Math.max(0.5, ...buckets.map((v) => v.rain ?? 0))
-  const x = (i: number) => 42 + 86 * i
-  const y = (speed: number) => 65 - (36 * speed) / maxSpeed
-  const description = fi
-    ? 'Kovin keskituuli / puuskat (m/s) ja sademäärä 3 tunnin jaksoissa'
-    : 'Peak wind / gusts (m/s) and total precipitation per 3 hours'
+  const x = (i: number) => 36 + 72 * i
+  const y = (speed: number) => 36 - (31 * speed) / maxSpeed
   return (
     <section className="print-strip">
       <div className="print-line">
         <h3>{fi ? 'Seuraavat 24 tuntia' : 'Next 24 hours'}</h3>
-        <span>{description}</span>
+        <span>
+          {fi
+            ? 'Kukin sarake kattaa kolme tuntia aloitusajasta.'
+            : 'Each column covers three hours from the time shown.'}
+        </span>
       </div>
-      <svg viewBox="0 0 686 131" role="img" aria-label={description}>
-        <path d="M0 94H686" stroke="#bfd5e6" />
-        {buckets.map(({ start, wind, gust, rain }, i) => {
-          const previous = buckets[i - 1]
-          const crosses = !!i && localDate(start) !== localDate(previous.start)
-          const height = isNum(rain) && rain > 0 ? Math.max(1, (rain * 21) / maxRain) : 0
-          return (
-            <g key={start} textAnchor="middle">
-              {crosses && <path d={`M${x(i) - 43} 3v126`} stroke="#8da4ba" strokeDasharray="3 3" />}
-              <text x={x(i)} y={16} fontWeight={650} fontSize={13.5} fill="#155d66">
-                {num(wind, lang, 1)} /{' '}
-                <tspan fill="#183657" fontWeight={720}>
-                  {num(gust, lang, 0)}
-                </tspan>
-              </text>
-              {(['wind', 'gust'] as const).map((key) => {
-                const speed = buckets[i][key],
-                  last = previous?.[key]
-                if (!isNum(speed)) return null
-                const dashed = key === 'gust',
-                  stroke = dashed ? '#183657' : '#0c7975'
+      <table className="paper-periods">
+        <thead>
+          <tr>
+            <th scope="col">{fi ? 'Alkaa' : 'From'}</th>
+            {buckets.map(({ start }, i) => {
+              const day = i === 0 || localDate(start) !== localDate(buckets[i - 1].start)
+              return (
+                <th scope="col" key={start} aria-label={periodRange(start, lang)}>
+                  {(day ? weekday(start, lang, true) + ' ' : '') + clock(start)}
+                </th>
+              )
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="paper-wind">
+            <th scope="row">{fi ? 'Tuuli / puuskat' : 'Wind / gusts'}</th>
+            {buckets.map(({ wind, gust, start }) => (
+              <td key={start}>
+                {num(wind, lang, 1)} / <strong>{num(gust, lang, 0)}</strong>
+              </td>
+            ))}
+          </tr>
+          <tr className="paper-graph" aria-hidden="true">
+            <td>
+              <span>{fi ? 'Huiput, m/s' : 'Peaks, m/s'}</span>
+              <span>{fi ? 'Sade, mm' : 'Precip., mm'}</span>
+            </td>
+            <td colSpan={8}>
+              <svg viewBox="0 0 576 65">
+                <path d="M0 64H576" stroke="#bfd5e6" />
+                {buckets.map(({ start, rain }, i) => {
+                  const previous = buckets[i - 1]
+                  const crosses = i > 0 && localDate(start) !== localDate(previous.start)
+                  const height = isNum(rain) && rain > 0 ? Math.max(1, (rain * 19) / maxRain) : 0
+                  return (
+                    <g key={start}>
+                      {crosses && <path d={`M${x(i) - 36} 0v64`} stroke="#8da4ba" strokeDasharray="3 3" />}
+                      {(['wind', 'gust'] as const).map((key) => {
+                        const speed = buckets[i][key],
+                          last = previous?.[key]
+                        if (!isNum(speed)) return null
+                        const dashed = key === 'gust',
+                          stroke = dashed ? '#183657' : '#0c7975'
+                        return (
+                          <g key={key}>
+                            {isNum(last) && (
+                              <line
+                                x1={x(i - 1)}
+                                x2={x(i)}
+                                y1={y(last)}
+                                y2={y(speed)}
+                                stroke={stroke}
+                                strokeWidth={dashed ? 1.6 : 2}
+                                strokeDasharray={dashed ? '4 3' : undefined}
+                              />
+                            )}
+                            <circle
+                              cx={x(i)}
+                              cy={y(speed)}
+                              r={2.9}
+                              stroke={stroke}
+                              strokeWidth={1.6}
+                              fill={dashed ? 'white' : stroke}
+                            />
+                          </g>
+                        )
+                      })}
+                      <rect x={x(i) - 13} y={64 - height} width={26} height={height} rx={2} fill="#3586da" />
+                    </g>
+                  )
+                })}
+              </svg>
+            </td>
+          </tr>
+          <tr className="paper-amount">
+            <th scope="row">{fi ? 'Sademäärä' : 'Precipitation'}</th>
+            {buckets.map((v) => (
+              <td key={v.start}>{amount(v.rain, lang)}</td>
+            ))}
+          </tr>
+          {risks.map((key) => (
+            <tr key={key} className={'paper-chance risk-' + key}>
+              <th scope="row">{labels[key]}</th>
+              {buckets.map(({ start, probabilities }) => {
+                const p = probabilities[key]
                 return (
-                  <g key={key}>
-                    {isNum(last) && (
-                      <line
-                        x1={x(i - 1)}
-                        x2={x(i)}
-                        y1={y(last)}
-                        y2={y(speed)}
-                        stroke={stroke}
-                        strokeWidth={dashed ? 1.6 : 2}
-                        strokeDasharray={dashed ? '4 3' : undefined}
-                      />
-                    )}
-                    <circle
-                      cx={x(i)}
-                      cy={y(speed)}
-                      r={3.1}
-                      stroke={stroke}
-                      strokeWidth={1.7}
-                      fill={dashed ? 'white' : stroke}
-                    />
-                  </g>
+                  <td
+                    key={start}
+                    style={{
+                      backgroundColor: isNum(p)
+                        ? 'rgba(' +
+                          (key === 'breeze' ? '15,138,121' : '39,121,217') +
+                          ',' +
+                          (0.035 + p * 0.00195) +
+                          ')'
+                        : undefined,
+                    }}
+                  >
+                    {chance(p, lang)}
+                  </td>
                 )
               })}
-              <rect x={x(i) - 16} y={94 - height} width={32} height={height} rx={2} fill="#3586da" />
-              <text x={x(i)} y={109} fontSize={12} fontWeight={570} fill="#1857a1">
-                {amount(rain, lang)}
-              </text>
-              <text x={x(i)} y={128} fontSize={12.5} fontWeight={600} fill="#435972">
-                {(crosses || i === 0 ? weekday(start, lang, true) + ' ' : '') + clock(start)}
-              </text>
-            </g>
-          )
-        })}
-      </svg>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   )
 }
@@ -180,7 +220,7 @@ function DayLine({ d, lang, r }: { d: Day; lang: Lang; r: Report }) {
   )
 }
 
-export function PrintReport({ r, lang }: Props) {
+export function PrintReport({ r, b, lang }: Props & { b: Bundle }) {
   const fi = lang === 'fi',
     h = r.current
   const date = formatted(r.at, lang, { day: 'numeric', month: 'long', year: 'numeric' })
@@ -261,7 +301,7 @@ export function PrintReport({ r, lang }: Props) {
                 : '. They have not been checked against warnings, which were unavailable.')}
         </p>
       </section>
-      <TimeStrip r={r} lang={lang} />
+      <TimeStrip r={r} b={b} lang={lang} />
       <section className="paper-alert">
         <h3>
           {fi ? 'FMI:n varoitukset' : 'FMI warnings'}

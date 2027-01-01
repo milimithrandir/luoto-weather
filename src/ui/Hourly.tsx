@@ -414,7 +414,23 @@ export function Hourly({ r, day, lang, open, b }: DayProps & { b: Bundle }) {
           choose={(i) => setChosen(hours[i].time)}
         />
       </div>
-      {metric !== 'temp' && <WindowRisk b={b} r={r} lang={lang} selected={hours[focus].time} />}
+      {metric !== 'temp' && (
+        <WindowRisk
+          b={b}
+          r={r}
+          lang={lang}
+          selected={hours[focus].time}
+          options={all
+            .filter((h, i) => h.time > r.at && (i - Number(day.isToday)) % 3 === 0)
+            .map((h) => h.time)}
+          choose={(time) => {
+            const i = all.findIndex((h) => h.time === time)
+            if (i < 0) return
+            setChosen(time)
+            setStart(Math.min(i, last))
+          }}
+        />
+      )}
       <HourDetails h={hours[focus]} lang={lang} open={open} at={r.at} />
     </section>
   )
