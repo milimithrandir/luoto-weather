@@ -4,6 +4,10 @@ A five-day weather report for Finland. Luoto opens in Helsinki in English. Searc
 
 **[Download the latest release](https://github.com/milimithrandir/luoto-weather/releases/latest)** · [How forecasts are checked](docs/verification.md) · [Data, terms and credits](DATA.md)
 
+![Helsinki forecast with a five-day outlook, traffic weather warning and local radar](docs/luoto.png)
+
+Helsinki on 1 January 2027. Radar from FMI, map from OpenFreeMap and OpenMapTiles, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). [Full credits](DATA.md).
+
 ## Read the forecast
 
 - **Forecast** shows station conditions, a short outlook and five Finnish calendar days. Today covers the hours left until midnight. Pick a day to see the wettest period, wind, daylight, air quality and a suggested one-, two- or three-hour window. Select **Daylight only** to keep the whole period between sunrise and sunset. Luoto excludes known warning times. Where available, you can also check air quality measurements from a nearby station against the model outlook.
@@ -20,7 +24,7 @@ Press `/` or `⌘K` to search. Use the arrow keys to inspect hours. On the radar
 
 ## Run it
 
-**macOS 14.5 or later** — Unzip `Luoto-mac.zip` and open Luoto. The app contains the interface and a narrow network bridge for MET Norway and FMI warnings. The local build has an ad hoc signature and lacks Apple notarization. You can also build from source with the Apple command line tools.
+**macOS 14.5 or later** — Unzip `Luoto-mac.zip` and open Luoto. The app contains the interface and a narrow network bridge for MET Norway and FMI warnings. The build has an ad hoc signature and lacks Apple notarization. Choose a new filename when exporting CSV data. You can also build from source with the Apple command line tools.
 
 **Other platforms** — Open `Luoto.html` in a modern browser. It can update most feeds directly. A file opened locally cannot refresh MET Norway or the official warning feed. Check [FMI warnings](https://en.ilmatieteenlaitos.fi/warnings) directly. Run the snapshot command below to embed a new set of forecasts and rebuild the file.
 
@@ -49,7 +53,7 @@ npm run report
 
 `npm run report` renders the saved Helsinki snapshot as English and Finnish A4 PDFs in `artifacts/reports`. Refresh the snapshot first for the latest conditions.
 
-The interface tests use saved public feed responses and a fixed clock. To use an existing Chromium installation, set `CHROME_BIN` to its executable. On macOS, `npm run test:mac` checks the native app. The `-- --cold` option exercises a fresh network load.
+The interface tests use saved public feed responses and a fixed clock. The verification command also runs `npm run test:field`. It reconstructs the eight issued forecasts from frozen inputs, then recalculates the error table and hourly pairs from archived measurements. These checks work offline. To use an existing Chromium installation, set `CHROME_BIN` to its executable. On macOS, `npm run test:mac` checks the native app. The `-- --cold` option exercises a fresh network load.
 
 ## What the numbers mean
 
