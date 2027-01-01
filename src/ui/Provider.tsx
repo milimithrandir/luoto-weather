@@ -3,6 +3,8 @@ import { OtherElements, PointCheck } from './OtherElements.tsx'
 import weather from '../../artifacts/evaluation/archives/elements/results.json' with { type: 'json' }
 import { StationStudy } from './StationStudy.tsx'
 import stations from '../data/regions.json' with { type: 'json' }
+import { RiskStudy } from './RiskStudy.tsx'
+import rainData from '../data/rainRisk.json' with { type: 'json' }
 import { InstrumentStudy } from './InstrumentStudy.tsx'
 import instrumentData from '../../artifacts/evaluation/instruments/scores.json' with { type: 'json' }
 import { FieldStudy } from './FieldStudy.tsx'
@@ -415,6 +417,7 @@ export function Tests({ lang, children, place }: { lang: Lang; place: Place; chi
           <option value="nordic">{fi ? 'MET Norway · 48 tuntia' : 'MET Norway · 48 hours'}</option>
           <option value="common">{fi ? 'Mallit · viisi päivää' : 'Models · five days'}</option>
           <option value="stations">{fi ? 'Asemat · lämpötila' : 'Stations · temperature'}</option>
+          <option value="rain-risk">{fi ? 'Sateen todennäköisyys' : 'Rain probabilities'}</option>
           <option value="field">{fi ? 'Julkaistut · 8 paikkakuntaa' : 'Issued · 8 locations'}</option>
           <option value="instruments">{fi ? 'Julkaistut · 7 asemaa' : 'Issued · 7 stations'}</option>
           <option value="hourly">{fi ? 'Tuntiennusteet' : 'Hourly calibration'}</option>
@@ -433,6 +436,8 @@ export function Tests({ lang, children, place }: { lang: Lang; place: Place; chi
           generalByDefault={!central && !site}
           place={place.name}
         />
+      ) : view === 'rain-risk' ? (
+        <RiskStudy lang={lang} data={rainData} />
       ) : view === 'field' ? (
         <FieldStudy lang={lang} />
       ) : view === 'instruments' ? (

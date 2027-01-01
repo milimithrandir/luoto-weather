@@ -6,6 +6,7 @@ import otherWeather from '../artifacts/evaluation/archives/elements/results.json
 import study from '../artifacts/evaluation/archives/comparison.json' with { type: 'json' }
 import peers from '../src/data/peers.json' with { type: 'json' }
 import stations from '../src/data/regions.json' with { type: 'json' }
+import rainData from '../src/data/rainRisk.json' with { type: 'json' }
 import instrumentData from '../artifacts/evaluation/instruments/scores.json' with { type: 'json' }
 import fieldData from '../artifacts/evaluation/fixed-window.json' with { type: 'json' }
 import tails from '../src/data/tails.json' with { type: 'json' }
@@ -570,6 +571,64 @@ try {
   await p.locator('.locale').click()
   await p.getByRole('button', { name: 'English', exact: true }).click()
   mark('Seven instruments, fixed and full windows, all five systems on matched observations')
+  await studyPicker.selectOption('rain-risk')
+  const rainStudy = p.locator('.risk-study')
+  for (const key of ['.risk-interv', '.risk-counts', '.risk-method'])
+    await rainStudy.locator(key + ' summary').click()
+  const checkLevel = rainStudy.locator('select[name="rainEvent"]')
+  const checkGauge = rainStudy.locator('select[name="rainStation"]')
+  const checkDay = rainStudy.locator('select[name="rainDay"]')
+  const checkMethod = rainStudy.locator('select[name="rainMethod"]')
+  for (const [level, gauge, day] of [
+    ['1', 'regional', 'all'],
+    ['0.1', 'regional', '5'],
+    ['1', 'helsinki', 'all'],
+    ['0.1', 'turku', '1'],
+    ['1', 'kilpisjarvi', '3'],
+  ]) {
+    await checkLevel.selectOption(level)
+    await checkGauge.selectOption(gauge)
+    await checkDay.selectOption(day)
+    const row = rainData.cards[[level, gauge, day].join('/')]
+    assert.ok(
+      (await rainStudy.locator('.study-verdict').innerText()).includes(row.events + ' / ' + row.n + ' hours'),
+    )
+    assert.equal(
+      await rainStudy.locator('.risk-interv').count(),
+      Number(gauge === 'regional' && day === 'all'),
+    )
+    const models = rainStudy.locator('.risk-scores tbody tr')
+    assert.equal(await models.count(), 5)
+    for (const [i, m] of row.methods.entries()) {
+      const values = await models.nth(i).locator('td').allInnerTexts()
+      assert.equal(values[0], m.brier == null ? '–' : m.brier.toFixed(5))
+      await checkMethod.selectOption(String(i))
+      assert.deepEqual(
+        (await rainStudy.locator('.risk-alarms tbody td').allInnerTexts()).map(Number),
+        m.counts.flatMap((v) => v.slice(0, 3)),
+      )
+      assert.equal(await rainStudy.locator('.risk-bins tbody tr').count(), 8)
+      assert.deepEqual(
+        (await rainStudy.locator('.risk-bins tbody td:nth-child(2)').allInnerTexts()).map(Number),
+        m.bins.map((v) => v[0]),
+      )
+    }
+    await widthCheck(p, 'Gauge table ' + level + ' ' + gauge + ' ' + day)
+  }
+  await checkGauge.selectOption('regional')
+  await checkDay.selectOption('all')
+  await checkMethod.selectOption('0')
+  await audit(p, 'Rain risk, all comparison tables')
+  await rainStudy.screenshot({ path: checksFolder + 'rain-trial.png' })
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'Suomi' }).click()
+  await checkLevel.selectOption('0.1')
+  await widthCheck(p, 'Gauge probabilities, Finnish')
+  await audit(p, 'Gauge probabilities and bins, Finnish')
+  await rainStudy.screenshot({ path: checksFolder + 'rain-trial-fi.png' })
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'English', exact: true }).click()
+  mark('Two rain thresholds, five methods, different gauges, probability bins and hits')
   await p.setViewportSize({ width: 1340, height: 900 })
   mark('Eight fixed sites, all three forecast quantities and missing station readings')
   await studyPicker.selectOption('daily')

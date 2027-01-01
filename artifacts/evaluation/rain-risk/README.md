@@ -58,3 +58,22 @@ The [frozen method](method.sha256) identifies the test rules, training gauges, m
 The rows use many of the same observations. They cannot be treated as independent samples. The [coefficients](fit.json) cover five forecast leads and both thresholds for both fits. To verify the exact sample, feature masks and coefficients offline, run `.venv/bin/python calibration/risk_fit.py`. Generating new coefficients needs `--write` and an empty destination. All ten full and ten simpler fits use the same fixed regularisation.
 
 The [tests of the score and release rules](../../../calibration/test_risk_scores.py) and [independent JavaScript tests](../../../test/rain-risk-audit.test.mjs) use synthetic outcomes. They exercise dry and missing periods, threshold boundaries, reversed rankings, the distinction between the pooled and Helsinki checks, insufficient coverage and failure to beat the simpler fit.
+
+## Checking the forecast and the failed release decision
+
+[All predictions were published](https://github.com/milimithrandir/luoto-weather/tree/424d84ffe5c32492a968f96b80b6b76657e8c796/artifacts/evaluation/rain-risk) before the regional evaluation gauges were retrieved. The [sealed input list](inputs.sha256) covers the earlier method, fit, training data, [forecast runs](cycles.json.gz), [availability](availability.csv) and [hour-by-hour probabilities](forecasts.csv.gz). The [measurement file](observations.json.gz) is separate. The [paired file](pairs.csv.gz) keeps missing targets.
+
+Check the full experiment offline using the commands below.
+
+```sh
+.venv/bin/python calibration/risk_fit.py
+.venv/bin/python calibration/risk_replay.py
+.venv/bin/python calibration/risk_readings.py
+.venv/bin/python calibration/test_risk_scores.py
+.venv/bin/python calibration/risk_score.py
+npm run test:rain
+```
+
+The Python replay checks all ten probabilities for every time and place. JavaScript independently reads the original inputs, verifies the digests, regenerates the predictions, matches the measurements, computes the scores, checks four confidence intervals, verifies the decision and checks the 84 tables shown in Luoto. A numerical tolerance on recalculation does not permit any change to the original sealed files.
+
+For a new acquisition on a separate copy, the explicit command to request the evaluation readings is `.venv/bin/python calibration/risk_readings.py --download`. Reproducing the published numbers does not require this step. Historical measurements can be revised after collection. Read [the outcome and its limitations](../../../docs/rain-risk.md).

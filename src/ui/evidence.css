@@ -639,3 +639,47 @@ select {
   margin-bottom: 5px;
   font-weight: 650;
 }
+
+.risk-study .benchmark-config {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+  margin: 16px 0 20px;
+  padding-top: 16px;
+  gap: 12px;
+}
+.risk-study :is(label, select) {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.risk-study .subtle {
+  margin-bottom: 10px;
+}
+.risk-study .risk-decision {
+  margin: 12px 0;
+  color: var(--text);
+  line-height: 1.55;
+  font-size: 14px;
+  font-weight: 550;
+}
+.risk-study .numbers {
+  font-variant-numeric: tabular-nums;
+}
+.risk-study .numbers :is(thead th, tbody th:first-child) {
+  overflow-wrap: anywhere;
+}
+.risk-study details[open] .numbers {
+  margin-top: 9px;
+}
+@media (max-width: 480px) {
+  .risk-study .numbers :is(th, td) {
+    padding: 8px 3px;
+    font-size: 12px;
+  }
+  .risk-study .numbers :is(th, td):first-child {
+    padding-left: 0;
+  }
+  .risk-study .numbers :is(th, td):last-child {
+    padding-right: 0;
+  }
+}
