@@ -1141,3 +1141,32 @@ footer .external {
   color: var(--link);
   margin-right: -6px;
 }
+
+.changes summary span {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.changes .numbers small {
+  display: inline;
+  font-weight: normal;
+  color: var(--muted);
+}
+.changes .numbers :is(th, td) {
+  font-size: 13px;
+  padding-inline: 5px;
+}
+.changes .numbers td {
+  white-space: nowrap;
+}
+@media (max-width: 475px) {
+  .changes .numbers small {
+    display: block;
+  }
+  .changes .numbers :is(th, td) {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}

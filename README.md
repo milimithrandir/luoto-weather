@@ -7,6 +7,7 @@ A five-day weather report for Finland. Luoto opens in Helsinki in English. Searc
 ## Read the forecast
 
 - **Forecast** shows station conditions, a short outlook and five Finnish calendar days. Today covers the hours left until midnight. Pick a day to see the wettest period, wind, daylight, air quality and a suggested one-, two- or three-hour window. Select **Daylight only** to keep the whole period between sunrise and sunset. Luoto excludes known warning times. Where available, you can also check air quality measurements from a nearby station against the model outlook.
+- **Forecast changes** appears in the planning panel once you have saved forecasts at least three hours apart. It compares with the closest available view to six hours ago. Today’s comparison uses exactly the same remaining full hours in both forecasts. Other dates use the displayed daily estimates.
 - **Weather risks** shows how many simulations predict measurable precipitation, a heavy burst, subzero temperatures or strong wind. The daily percentages are model shares. Choose **Ranges** to compare Luoto’s forecast to the 10th to 90th percentiles of simulated highs, lows, precipitation totals and peak wind speeds. Each system carries equal weight.
 - **Radar** plays the last hour of FMI scans. Select any point to inspect the rate in mm/h. Lightning symbols mark recent FMI detections within 60 km. The short-range panel shows MET Norway’s five-minute guidance when available. Luoto also [tracks the motion of precipitation](docs/radar.md) in successive FMI images to estimate the next hour, including in the browser edition.
 - **Compare** plots the next 120 hours. Choose up to five products alongside Luoto and export the values as CSV. Missing native values stay blank.
@@ -57,7 +58,7 @@ That comparison applies to the historical model component at one location. It do
 
 ## Data and privacy
 
-Luoto sends selected coordinates to weather services, location search text to Open-Meteo and requested map tiles to OpenFreeMap. It keeps recent reports, favourites, language and the scorecard locally. There are no analytics or background jobs.
+Luoto sends selected coordinates to weather services, location search text to Open-Meteo and requested map tiles to OpenFreeMap. It keeps recent reports, favourites, language and the scorecard locally. The forecast comparison uses up to 36 hours of compact local copies for each of the ten most recent locations. There are no analytics or background jobs.
 
 This personal build uses the non-commercial Open-Meteo service and public data from the Finnish Meteorological Institute, MET Norway and others. Consult [data credits and service terms](DATA.md) before hosting or redistributing it. See [third-party software notices](THIRD_PARTY_NOTICES.txt) for bundled libraries and fonts. For safety decisions, use [current official warnings](https://en.ilmatieteenlaitos.fi/warnings).
 

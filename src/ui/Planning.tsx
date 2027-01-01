@@ -9,6 +9,8 @@ import {
   Sunset,
   Wind,
 } from 'lucide-react'
+import type { PreviousForecast } from '../core/changes.ts'
+import { Changes } from './Changes.tsx'
 import { useRadarGuidance } from './radarGuidance.ts'
 import { dailyBrief } from './outlook.ts'
 import { bestWindow } from '../core/forecast.ts'
@@ -333,7 +335,14 @@ export function Daylight({ r, lang, day }: DayProps) {
     </section>
   )
 }
-export function Planner({ r, day, lang, open, groups }: DayProps & { groups?: EnsembleGroup[] }) {
+export function Planner({
+  r,
+  day,
+  lang,
+  open,
+  groups,
+  earlier,
+}: DayProps & { groups?: EnsembleGroup[]; earlier: PreviousForecast[] }) {
   const [length, setLength] = useState<1 | 2 | 3>(3)
   const [daylightOnly, setDaylight] = useState(false)
   const fi = lang === 'fi',
@@ -491,6 +500,7 @@ export function Planner({ r, day, lang, open, groups }: DayProps & { groups?: En
           <ArrowRight size={15} />
         </a>
       </div>
+      <Changes r={r} day={day} lang={lang} earlier={earlier} />
     </section>
   )
 }

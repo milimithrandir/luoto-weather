@@ -5,7 +5,8 @@ import { HELSINKI, type Bundle, type Lang, type Place } from '../core/types.ts'
 import { keyFor, MIN, withinFinland } from '../core/time.ts'
 import { makeReport } from '../core/forecast.ts'
 import { collect } from '../data/load.ts'
-import { ledger, logAndVerify, prefs, remember, savedBundle } from '../data/store.ts'
+import type { PreviousForecast } from '../core/changes.ts'
+import { ledger, logAndVerify, prefs, remember, savedBundle, saveComparison } from '../data/store.ts'
 import type { Ledger } from '../core/score.ts'
 import { Header, Languages, LocationSearch, tabs, type Tab, titleFor, type Sheet } from './Shell.tsx'
 import { DayPicker, ForecastStatus, Hero, Warnings, WarningsButton } from './Overview.tsx'
@@ -42,6 +43,7 @@ function useWeather(place: Place) {
   const [now, setNow] = useState(Date.now)
   const [busy, setBusy] = useState(true),
     [offline, setOffline] = useState(false)
+  const [copies, setCopies] = useState<PreviousForecast[]>([])
   const [book, setBook] = useState<Ledger>({}),
     [stored, setStored] = useState(true)
   const update = useRef<() => void>(() => {})
@@ -75,12 +77,13 @@ function useWeather(place: Place) {
         cache = data
         setBundle(data)
         setNow(ready)
-        const saved = await remember(data)
+        const [saved, history] = await Promise.all([remember(data), saveComparison(result)])
         if (stop) return
+        setCopies(history.list)
         const records = await logAndVerify(data, result, ready)
         if (!stop) {
           setBook(records.book)
-          setStored(records.stored && saved)
+          setStored(records.stored && saved && history.stored)
         }
       } catch {
         if (!stop) setOffline(true)
@@ -126,7 +129,7 @@ function useWeather(place: Place) {
     }
   }, [place])
   const r = useMemo(() => (b ? makeReport(b, now) : undefined), [b, Math.floor(now / MIN)])
-  return { r, b, now, busy, book, offline, stored, refresh: () => update.current() }
+  return { r, b, now, busy, book, copies, offline, stored, refresh: () => update.current() }
 }
 
 type ReportPageProps = {
@@ -140,7 +143,7 @@ type ReportPageProps = {
 }
 function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPageProps) {
   const fi = lang === 'fi'
-  const { r, b, now, busy, book, stored, offline, refresh } = useWeather(place)
+  const { r, b, now, busy, book, copies, stored, offline, refresh } = useWeather(place)
   const [view, setView] = useState<string>()
   const day = r?.days.find((d) => d.date === view) ?? r?.days[0]
   const props = r && { r, lang, open }
@@ -208,7 +211,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
             {props && (
               <div className="below-map">
                 <ShortRain {...props} />
-                {current && <Planner {...current} groups={b?.ensemble} />}
+                {current && <Planner {...current} groups={b?.ensemble} earlier={copies} />}
               </div>
             )}
           </>
@@ -239,7 +242,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
                 <RadarMap place={place} lang={lang} at={now} lightning={b?.lightning} mini />
                 <div className="column charts">
                   <Hourly key={current.day.date} {...current} />
-                  <Planner {...current} groups={b?.ensemble} />
+                  <Planner {...current} groups={b?.ensemble} earlier={copies} />
                 </div>
                 <div className="column extras">
                   <ShortRain {...props} />

@@ -402,6 +402,22 @@ try {
   }
   mark('88 responsive page, language and viewport combinations checked')
   await p.close()
+  const evolving = await open({ width: 390 })
+  assert.equal(await evolving.locator('.changes').count(), 0)
+  await evolving.clock.setFixedTime(new Date(time + 4 * HOUR))
+  await evolving.reload()
+  await evolving.locator('main[data-weather="ready"]').waitFor()
+  await evolving.locator('.changes summary').click()
+  assert.match(await evolving.locator('.changes').innerText(), /22:00–00:00/)
+  await evolving.locator('.day-list button').nth(1).click()
+  assert.equal(await evolving.locator('.changes tbody tr').count(), 4)
+  assert.match(await evolving.locator('.changes').innerText(), /same full day/)
+  await evolving.setViewportSize({ width: 320, height: 780 })
+  await widthCheck(evolving, 'Changes on small phone')
+  await audit(evolving, 'Changes since an earlier forecast')
+  await evolving.locator('.changes').screenshot({ path: checksFolder + 'changes.png' })
+  await evolving.close()
+  mark('Same-period changes compared with a forecast stored four hours earlier')
   const wintry = bundle(),
     daytime = time + 19 * HOUR
   wintry.at = daytime
