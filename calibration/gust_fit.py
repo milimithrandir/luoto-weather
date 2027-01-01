@@ -142,7 +142,14 @@ def chance_inputs(peaks, times):
 def point_fit(lead, gust, y, covariates, clock):
     model = select(lead, gust)
     slots = usable(gust, model["names"])
-    ok, center, x = point_inputs(slots, mask(lead, covariates), clock)
+    screened = mask(lead, covariates)
+    # List absent weather inputs so the offline check can distinguish them
+    # from a missing gust channel or an incomplete observation hour.
+    model["gaps"] = {
+        k: np.flatnonzero(~np.isfinite(v).any(axis=1)).tolist()
+        for k, v in screened.items()
+    }
+    ok, center, x = point_inputs(slots, screened, clock)
     paired = np.isfinite(y[ok])
     n = int(paired.sum())
     params = (300, 0.85) if lead <= 3 else (1200, 1.1)
@@ -192,7 +199,7 @@ def fit():
     clock = weather.index[:-1]
     assert len(clock) == TRAIN
     assert clock[0] == START.replace(tzinfo=None)
-    assert (weather.index[-1]) == END.replace(tzinfo=None)
+    assert weather.index[-1] == END.replace(tzinfo=None)
     y = station.max(axis=1)
     layers = []
     for i, lead in enumerate(ANCHORS):
