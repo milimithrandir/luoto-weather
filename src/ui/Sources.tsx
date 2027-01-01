@@ -284,8 +284,8 @@ export function Explanation({ sheet, lang, close, r, b }: Props & { sheet: Sheet
         <h3>{fi ? 'Sade, tuuli ja lämpötila' : 'Precipitation, wind and temperature'}</h3>
         <p>
           {fi
-            ? 'Yläkuvan sademäärä on ennuste tästä hetkestä merkittyyn kellonaikaan. Tämän päivän luvut koskevat jäljellä olevia tunteja. Muut päivät kattavat vuorokauden keskiyöstä keskiyöhön. Millimetrit tarkoittavat ennustettua sadetta ja lumen vesiarvoa. Tuuliluku on jakson suurin keskituulen nopeus. Puuskat näkyvät tuntiennusteessa.'
-            : 'The amount at the top is the precipitation forecast from now to the time shown. Today’s card covers the hours left until midnight. Other days run from midnight to midnight. Millimetres include both rain and the water equivalent of snow. The wind symbol shows the highest sustained speed during the period. See the hourly forecast for gusts.'}
+            ? 'Yläkuvan sademäärä on ennuste tästä hetkestä merkittyyn kellonaikaan. Tämän päivän luvut koskevat jäljellä olevia tunteja. Muut päivät kattavat vuorokauden keskiyöstä keskiyöhön. Millimetrit tarkoittavat ennustettua sadetta ja lumen vesiarvoa. Tuulimerkin luvut kertovat jakson kovimman keskituulen ja voimakkaimman puuskan metreinä sekunnissa. Ne voivat osua eri tunneille. Viiva tarkoittaa, että tietoja puuttuu.'
+            : 'The amount at the top is the precipitation forecast from now to the time shown. Today’s card covers the hours left until midnight. Other days run from midnight to midnight. Millimetres include both rain and the water equivalent of snow. The two wind values show peak sustained speed and the strongest gust in m/s. They may occur at different hours. A dash means some readings are missing.'}
         </p>
         <p>
           {fi

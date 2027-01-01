@@ -6,7 +6,7 @@ import { outdoorWindow, type Plan } from '../core/outdoor.ts'
 import { bySeverity } from '../core/warnings.ts'
 import { Brand, WeatherIcon } from './icons.tsx'
 import { amount, briefDate, chance, degree, describe, headline, num, windText } from './format.ts'
-import { freezingPeriods, iceTimes, outlook, wettestPeriod } from './outlook.ts'
+import { freezingPeriods, iceTimes, outlook, peakSpeed, wettestPeriod } from './outlook.ts'
 import { nextPeriods, periodReader, riskLabels, offered, periodRange } from './periods.ts'
 import { warningLink } from './Shell.tsx'
 
@@ -182,8 +182,8 @@ function DayLine({ d, lang, r, plan }: { d: Day; lang: Lang; r: Report; plan: Pl
         </td>
         <td>{amount(d.rain, lang)}</td>
         <td>{chance(d.pop, lang)}</td>
-        <td>{num(!d.partial && d.hours.every((h) => isNum(h.wind)) ? d.wind : undefined, lang, 1)}</td>
-        <td>{num(!d.partial && d.hours.every((h) => isNum(h.gust)) ? d.gust : undefined, lang, 0)}</td>
+        <td>{num(peakSpeed(d, 'wind'), lang, 1)}</td>
+        <td>{num(peakSpeed(d, 'gust'), lang, 0)}</td>
       </tr>
       <tr className="day-notes">
         <td colSpan={7}>

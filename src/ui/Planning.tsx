@@ -12,7 +12,7 @@ import {
 import type { PreviousForecast } from '../core/changes.ts'
 import { Changes } from './Changes.tsx'
 import { useRadarGuidance } from './radarGuidance.ts'
-import { dailyBrief } from './outlook.ts'
+import { dailyBrief, peakSpeed } from './outlook.ts'
 import { noWindow, outdoorWindow } from '../core/outdoor.ts'
 import { PlanningLimits, withinLabel, type PlanProps } from './PlanningLimits.tsx'
 import { periodReader, riskLabels, offered } from './periods.ts'
@@ -361,6 +361,8 @@ export function Planner({
   const burst = slot && likelihood(simulations, slot.times, 'burst').pop
   const warning = bySeverity(r.warnings ?? []).find((w) => w.start < day.end && w.end > day.start)
   const brief = dailyBrief(day, r.at, lang)
+  const peakWind = peakSpeed(day, 'wind'),
+    peakGust = peakSpeed(day, 'gust')
   const spread = day.uncertainty
   const title = day.isToday && !r.stale ? (fi ? 'Tänään' : 'Today') : weekday(day.start + 12 * HOUR, lang)
   const label = slot
@@ -406,15 +408,17 @@ export function Planner({
         </button>
       )}
       {brief && <p className="outlook">{brief}</p>}
-      {!day.partial && isNum(day.wind) && day.hours.every((h) => isNum(h.wind)) && (
+      {(isNum(peakWind) || isNum(peakGust)) && (
         <div className="peak-wind">
           <Wind size={17} />
-          <span>
-            {fi ? 'Kovin keskituuli' : 'Peak wind'} <b>{windText(day.wind, lang)}</b>
-          </span>
-          {isNum(day.gust) && day.hours.every((h) => isNum(h.gust)) && (
+          {isNum(peakWind) && (
             <span>
-              {fi ? 'Puuskat' : 'Gusts'} <b>{windText(day.gust, lang, 0)}</b>
+              {fi ? 'Kovin keskituuli' : 'Peak wind'} <b>{windText(peakWind, lang)}</b>
+            </span>
+          )}
+          {isNum(peakGust) && (
+            <span>
+              {fi ? 'Puuskat' : 'Gusts'} <b>{windText(peakGust, lang, 0)}</b>
             </span>
           )}
         </div>

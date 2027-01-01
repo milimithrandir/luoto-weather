@@ -853,6 +853,40 @@ nav a[aria-current]:after {
   font-weight: 630;
   white-space: nowrap;
 }
+.day-wind b {
+  font-weight: 780;
+}
+.day-wind .wind-divider {
+  color: var(--muted);
+  font-weight: 480;
+}
+.day-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 18px;
+  row-gap: 4px;
+  font-size: 12px;
+  color: var(--sub);
+  margin: -2px 0 12px;
+}
+.day-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.day-key svg {
+  color: #09665f;
+  margin-right: 1px;
+}
+.day-key span:first-child svg {
+  color: #1261bf;
+}
+.day-key b {
+  font-weight: 740;
+}
 .day-caption {
   font-size: 13px;
   color: var(--muted);

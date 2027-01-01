@@ -3,6 +3,13 @@ import { clock, HOUR, offset, weekday } from '../core/time.ts'
 import { isNum } from '../core/math.ts'
 import { amount, degree, num, windText } from './format.ts'
 
+// A peak calculated from only the visible subset could understate wind.
+// Preserve the daily adjustment, checking completeness for each field.
+export function peakSpeed(day: Day, key: 'wind' | 'gust') {
+  if (day.partial || !day.hours.length || !isNum(day[key])) return
+  return day.hours.every((h) => isNum(h[key])) ? day[key] : undefined
+}
+
 // Compare complete calendar days. Treat the remainder of today separately
 // so a nearly finished day never wins the "driest" comparison.
 export function outlook(days: Day[], lang: Lang) {
@@ -58,7 +65,7 @@ export function outlook(days: Day[], lang: Lang) {
     } else if (full.every((d) => (d.pop ?? 100) < 35))
       parts.push(fi ? 'Seuraavat päivät ovat enimmäkseen poutaisia.' : 'The next few days look mostly dry.')
   }
-  if ((gusty.gust ?? 0) >= 10 && full.every((d) => isNum(d.gust) && d.hours.every((h) => isNum(h.gust)))) {
+  if ((gusty.gust ?? 0) >= 10 && full.every((d) => isNum(peakSpeed(d, 'gust')))) {
     parts.push(
       fi
         ? `Puuskat voivat yltää ${on(gusty)} nopeuteen ${windText(gusty.gust, lang, 0)}.`

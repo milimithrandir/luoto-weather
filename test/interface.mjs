@@ -402,6 +402,19 @@ try {
   mark('English first launch, Helsinki, asynchronous data, Finland clock, latest radar and five days')
   assert.match(await p.locator('.outlook').first().innerText(), /[Pp]recipitation|Gusts|mostly dry|[Hh]ighs/)
   assert.equal(await p.locator('.days .day-wind').count(), 5)
+  assert.equal(await p.locator('.days .day-wind b').count(), 5)
+  assert.match(await p.locator('.day-key').innerText(), /Wet scenarios/)
+  for (const item of await p.locator('.days .day-wind').all()) {
+    const speeds = (await item.locator('span[aria-hidden]').innerText())
+      .split('/')
+      .map((x) => Number(x.trim()))
+    assert.equal(speeds.length, 2)
+    assert.ok(speeds[0] >= 0 && speeds[1] >= speeds[0])
+    assert.equal(
+      await item.getAttribute('title'),
+      'Peak wind ' + speeds[0] + ' m/s, Peak gust ' + speeds[1] + ' m/s',
+    )
+  }
   assert.equal(await p.locator('.hourly .segments .active').innerText(), 'Rain')
   assert.ok((await p.locator('.hour-col .wind-pair').count()) >= 4)
   assert.match(await p.locator('.hero-data').innerText(), /Gusts/)
@@ -1027,6 +1040,7 @@ try {
   await p.locator('main[data-weather="ready"]').waitFor()
   assert.equal(await p.locator('h1').innerText(), 'Helsinki')
   assert.equal(await p.locator('.star').getAttribute('aria-pressed'), 'true')
+  assert.match(await p.locator('.day-key').innerText(), /puuska/)
   assert.match(await p.locator('.day-list').innerText(), /mm/)
   assert.ok((await p.locator('.day-list').innerText()).includes(','))
   mark('Finnish switch, Finland-only search, saved Helsinki and persisted Espoo selection')

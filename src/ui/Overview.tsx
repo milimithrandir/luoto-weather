@@ -30,7 +30,7 @@ import { bearing, isNum } from '../core/math.ts'
 import { bySeverity } from '../core/warnings.ts'
 import { amount, briefDate, chance, dayTitle, degree, describe, headline, num, windText } from './format.ts'
 import { WeatherIcon } from './icons.tsx'
-import { freezingPeriods, iceTimes, outlook, precipitationBy } from './outlook.ts'
+import { freezingPeriods, iceTimes, outlook, peakSpeed, precipitationBy } from './outlook.ts'
 import { landscape } from './landscape.ts'
 import { Explain, External, Modal, warningLink, type Sheet } from './Shell.tsx'
 
@@ -374,8 +374,10 @@ export function DayPicker({ r, lang, day, open, choose }: DayProps & { choose: (
           const text = r.stale ? weekday(d.start + 12 * HOUR, lang) : dayTitle(d, lang),
             date = dayMonth(d.start + 12 * HOUR, lang)
           const wet = chance(d.pop, lang)
-          const peak = !d.partial && d.hours.every((h) => isNum(h.wind)) ? d.wind : undefined
+          const peak = peakSpeed(d, 'wind')
+          const gust = peakSpeed(d, 'gust')
           const windLabel = (fi ? 'Kovin keskituuli ' : 'Peak wind ') + windText(peak, lang, 0)
+          const gustLabel = (fi ? 'Kovin puuska ' : 'Peak gust ') + windText(gust, lang, 0)
           const warning = r.warnings?.some((w) => w.start < d.end && w.end > d.start)
           const sunny = d.hours.some((h) => h.day)
           const label = [
@@ -386,6 +388,7 @@ export function DayPicker({ r, lang, day, open, choose }: DayProps & { choose: (
             (fi ? 'alin ' : 'low ') + degree(d.low, lang),
             amount(d.rain, lang),
             windLabel,
+            gustLabel,
             isNum(d.pop) ? wet + (fi ? ' ennusteista sateisia' : ' of scenarios wet') : '',
             warning ? (fi ? 'Varoitus' : 'Warning') : '',
           ]
@@ -420,19 +423,39 @@ export function DayPicker({ r, lang, day, open, choose }: DayProps & { choose: (
                 <Droplet size={13} fill="currentColor" />
                 {amount(d.rain, lang)}
               </span>
-              <span className="scenario">{wet}</span>
-              <span className="day-wind" title={windLabel}>
+              <span className="scenario">
+                {wet}
+                <span className="sr">
+                  {isNum(d.pop) ? (fi ? ' ennusteista sateisia. ' : ' of scenarios wet. ') : ''}
+                </span>
+              </span>
+              <span className="day-wind" title={windLabel + ', ' + gustLabel}>
                 <Wind size={14} aria-hidden="true" />
-                <span className="sr">{fi ? 'Kovin keskituuli ' : 'Peak wind '}</span>
-                {windText(peak, lang, 0)}
+                <span aria-hidden="true">
+                  {num(peak, lang, 0)}
+                  <span className="wind-divider"> / </span>
+                  <b>{num(gust, lang, 0)}</b>
+                </span>
+                <span className="sr">
+                  {windLabel}, {gustLabel}
+                </span>
               </span>
               <span className="sr">
-                {isNum(d.pop) ? (fi ? ' ennusteista sateisia. ' : ' of scenarios wet. ') : ''}
                 {describe(d.condition, lang, sunny)} {warning ? (fi ? 'Varoitus' : 'Warning') : ''}
               </span>
             </button>
           )
         })}
+      </div>
+      <div className="day-key">
+        <span>
+          <Droplet size={12} fill="currentColor" aria-hidden="true" />
+          {fi ? 'Sateisia (%)' : 'Wet scenarios (%)'}
+        </span>
+        <span>
+          <Wind size={14} aria-hidden="true" />
+          {fi ? 'Tuuli' : 'Wind'} / <b>{fi ? 'puuska' : 'gust'}</b> · m/s
+        </span>
       </div>
       {ice.length > 0 && (
         <div className="ice-hours">
