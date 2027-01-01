@@ -20,21 +20,21 @@ Both forecasts target central Helsinki at 60.1699° N, 24.9384° E. We checked t
 
 MET Norway received the benefit of its newer 00 UTC forecast. It had to be created by the cutoff. Luoto used only the previous day’s 12 UTC cycle of archived products to allow time for slower global releases. Both forecasts were evaluated as of the same decision time. Initialisation times are known, but historical arrival times on a device cannot be reconstructed for every input. Luoto ran in its archived-input mode without current observations or the separate edited FMI, MET Norway, radar and ensemble feeds. The replay contains shared model information, including an older Nordic forecast.
 
-| Hourly targets | Matched pairs | Luoto MAE | MET Norway MAE | Difference favouring Luoto |
-| --- | ---: | ---: | ---: | ---: |
-| 1–24 | 1,942 | 0.519°C | 0.624°C | 0.105°C |
-| 25–48 | 1,942 | 0.610°C | 0.742°C | 0.133°C |
-| **1–48, primary** | **3,884** | **0.564°C** | **0.683°C** | **0.119°C** |
+| Hourly targets    | Matched pairs |   Luoto MAE | MET Norway MAE | Difference favouring Luoto |
+| ----------------- | ------------: | ----------: | -------------: | -------------------------: |
+| 1–24              |         1,942 |     0.519°C |        0.624°C |                    0.105°C |
+| 25–48             |         1,942 |     0.610°C |        0.742°C |                    0.133°C |
+| **1–48, primary** |     **3,884** | **0.564°C** |    **0.683°C** |                **0.119°C** |
 
 MAE is the average absolute distance from the observed temperature. Luoto was closer on 2,207 cases (56.8%). MET Norway was closer on 1,677. Luoto lost the weeks beginning 8 October and 19 November. The [weekly scores](../artifacts/evaluation/archives/met-weeks.csv) include both.
 
-| Error measure | Luoto | MET Norway |
-| --- | ---: | ---: |
-| Within 1°C | 85.3% | 78.6% |
-| Mean signed error | −0.145°C | +0.240°C |
-| Root mean square error | 0.739°C | 0.933°C |
-| 90th percentile of absolute error | 1.160°C | 1.508°C |
-| Worst absolute error | 4.691°C | 5.424°C |
+| Error measure                     |    Luoto | MET Norway |
+| --------------------------------- | -------: | ---------: |
+| Within 1°C                        |    85.3% |      78.6% |
+| Mean signed error                 | −0.145°C |   +0.240°C |
+| Root mean square error            |  0.739°C |    0.933°C |
+| 90th percentile of absolute error |  1.160°C |    1.508°C |
+| Worst absolute error              |  4.691°C |    5.424°C |
 
 **Coverage.** 3,884 of 4,032 possible pairs (96.3%) were scored. MET’s [1 October catalogue](https://thredds.met.no/thredds/catalog/metpparchive/2026/10/01/catalog.html) had no midnight run, excluding 48 pairs. Missing observed temperatures excluded another 100. No later forecast or alternative station filled a gap. There were 1,966 distinct valid hours across 83 matched forecast dates. A reading can verify forecasts issued on consecutive days.
 
@@ -50,21 +50,37 @@ The separate [point service check](../artifacts/evaluation/archives/point/) uses
 
 These are [additional checks specified after the primary result](https://github.com/milimithrandir/luoto-weather/blob/548fea2/docs/robustness-plan.md). The [26 rows](../artifacts/evaluation/archives/robustness.csv) use the same pairs. They describe this sample and cannot supply an independent confirmation.
 
-| Check | Units | Luoto MAE | MET Norway MAE |
-| --- | ---: | ---: | ---: |
-| Both to nearest tenth of a degree | 3,884 forecasts | 0.564°C | 0.684°C |
-| Both to nearest degree | 3,884 forecasts | 0.618°C | 0.737°C |
-| Only Luoto rounded to a whole degree | 3,884 forecasts | 0.618°C | 0.683°C |
-| Equal weight per distinct hour | 1,966 hours | 0.570°C | 0.690°C |
-| Only newest forecast per hour | 1,966 hours | 0.526°C | 0.634°C |
-| Only oldest forecast per hour | 1,966 hours | 0.613°C | 0.746°C |
-| Alternate issue dates from 1 October | 1,918 forecasts | 0.548°C | 0.677°C |
-| Alternate issue dates from 2 October | 1,966 forecasts | 0.580°C | 0.689°C |
-| Equal weight per issue date | 83 dates | 0.577°C | 0.696°C |
+| Check                                |           Units | Luoto MAE | MET Norway MAE |
+| ------------------------------------ | --------------: | --------: | -------------: |
+| Both to nearest tenth of a degree    | 3,884 forecasts |   0.564°C |        0.684°C |
+| Both to nearest degree               | 3,884 forecasts |   0.618°C |        0.737°C |
+| Only Luoto rounded to a whole degree | 3,884 forecasts |   0.618°C |        0.683°C |
+| Equal weight per distinct hour       |     1,966 hours |   0.570°C |        0.690°C |
+| Only newest forecast per hour        |     1,966 hours |   0.526°C |        0.634°C |
+| Only oldest forecast per hour        |     1,966 hours |   0.613°C |        0.746°C |
+| Alternate issue dates from 1 October | 1,918 forecasts |   0.548°C |        0.677°C |
+| Alternate issue dates from 2 October | 1,966 forecasts |   0.580°C |        0.689°C |
+| Equal weight per issue date          |        83 dates |   0.577°C |        0.696°C |
 
 Each alternate-date sequence has no repeated observations. The third row intentionally puts Luoto at a precision disadvantage. Luoto was closer on average on 50 issue dates and MET on 33. Dropping any one of the twelve weeks left a difference of 0.099 to 0.135°C in Luoto’s favour.
 
 A hypothetical recent bias correction used only [earlier observations](../artifacts/evaluation/archives/offsets.csv) at least a day old. Adjusting MET alone increased its average error from 0.683 to 0.704°C. The same procedure reduced Luoto’s error from 0.564 to 0.557°C. These are diagnostic variants. The comparison above still uses the original forecasts.
+
+### What if an input is late or unavailable?
+
+The [additional checks](input-sensitivity-plan.md) reused the original 3,884 pairs. The [full results](../artifacts/evaluation/archives/input-sensitivity.csv) show both days and all twelve weeks for every case. The primary forecast remains unchanged.
+
+| Version of the forecast                         | Mean absolute error | Difference in Luoto’s favour versus MET Norway |
+| ----------------------------------------------- | ------------------: | ---------------------------------------------: |
+| Original                                        |             0.564°C |                                        0.119°C |
+| Luoto from a day earlier for the same targets   |             0.671°C |                                        0.012°C |
+| Excluding the earlier MET Nordic input          |             0.584°C |                                        0.100°C |
+| Excluding all three short-range regional inputs |             0.620°C |                                        0.064°C |
+| MET Norway’s 00 UTC forecast                    |             0.683°C |                                              — |
+
+**A full day of extra delay erased 90% of the advantage.** The older forecast lost four weeks, including two by more than 0.20°C. This scenario uses the forecast as it stood 24 hours earlier, including the longer lead time. We do not have a record of the precise delivery times of each historical input.
+
+The model still had lower average error after dropping any one current input family. Those checks retain the same training data and coefficients. The systems use some of the same upstream observations and models. None of these follow-ups is an independent replication.
 
 ### Below-zero air temperature
 
@@ -74,19 +90,19 @@ Luoto missed **31 of 484** forecasts verifying below 0°C, while MET Norway miss
 
 The Nordic archive has too short a horizon to answer this question. We used all products with temperature values for at least 90% of the 10,080 targets. For each variable we required a valid station reading, Luoto estimate and value from **every** qualifying product at that time. The simple average includes every available model for that hour. Lower is better.
 
-| System | Temperature °C | Wind speed m/s | Precipitation mm per hour |
-| --- | ---: | ---: | ---: |
-| Matched cases | 8,977 | 8,285 | 8,649 |
-| **Luoto** | **0.741** | **0.862** | **0.110** |
-| Simple model average | 0.876 | 0.958 | 0.116 |
-| ECMWF IFS | 0.963 | 1.220 | 0.127 |
-| DWD ICON | 0.977 | 1.144 | 0.123 |
-| UK Met Office | 1.078 | 1.082 | 0.146 |
-| ECMWF AIFS | 1.109 | 1.020 | 0.126 |
-| NOAA GFS | 1.233 | 1.266 | 0.120 |
-| NOAA AIGFS | 1.285 | 1.287 | 0.121 |
-| AIFS ENS Europe | 1.451 | 1.250 | 0.128 |
-| ECCC GEM | 1.646 | 1.223 | 0.153 |
+| System               | Temperature °C | Wind speed m/s | Precipitation mm per hour |
+| -------------------- | -------------: | -------------: | ------------------------: |
+| Matched cases        |          8,977 |          8,285 |                     8,649 |
+| **Luoto**            |      **0.741** |      **0.862** |                 **0.110** |
+| Simple model average |          0.876 |          0.958 |                     0.116 |
+| ECMWF IFS            |          0.963 |          1.220 |                     0.127 |
+| DWD ICON             |          0.977 |          1.144 |                     0.123 |
+| UK Met Office        |          1.078 |          1.082 |                     0.146 |
+| ECMWF AIFS           |          1.109 |          1.020 |                     0.126 |
+| NOAA GFS             |          1.233 |          1.266 |                     0.120 |
+| NOAA AIGFS           |          1.285 |          1.287 |                     0.121 |
+| AIFS ENS Europe      |          1.451 |          1.250 |                     0.128 |
+| ECCC GEM             |          1.646 |          1.223 |                     0.153 |
 
 Day five covers the last 24 hourly targets. Temperature MAE was **0.955°C** for Luoto, **1.143°C** for the simple average and **1.330°C** for ECMWF IFS, the strongest individual product on those hours. For day-five precipitation, **ECMWF IFS was better** at 0.138 mm per hour against 0.140 for Luoto. On the final wind target alone the simple average scored 1.164 m/s against Luoto’s 1.170 m/s. The final precipitation target lacked a complete following-hour forecast.
 

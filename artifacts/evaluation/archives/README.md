@@ -16,4 +16,6 @@ Use the historical input ZIP described in [the verification notes](../../../docs
 
 The [point check](point/) compares recent operational grid cells against actual Locationforecast values. Supplemental [robustness results](robustness.csv), [prior offsets](offsets.csv) and [below-zero counts](freezing.csv) follow a [separate plan](../../../docs/robustness-plan.md), written after the original results were known.
 
+The [availability experiment](../../../docs/input-sensitivity-plan.md) provides [hourly forecasts under each input condition](available-inputs.csv.gz) and [scores for every time window](input-sensitivity.csv). Run `node scripts/input-sensitivity.mjs --replay` with the historical input ZIP unpacked in the root to recalculate the forecast variants. The normal offline check uses the sealed variant file and repeats all pairings without that ZIP.
+
 Run `npm run test:archive` to repeat the independent JavaScript check. For the Python scoring and weekly resampling, use the [environment instructions](../../../docs/verification.md), then run `.venv/bin/python calibration/test_comparison.py` and `.venv/bin/python calibration/comparison.py`. These checks use the data committed here. Neither needs a network connection or the larger input ZIP.
