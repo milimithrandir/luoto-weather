@@ -1,4 +1,6 @@
 import { readFile, writeFile, mkdir, copyFile, rm } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { mkdtemp } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { resolve, dirname } from 'node:path'
@@ -79,5 +81,26 @@ run('codesign', ['--force', '--sign', '-', app])
 run('codesign', ['--verify', '--deep', '--strict', app])
 const compressed = 'artifacts/Luoto-mac.zip'
 await rm(compressed, { force: true })
-run('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', app, compressed])
+run('ditto', ['-c', '-k', '--norsrc', '--noextattr', '--keepParent', app, compressed])
+// Check the exact archive a reader will extract. Do not copy extended
+// attributes, resource-fork sidecars or machine-specific metadata.
+const temporary = await mkdtemp(dir + '/verify-')
+try {
+  run('ditto', ['-x', '-k', compressed, temporary])
+  const restored = temporary + '/' + app
+  run('codesign', ['--verify', '--deep', '--strict', restored])
+  run('lipo', [restored + '/Contents/MacOS/Luoto', '-verify_arch', ...archs])
+  run('cmp', [restored + '/Contents/Resources/index.html', 'index.html'])
+} finally {
+  await rm(temporary, { recursive: true, force: true })
+}
+await copyFile('index.html', 'artifacts/Luoto.html')
+const checks = []
+for (const file of ['Luoto.html', 'Luoto-mac.zip']) {
+  const value = createHash('sha256')
+    .update(await readFile('artifacts/' + file))
+    .digest('hex')
+  checks.push(value + '  ' + file)
+}
+await writeFile('artifacts/Luoto.sha256', checks.join('\n') + '\n')
 console.log('Packaged ' + app + ' and ' + compressed + ' for ' + archs.join(', '))

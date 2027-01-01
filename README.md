@@ -35,7 +35,7 @@ npm run build
 npm start
 ```
 
-`npm run build` writes a self-contained `index.html`. The snapshot command refreshes Helsinki and respects each provider’s cache times. On macOS, `npm run mac:universal` builds `Luoto.app` and an archive for Intel and Apple silicon. `npm start` opens the app when it exists and the HTML file otherwise.
+`npm run build` writes a self-contained `index.html`. The snapshot command refreshes Helsinki and respects each provider’s cache times. On macOS, `npm run mac:universal` builds `Luoto.app` and an archive for Intel and Apple silicon. It extracts the ZIP again to check the signature, architectures and embedded HTML. The `artifacts` directory includes `Luoto.sha256` so you can verify both downloaded files with `shasum -a 256 -c Luoto.sha256`. `npm start` opens the app when it exists and the HTML file otherwise.
 
 ```sh
 npm run check
