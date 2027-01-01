@@ -26,6 +26,7 @@ import {
 } from '../core/types.ts'
 import { clock, dayMonth, distance, formatted, HOUR, localDate, weekday } from '../core/time.ts'
 import { bearing, isNum } from '../core/math.ts'
+import { bySeverity } from '../core/warnings.ts'
 import {
   amount,
   briefDate,
@@ -81,7 +82,7 @@ function Detail({ label, value, children }: { label: string; value: string; chil
 export function WarningsButton({ r, lang, open }: ReportProps) {
   const fi = lang === 'fi',
     count = r.warnings?.length,
-    first = r.warnings?.[0]
+    first = bySeverity(r.warnings ?? [])[0]
   if (!first)
     return (
       <button type="button" className="ghost-warning" onClick={() => open('warnings')}>
@@ -103,7 +104,8 @@ export function WarningsButton({ r, lang, open }: ReportProps) {
       : localDate(first.start) === localDate(r.at)
         ? clock(first.start)
         : weekday(first.start, lang, true)
-  const name = count === 1 ? first[lang].event : fi ? count + ' varoitusta' : count + ' warnings'
+  // The colour, name and time all describe the same warning.
+  const name = first[lang].event + (r.warnings!.length > 1 ? ' +' + (r.warnings!.length - 1) : '')
   return (
     <button
       type="button"

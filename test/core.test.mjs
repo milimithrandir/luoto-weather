@@ -561,6 +561,22 @@ test('Planner uses complete future hours, excludes warning overlaps and respects
   assert.equal(bestWindow(day, t, { length: 1 }), undefined)
 })
 
+test('The most severe warning leads, then the earliest, without reordering the feed', async () => {
+  const { bySeverity } = await import('../src/core/warnings.ts')
+  const list = [
+    { id: 'yellow-now', severity: 'Moderate', start: 1 },
+    { id: 'yellow-later', severity: 'Moderate', start: 2 },
+    { id: 'orange', severity: 'Severe', start: 3 },
+    { id: 'red', severity: 'Extreme', start: 4 },
+    { id: 'unknown', severity: 'Unknown', start: 0 },
+  ]
+  assert.deepEqual(
+    bySeverity(list).map((w) => w.id),
+    ['red', 'orange', 'yellow-now', 'yellow-later', 'unknown'],
+  )
+  assert.equal(list[0].id, 'yellow-now')
+})
+
 test('Calibrate peaks only with all local hours, preserving individual predictions and winter lows', () => {
   const full = (date, atOffset = 0, index = 1) => {
     const at = midnight(utc(date)) + atOffset,

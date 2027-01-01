@@ -17,6 +17,7 @@ import { bestWindow } from '../core/forecast.ts'
 import type { EnsembleGroup } from '../core/types.ts'
 import { likelihood } from '../core/scenarios.ts'
 import { screenedGroups } from '../core/quality.ts'
+import { bySeverity } from '../core/warnings.ts'
 import { isWet } from '../core/conditions.ts'
 import { clamp, isNum } from '../core/math.ts'
 import { atHour, clock, dayMonth, HOUR, MIN, weekday } from '../core/time.ts'
@@ -348,7 +349,7 @@ export function Planner({
   const fi = lang === 'fi',
     slot = bestWindow(day, r.at, { length, daylightOnly, warnings: r.warnings })
   const risk = slot && likelihood(screenedGroups(groups, r.omittedRain), slot.times, 'wet').pop
-  const warning = r.warnings?.find((w) => w.start < day.end && w.end > day.start)
+  const warning = bySeverity(r.warnings ?? []).find((w) => w.start < day.end && w.end > day.start)
   const brief = dailyBrief(day, r.at, lang)
   const spread = day.uncertainty
   const title = day.isToday && !r.stale ? (fi ? 'Tänään' : 'Today') : weekday(day.start + 12 * HOUR, lang)
