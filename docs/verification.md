@@ -53,6 +53,12 @@ We first diagnosed the problem on the October–December period. This makes any 
 - Check on cycles from 1 July through 18 September. For each variable, retain a correction only if it reduces pooled absolute error by at least 2% and improves at least three of five day numbers.
 - The correction takes the median of observed minus predicted extrema, with one fifth of the weight on the median pooled over leads. Corrections can only expand the range of hourly temperatures or raise the maximum wind. Refit accepted adjustments on the combined development period, ending 23 September.
 
+All three estimates passed the July–September check at each of the five day numbers. Mean absolute error fell from 0.959°C to 0.899°C for highs, from 0.946°C to 0.804°C for lows and from 0.944 to 0.620 m/s for peak sustained wind. The first two comparisons use 400 matched daily values each. Wind has 313. The [fitted adjustments and validation results](../src/data/extremes.json) keep both sets of coefficients.
+
+The October–December diagnostic showed a problem with transferring a summer fit to autumn. The average low error **increased** from 0.796°C to 0.884°C. The high error fell from 0.678°C to 0.571°C and the peak wind error fell from 1.281 to 0.724 m/s. These figures apply the fitted offsets by day number to the [original daily estimates](../artifacts/evaluation/daily.csv).
+
+Before extending any correction to October through March we also require at least 2% improvement and wins on at least three leads on a separate check covering 1 October 2025 to 25 March 2026, plus no pooled regression on the October–December 2026 diagnostic. The low adjustment therefore stays out of the dark half of the year. [Single Runs](https://open-meteo.com/en/docs/single-runs-api) lacks multi-model coverage before April 2026. The earlier seasonal check must group Previous Runs by Finnish date at constant nominal lead. This differs from a single forecast issue, so it only tests whether corrections transfer. The base model in that check is refitted through 23 September 2025. All these decisions are exploratory and need another future winter for confirmation.
+
 The original hourly test stays separate. Reproduce this experiment with the following additional commands after the main archive download.
 
 ```sh
@@ -71,6 +77,27 @@ The comparison requires actual Luoto, edited FMI and MET Norway values for the s
 In the app, the local scorecard separately tracks forecasts issued on the device. It keeps up to 35 days of samples. Reopening within six days lets it match missed observations. A score requires all three forecasts and a station within 10 km. No scheduled tasks run.
 
 ## Reproduce the historical analysis
+
+The [release downloads](https://github.com/milimithrandir/luoto-weather/releases/latest) include `Luoto-verification.zip`. This optional archive contains the 296 weather inputs used for both Helsinki replays, with credits and a per-file checksum list. It keeps reproducibility independent of changing archives and avoids repeat calls to public services.
+
+From the corresponding source checkout, install the Node and Python dependencies, extract the archive at the project root and run the checks. The Node scripts use the model committed with this release.
+
+```sh
+npm ci
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r calibration/requirements.txt
+unzip Luoto-verification.zip
+(cd calibration/cache && shasum -a 256 -c SHA256SUMS)
+.venv/bin/python calibration/replay.py
+node scripts/daily.mjs
+.venv/bin/python calibration/early.py
+node scripts/daily.mjs --validation
+.venv/bin/python calibration/extremes.py
+```
+
+The archive covers temperature, wind and precipitation. The radar and field replays read their paired records from the source checkout. The optional NOAA cross-check needs the separate download below.
+
+### Retrieve from providers and retrain
 
 Use a Python 3.13 environment and the same versions of the numerical libraries. A fresh archive download can take time and use a substantial part of a personal API allowance. Keep the local cache. Upstream archives may be corrected or retired.
 
