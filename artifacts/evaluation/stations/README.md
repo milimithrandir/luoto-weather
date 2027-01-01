@@ -59,3 +59,22 @@ node scripts/station-inputs.mjs
 ```
 
 To create these files from scratch, first retrieve the raw inputs in a checkout without the generated outputs. Run the fitting command with `--pack --write`, the MET reader with `--pack` and the prediction program with `--pack --write`. The writing modes refuse to replace the original data. Numerical solvers can differ slightly across processors. The fitting check tolerates small floating-point differences and inference always uses the public coefficient file.
+
+## Test readings and results
+
+The [public seal](https://github.com/milimithrandir/luoto-weather/tree/925bf7e1f56497e0bbe361ee98da548bb0eb91e4/artifacts/evaluation/stations) contains the inputs and both sets of forecasts. Only after verifying this commit on the remote branch did we retrieve the later observations. The [readings](observations.json.gz) include the original hourly responses and query parameters, grouped by site and month. FMI may make corrections in its public database later.
+
+- [Joined forecast pairs](pairs.csv.gz) preserve all scheduled cases. Blank cells indicate missing values. The [operational grid manifest](met-manifest.csv) records the source of the short-range reference.
+- [Results](results.json) contains the formal comparisons, interval limits and the decision on offering the estimate. [All 984 summaries](all-references.csv) include every reference at each site and lead window. Each score uses a matched sample for the reference on that row. Different references can have different sets of valid hours.
+- [Interpretation and limitations](../../../docs/regional.md) explain what these results can support.
+
+The following commands work **offline** in the project root after installing the [dependencies](../../../docs/verification.md). The published files here suffice for the entire seven-station study. No additional ZIP is needed.
+
+```sh
+.venv/bin/python calibration/test_station_scores.py
+.venv/bin/python calibration/regional_readings.py
+.venv/bin/python calibration/regional_score.py
+npm run test:stations
+```
+
+To reconstruct the results from raw forecast inputs, run the earlier commands in a new copy. With no existing observations file, run the reading command with `--download`. Add `--write` to the scoring command only when creating new result files. New requests may include station corrections. Comparisons with the published result should use the committed readings.

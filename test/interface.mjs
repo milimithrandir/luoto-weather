@@ -4,6 +4,7 @@ import { launch, url } from './browser.mjs'
 import verification from '../src/data/verification.json' with { type: 'json' }
 import study from '../artifacts/evaluation/archives/comparison.json' with { type: 'json' }
 import peers from '../src/data/peers.json' with { type: 'json' }
+import stations from '../src/data/regions.json' with { type: 'json' }
 import fieldData from '../artifacts/evaluation/fixed-window.json' with { type: 'json' }
 import tails from '../src/data/tails.json' with { type: 'json' }
 import { bundle, raw, bytes, fixtureTime as time } from './fixtures.mjs'
@@ -414,6 +415,40 @@ try {
   await audit(p, 'Five-day wind ranking on common hours')
   await p.setViewportSize({ width: 1340, height: 900 })
   mark('Locked comparison and full product ranking at all seven windows and three metrics')
+  await studyPicker.selectOption('stations')
+  const siteRef = p.locator('select[name="stationRef"]')
+  const siteWindow = p.locator('select[name="stationLead"]')
+  const siteLines = p.locator('.site-errors .peer-board b')
+  await p.locator('.station-study details summary').click()
+  assert.equal(await siteRef.locator('option').count(), Object.keys(stations.scores).length)
+  for (const [ref, periods] of Object.entries(stations.scores)) {
+    await siteRef.selectOption(ref)
+    assert.equal(await siteWindow.inputValue(), 'all')
+    for (const [when, { all }] of Object.entries(periods)) {
+      await siteWindow.selectOption(when)
+      assert.equal(await p.locator('.regional-sites tbody tr').count(), 7)
+      assert.equal(
+        await p.locator('.site-errors .study-verdict').count(),
+        Number(Boolean(stations.summaries[ref] && when === 'all')),
+      )
+      const values = ref === 'general' ? [all.local, all.ref] : [all.local, all.base, all.ref]
+      assert.deepEqual(await siteLines.allInnerTexts(), all.n ? values.map((n) => n.toFixed(3)) : [])
+    }
+  }
+  await siteRef.selectOption('met')
+  await audit(p, 'Regional forecast errors and uncertainty')
+  await p.locator('.station-study').screenshot({ path: checksFolder + 'stations.png' })
+  await p.setViewportSize({ width: 320, height: 780 })
+  await widthCheck(p, 'Station results at 320 pixels')
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'Suomi' }).click()
+  await siteRef.selectOption('general')
+  await widthCheck(p, 'Regional comparison, Finnish phone')
+  await audit(p, 'Regional comparison, Finnish phone')
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'English', exact: true }).click()
+  await p.setViewportSize({ width: 1340, height: 900 })
+  mark('Seven stations, every reference and window including absent products')
   await studyPicker.selectOption('field')
   await p.locator('.field-study details summary').click()
   assert.equal(await p.locator('.field-table tbody tr').count(), 8)

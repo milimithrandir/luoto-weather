@@ -108,6 +108,10 @@ Day five covers the last 24 hourly targets. Temperature MAE was **0.955°C** for
 
 These are descriptive comparisons of the same hours. They use the full hourly tracks, distinct from the daily high and low estimates in the app. Each 24-hour block begins at 01 UTC. The 120th target is 119 hours and five minutes after the cutoff. The [full table of 525 comparisons](../artifacts/evaluation/archives/five-days.csv) includes every product and horizon, even those with sparse or absent coverage. Shared model inputs and multiple comparisons make these unsuitable for a blanket ranking.
 
+## Outside Helsinki
+
+A [separate test of seven fixed stations](regional.md) uses 54 nonoverlapping five-day forecasts from April through December 2026. We published all 45,360 predictions before retrieving the test observations. The new station adjustment had 17.6% lower hourly temperature error than MET Norway’s grid in the first 48 hours and 20.1% lower error than ECMWF IFS over five days. MET Norway did better on 10 of 54 issue dates. The adjustment applies to those seven instrument locations only.
+
 ## Issued forecasts
 
 The [January field study](verification.md#3-forecasts-saved-before-verification) compares the app’s actual issued estimates with FMI’s edited forecast and MET Norway’s point API. The forecasts were [published before their first target](https://github.com/milimithrandir/luoto-weather/commit/786c3558852bc51fa50dbfbf87ddf193792d6cfd). [Live results by location](../artifacts/evaluation/field-results.md) record every pending or excluded case with the three error scores. The [fixed window](../artifacts/evaluation/fixed-window.csv) excludes the hour already seen when the comparison rules were written. Results from one episode across eight sites cannot establish performance across Finnish seasons.

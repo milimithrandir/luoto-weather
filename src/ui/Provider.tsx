@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { StationStudy } from './StationStudy.tsx'
+import stations from '../data/regions.json' with { type: 'json' }
 import { FieldStudy } from './FieldStudy.tsx'
 import { FlaskConical } from 'lucide-react'
 import type { Lang, Model } from '../core/types.ts'
@@ -393,6 +395,7 @@ export function Tests({ lang, children }: { lang: Lang; children: React.ReactNod
         >
           <option value="nordic">{fi ? 'MET Norway · 48 tuntia' : 'MET Norway · 48 hours'}</option>
           <option value="common">{fi ? 'Mallit · viisi päivää' : 'Models · five days'}</option>
+          <option value="stations">{fi ? 'Asemat · lämpötila' : 'Stations · temperature'}</option>
           <option value="field">{fi ? 'Julkaistut · 8 paikkakuntaa' : 'Issued · 8 locations'}</option>
           <option value="hourly">{fi ? 'Tuntiennusteet' : 'Hourly calibration'}</option>
           <option value="daily">{fi ? 'Päiväkohtaiset arvot' : 'Daily highs, lows & totals'}</option>
@@ -402,6 +405,8 @@ export function Tests({ lang, children }: { lang: Lang; children: React.ReactNod
         <Nordic lang={lang} />
       ) : view === 'common' ? (
         <CommonHours lang={lang} />
+      ) : view === 'stations' ? (
+        <StationStudy lang={lang} archive={stations} />
       ) : view === 'field' ? (
         <FieldStudy lang={lang} />
       ) : view === 'daily' ? (
