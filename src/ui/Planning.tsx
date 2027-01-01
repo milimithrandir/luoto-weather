@@ -349,6 +349,9 @@ export function Planner({
   const fi = lang === 'fi',
     { slot, reason } = outdoorWindow(day, r.at, { length, daylightOnly, warnings: r.warnings })
   const risk = slot && likelihood(screenedGroups(groups, r.omittedRain), slot.times, 'wet').pop
+  // The blended amount averages the models, so it smooths out local showers.
+  // Only individual simulations retain the risk of a downpour.
+  const burst = slot && likelihood(screenedGroups(groups, r.omittedRain), slot.times, 'burst').pop
   const warning = bySeverity(r.warnings ?? []).find((w) => w.start < day.end && w.end > day.start)
   const brief = dailyBrief(day, r.at, lang)
   const spread = day.uncertainty
@@ -468,6 +471,17 @@ export function Planner({
               ? 'Valinta huomioi sateen, tuulen ja päivänvalon.'
               : 'Chosen for precipitation, wind and daylight.'}
             {warning && (fi ? ' Varoitusajat on rajattu pois.' : ' Times under warning are excluded.')}
+          </p>
+        )}
+        {isNum(burst) && burst >= 10 && (
+          <p className="hint conflict">
+            {fi
+              ? 'Rankkasateen mahdollisuus: ' +
+                chance(burst, lang) +
+                ' parvien jäsenistä ennustaa vähintään 2 mm jonkin tunnin aikana.'
+              : 'A downpour is possible: ' +
+                chance(burst, lang) +
+                ' of simulations show at least 2 mm within an hour.'}
           </p>
         )}
         {slot && !r.warnings && (

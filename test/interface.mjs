@@ -849,6 +849,30 @@ try {
   assert.match(await cold.locator('.paper-days').textContent(), /not been checked against warnings/)
   assert.equal(await cold.locator('.rate-chart > div').count(), 12)
   await cold.close()
+  // One simulation in five has a downpour the blended amount does not show.
+  const showery = async (share) => {
+    const initial = bundle()
+    for (const g of initial.ensemble)
+      for (const row of Object.values(g.rain)) row.fill(0).fill(6, 0, Math.ceil(share * row.length))
+    const p = await open({ initial, offline: true })
+    await p.locator('.day-list button').nth(3).click()
+    await p.locator('.slot strong').waitFor()
+    return p
+  }
+  const downpour = await showery(0.2)
+  assert.match(
+    await downpour.locator('.planning').innerText(),
+    /A downpour is possible: 2\d% of simulations show at least 2 mm within an hour/,
+  )
+  await downpour.setViewportSize({ width: 320, height: 820 })
+  await widthCheck(downpour, 'Downpour note at 320 pixels')
+  await audit(downpour, 'Downpour note')
+  await downpour.locator('.planning').screenshot({ path: checksFolder + 'downpour.png' })
+  await downpour.close()
+  const settled = await showery(0)
+  assert.doesNotMatch(await settled.locator('.planning').innerText(), /downpour/)
+  await settled.close()
+  mark('Downpour risk in the suggested window, and no note without one')
   mark('Offline cache, expired warnings, retry, and cold browser startup without native-only feeds')
   if (errors.length) failures.push('Uncaught errors ' + errors.join('; '))
   assert.deepEqual(failures, [])
