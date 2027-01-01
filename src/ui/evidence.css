@@ -622,3 +622,20 @@ select {
 .rain-events th {
   overflow-wrap: anywhere;
 }
+
+.regional-sites [aria-current='true'] {
+  background: #edf5ff;
+}
+.regional-sites [aria-current='true'] th {
+  color: #14539f;
+  font-weight: 720;
+}
+.station-study .selected-instrument,
+.station-study .current-scope {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.station-study .selected-instrument {
+  margin-bottom: 5px;
+  font-weight: 650;
+}

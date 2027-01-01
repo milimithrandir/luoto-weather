@@ -8,7 +8,9 @@ import instrumentData from '../../artifacts/evaluation/instruments/scores.json' 
 import { FieldStudy } from './FieldStudy.tsx'
 import { FlaskConical } from 'lucide-react'
 import type { Lang, Model } from '../core/types.ts'
-import { sourceNames } from '../core/types.ts'
+import { HELSINKI, sourceNames, type Place } from '../core/types.ts'
+import { distance } from '../core/time.ts'
+import { stationFor } from '../data/pointStations.ts'
 import { isNum } from '../core/math.ts'
 import { num } from './format.ts'
 import { External } from './Shell.tsx'
@@ -392,9 +394,11 @@ function CommonHours({ lang }: { lang: Lang }) {
   )
 }
 
-export function Tests({ lang, children }: { lang: Lang; children: React.ReactNode }) {
+export function Tests({ lang, children, place }: { lang: Lang; place: Place; children: React.ReactNode }) {
   const fi = lang === 'fi'
-  const [view, setView] = useState('nordic')
+  const central = distance(place, HELSINKI) < 2.5
+  const site = stationFor(place)
+  const [view, setView] = useState(central ? 'nordic' : 'stations')
   return (
     <section className="panel test-panel">
       <div className="test-heading">
@@ -422,7 +426,13 @@ export function Tests({ lang, children }: { lang: Lang; children: React.ReactNod
       ) : view === 'common' ? (
         <CommonHours lang={lang} />
       ) : view === 'stations' ? (
-        <StationStudy lang={lang} archive={stations} />
+        <StationStudy
+          lang={lang}
+          archive={stations}
+          station={site?.key}
+          generalByDefault={!central && !site}
+          place={place.name}
+        />
       ) : view === 'field' ? (
         <FieldStudy lang={lang} />
       ) : view === 'instruments' ? (

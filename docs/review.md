@@ -40,3 +40,9 @@
 - [test/interface.mjs](../test/interface.mjs) · Both languages, keyboard controls, zoom and pan alternatives, modal focus, saved places, offline behaviour, missing data and 88 combinations of page, language and viewport.
 - [test/contrast.mjs](../test/contrast.mjs) · Run `npm run test:contrast -- --wide` after building to exercise 14 widths at three light levels. The test samples the backdrop at rendered letter positions under a long, synthetic forecast. It ignores text shadows. The numbers cover those sampled combinations in Chromium.
 - [Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines/blob/main/command.md) · Automated checks supplement a visual review. They cannot establish full accessibility, all combinations of Finnish place names, text size and weather, or usability with every assistive technology.
+
+## Choosing the right comparison
+
+- The opening score depends on the selected coordinates. In central Helsinki it is the historical comparison at Kaisaniemi. At one of the seven tested instruments it is that station’s score. Other locations open on the general blend measured across the seven fixed sites. [See the decision in the interface](../src/ui/Provider.tsx).
+- The [station table](../src/ui/StationStudy.tsx) can show the general forecast separately, including when a reference was closer. It reserves formal conclusions for the preselected group comparisons. Changing the displayed instrument keeps a single selected row marked with its name and station ID.
+- The [interface regression](../test/interface.mjs) opens Tampere Siilinkari, returns to Tampere and checks the new default, the two unadjusted scores and the absence of a local superiority claim. Both screens were inspected at 320 pixels. The full run passed 101 unit tests, 88 responsive combinations and 32 accessibility scans.

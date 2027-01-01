@@ -72,6 +72,12 @@ The full [reference table](../artifacts/evaluation/stations/all-references.csv) 
 - The [coverage table](../artifacts/evaluation/stations/coverage.csv) records every requested model. The archive lacked IFS ensemble mean on all 54 dates, AICON on 41, AIFS ensemble mean on 17, GEM on 13, JMA on nine, and UK Met Office and the older Nordic product on one each. Some responses also lacked individual fields. KNMI was absent at Rovaniemi and Kilpisjärvi and DMI at Kilpisjärvi. GFS lacked two complete dates and JMA one additional date. Short-range models cover only part of each five-day period.
 - These results apply to the historical model inputs and versions available then. The [previously published field issue](../artifacts/evaluation/issued.json) retains its original estimates. The station adjustment was developed afterwards and never changes those scores.
 
+## Which score applies to my location?
+
+In **Accuracy → Stations · temperature**, choose **General Luoto** to see how the ordinary model blend performed. Use **Station estimate** for the separate adjustment at one of the instruments. The instrument menu selects all seven together or an individual location. Only the three prespecified pooled comparisons for the station estimate show the original confidence intervals and verdict. Scores by instrument, individual day and general blend are descriptive.
+
+Choosing Tampere opens the general blend, with the seven sites pooled. Choosing Tampere Siilinkari opens the specific station adjustment. In the 48-hour sample at that instrument, the general blend had 0.963°C of error, MET Norway had 0.888°C, and the station adjustment had 0.682°C. This result cannot predict the errors at a nearby address.
+
 ## Check in winter
 
 We [issued the new forecast at all seven instruments](https://github.com/milimithrandir/luoto-weather/tree/3815d58a77b8de6cd3c8170bd47c213be2bd1774/artifacts/evaluation/instruments) on 1 January 2027, before the first verification reading. The [plan](instruments-plan.md) specifies 21 hours and five forecasts at each site. The [new results](../artifacts/evaluation/instruments/) use the direct FMI and MET Norway point products. These 147 scheduled cases describe one episode and cannot establish how the station adjustment performs across a whole winter.

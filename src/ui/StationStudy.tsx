@@ -40,14 +40,31 @@ function decisionText(d: string, fi: boolean) {
   return fi ? 'Aineisto ei osoittanut selvää eroa.' : 'The difference was inconclusive.'
 }
 
-export function StationStudy({ lang, archive }: { lang: Lang; archive: Archive }) {
+export function StationStudy({
+  lang,
+  archive,
+  station,
+  generalByDefault,
+  place,
+}: {
+  lang: Lang
+  archive: Archive
+  station?: string
+  generalByDefault: boolean
+  place: string
+}) {
   const fi = lang === 'fi'
   const [ref, pick] = useState('met')
   const [window, period] = useState('all')
   const groups = archive.scores[ref]
   const rows = groups[window]
-  const s = rows.all
-  const formal = archive.summaries[ref]
+  const [site, selectSite] = useState(station ?? 'all')
+  const [general, selectGeneral] = useState(generalByDefault)
+  const s = rows[site]
+  const formal = site === 'all' && !general ? archive.summaries[ref] : undefined
+  const value = (row: Result) => (general ? row.base : row.local)
+  const difference = (row: Result) =>
+    general ? (row.ref == null || row.base == null ? null : row.ref - row.base) : row.gain
   const local = fi ? 'Asemakohtainen' : 'Station estimate'
   const base = fi ? 'Luoto ilman sovitusta' : 'General Luoto'
   const digits = (x: number | null) => num(x ?? undefined, lang, 3)
@@ -72,8 +89,8 @@ export function StationStudy({ lang, archive }: { lang: Lang; archive: Archive }
     return (fi ? 'Päivä ' : 'Day ') + n + ' · ' + (n * 24 - 23) + '–' + n * 24 + ' ' + (fi ? 't' : 'h')
   }
   const lines = [
-    { label: local, v: s.local },
-    ...(ref === 'general' ? [] : [{ label: base, v: s.base }]),
+    { label: general ? base : local, v: value(s) },
+    ...(!general && ref !== 'general' ? [{ label: base, v: s.base }] : []),
     { label: label(ref), v: s.ref },
   ]
   const max = Math.max(0.001, ...lines.map((x) => x.v ?? 0))
@@ -94,7 +111,45 @@ export function StationStudy({ lang, archive }: { lang: Lang; archive: Archive }
           ? 'Asemakohtainen ennuste korjaa mallien lämpötiloja aseman aiempien havaintojen perusteella. Tavallisessa ennusteessa tätä korjausta ei ole.'
           : 'The station estimate uses each site’s older observations to adjust the model blend. General Luoto uses the blend without this adjustment.'}
       </p>
+      {generalByDefault && (
+        <p className="hint current-scope">
+          {fi
+            ? place +
+              ' käyttää yleistä malliyhdistelmää. Vertailu koskee alla olevia seitsemää asemaa. Valitussa paikassa ei tehty erillistä arkistotestiä.'
+            : place +
+              ' uses the general blend. This replay covers the seven instruments listed below. We have no separate historical test at your selected coordinates.'}
+        </p>
+      )}
       <div className="benchmark-config">
+        <label>
+          {fi ? 'Luodon ennuste' : 'Luoto forecast'}
+          <select
+            name="stationModel"
+            value={general ? 'general' : 'local'}
+            onChange={(e) => {
+              const useGeneral = e.target.value === 'general'
+              selectGeneral(useGeneral)
+              if (useGeneral && ref === 'general') {
+                pick('met')
+                period('all')
+              }
+            }}
+          >
+            <option value="local">{local}</option>
+            <option value="general">{base}</option>
+          </select>
+        </label>
+        <label>
+          {fi ? 'Mittauspiste' : 'Instrument'}
+          <select name="stationView" value={site} onChange={(e) => selectSite(e.target.value)}>
+            <option value="all">{fi ? 'Kaikki seitsemän' : 'All seven'}</option>
+            {Object.keys(archive.sites).map((k) => (
+              <option key={k} value={k}>
+                {title(k)}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           {fi ? 'Vertailuennuste' : 'Reference'}
           <select
@@ -109,17 +164,25 @@ export function StationStudy({ lang, archive }: { lang: Lang; archive: Archive }
               <optgroup
                 key={String(main)}
                 label={
-                  main
-                    ? fi
-                      ? 'Ennalta valitut'
-                      : 'Pre-specified tests'
-                    : fi
-                      ? 'Lisävertailut'
-                      : 'Additional comparisons'
+                  general
+                    ? main
+                      ? fi
+                        ? 'Vertailuennusteet'
+                        : 'Key references'
+                      : fi
+                        ? 'Muut mallit'
+                        : 'Other products'
+                    : main
+                      ? fi
+                        ? 'Ennalta valitut'
+                        : 'Pre-specified tests'
+                      : fi
+                        ? 'Lisävertailut'
+                        : 'Additional comparisons'
                 }
               >
                 {Object.keys(archive.scores)
-                  .filter((k) => !!archive.summaries[k] === main)
+                  .filter((k) => !!archive.summaries[k] === main && (!general || k !== 'general'))
                   .map((k) => (
                     <option key={k} value={k}>
                       {label(k)}
@@ -141,6 +204,11 @@ export function StationStudy({ lang, archive }: { lang: Lang; archive: Archive }
         </label>
       </div>
       <div className="site-errors" aria-live="polite">
+        {site !== 'all' && (
+          <p className="hint selected-instrument">
+            {title(site)} · FMI {archive.sites[site].id}
+          </p>
+        )}
         <h3>{fi ? 'Keskimääräinen itseisarvovirhe' : 'Mean absolute error'} · °C</h3>
         <p className="hint">
           {s.n} / {s.possible}{' '}
@@ -189,6 +257,11 @@ export function StationStudy({ lang, archive }: { lang: Lang; archive: Archive }
           </div>
         ) : (
           <p className="hint regional-extra">
+            {s.n > 0 && (
+              <strong>
+                {fi ? 'Ero' : 'Difference'} {signed(difference(s))} °C ·{' '}
+              </strong>
+            )}
             {fi
               ? 'Tämä osa on kuvaileva. Ennusteiden kattavuus voi vaihdella.'
               : 'Descriptive comparison only. Matched hours can differ between references.'}
@@ -196,36 +269,40 @@ export function StationStudy({ lang, archive }: { lang: Lang; archive: Archive }
         )}
       </div>
       <p className="hint">
-        {fi
-          ? 'Ero on vertailuennusteen virhe miinus asemakohtaisen ennusteen virhe. Negatiivinen arvo suosii vertailuennustetta.'
-          : 'Difference is the reference error minus the station estimate’s error. Negative values favour the reference.'}
+        {general
+          ? fi
+            ? 'Ero on vertailuennusteen virhe miinus yleisen malliyhdistelmän virhe. Negatiivinen arvo suosii vertailuennustetta.'
+            : 'Difference is the reference error minus the general blend’s error. Negative values favour the reference.'
+          : fi
+            ? 'Ero on vertailuennusteen virhe miinus asemakohtaisen ennusteen virhe. Negatiivinen arvo suosii vertailuennustetta.'
+            : 'Difference is the reference error minus the station estimate’s error. Negative values favour the reference.'}
       </p>
       <table className="numbers field-table regional-sites">
         <thead>
           <tr>
             <th scope="col">{fi ? 'Asema' : 'Site'} · °C</th>
-            <th scope="col">{fi ? 'Paik.' : 'Local'}</th>
+            <th scope="col">{general ? (fi ? 'Yleinen' : 'Blend') : fi ? 'Paik.' : 'Local'}</th>
             <th scope="col">{fi ? 'Vert.' : 'Ref.'}</th>
             <th scope="col">{fi ? 'Ero' : 'Diff.'}</th>
           </tr>
         </thead>
         <tbody>
-          {Object.entries(archive.sites).map(([k, site]) => (
-            <tr key={k}>
-              <th scope="row" title={'FMI ' + site.id}>
+          {Object.entries(archive.sites).map(([k, point]) => (
+            <tr key={k} aria-current={k === site ? 'true' : undefined}>
+              <th scope="row" title={'FMI ' + point.id}>
                 {title(k)}
                 <small>
                   {rows[k].n} / {rows[k].possible} {fi ? 't' : 'h'}
                 </small>
               </th>
-              <td>{digits(rows[k].local)}</td>
+              <td>{digits(value(rows[k]))}</td>
               <td>{digits(rows[k].ref)}</td>
-              <td>{signed(rows[k].gain)}</td>
+              <td>{signed(difference(rows[k]))}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      {s.fallback > 0 && (
+      {!general && s.fallback > 0 && (
         <p className="hint">
           {fi
             ? 'Tavallista ennustetta käytettiin puuttuvien tilalla'
@@ -234,13 +311,17 @@ export function StationStudy({ lang, archive }: { lang: Lang; archive: Archive }
         </p>
       )}
       <p className="hint">
-        {archive.offer
+        {general
           ? fi
-            ? 'Asemakohtainen ennuste täytti ennalta asetetut ehdot. Se koskee vain seitsemää mittauspistettä.'
-            : 'The station estimate passed the test for use at these seven instruments. The results apply only to those exact locations.'
-          : fi
-            ? 'Asemakohtainen ennuste ei täyttänyt kaikkia ehtoja. Se jää tutkimuskäyttöön.'
-            : 'The station estimate did not meet all the conditions for use. It remains a research result.'}
+            ? 'Tämä yleisen ennusteen testi käytti vain arkistoituja malleja. Tuoreet havainnot ja piste-ennusteet voivat muuttaa sovelluksen arvoja.'
+            : 'This replay used only archived model forecasts. Live station observations and point services can change the main report.'
+          : archive.offer
+            ? fi
+              ? 'Asemakohtainen ennuste täytti ennalta asetetut ehdot. Se koskee vain seitsemää mittauspistettä.'
+              : 'The station estimate passed the test for use at these seven instruments. The results apply only to those exact locations.'
+            : fi
+              ? 'Asemakohtainen ennuste ei täyttänyt kaikkia ehtoja. Se jää tutkimuskäyttöön.'
+              : 'The station estimate did not meet all the conditions for use. It remains a research result.'}
       </p>
       <details>
         <summary>{fi ? 'Mitä vertailu osoittaa?' : 'What did this test cover?'}</summary>

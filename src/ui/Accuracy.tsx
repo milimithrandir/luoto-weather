@@ -7,7 +7,7 @@ import tails from '../data/tails.json' with { type: 'json' }
 import { ledgerCsv, scoreSummary, type Ledger } from '../core/score.ts'
 import { models, sourceNames, type Lang, type Model, type Place } from '../core/types.ts'
 import { isNum } from '../core/math.ts'
-import { clock } from '../core/time.ts'
+import { clock, keyFor } from '../core/time.ts'
 import { External } from './Shell.tsx'
 import { briefDate, num, pct } from './format.ts'
 import { MetricSwitcher, type Metric } from './Hourly.tsx'
@@ -354,7 +354,7 @@ export function Accuracy(props: Parameters<typeof LiveScore>[0]) {
   const fi = props.lang === 'fi'
   return (
     <div className="accuracy-layout">
-      <Tests lang={props.lang}>
+      <Tests key={keyFor(props.place)} lang={props.lang} place={props.place}>
         <Benchmark lang={props.lang} />
       </Tests>
       <div className="column">
@@ -363,13 +363,13 @@ export function Accuracy(props: Parameters<typeof LiveScore>[0]) {
           <h2>{fi ? 'Mitä testattiin?' : 'What was tested?'}</h2>
           <p>
             {fi
-              ? 'Helsingin arkistotesteissä ennusteet lasketaan jälkikäteen vanhoista malliajoista. Lämpötilamalli sovitettiin ennen testijaksoa. Vertailu ei kerro, mitä eri sääsovelluksissa tuolloin näytettiin.'
-              : 'The Helsinki replays run Luoto on archived forecasts. The temperature model was fitted on earlier dates. These scores cannot tell you what a particular weather app displayed at the time.'}
+              ? 'Helsingin arkistotesteissä ennusteet lasketaan jälkikäteen vanhoista malliajoista. Lämpötilamalli sovitettiin saman aseman aiempiin havaintoihin. Vertailu ei kerro, mitä eri sääsovelluksissa tuolloin näytettiin.'
+              : 'The Helsinki replays run Luoto on archived forecasts. Earlier measurements from the same thermometer trained the local model. We used MET Norway’s grid directly. These scores cannot tell you what a particular weather app displayed at the time.'}
           </p>
           <p>
             {fi
-              ? 'Paikallinen korjaus toimii 2,5 km:n säteellä Helsingin keskuspisteestä. Muualla Suomessa käytössä on yleinen malliyhdistelmä. Lyhyen aikavälin korjauksia ja varoituksia ei arvioitu tässä testissä.'
-              : 'Local calibration applies within 2.5 km of central Helsinki. Elsewhere in Finland, Luoto uses its general blend. This test excludes live short-range corrections and warnings.'}
+              ? 'Paikallinen korjaus toimii 2,5 km:n säteellä Helsingin keskuspisteestä. Muualla pohjana on yleinen malliyhdistelmä. Seitsemällä mittauspisteellä näkyy myös erillinen asemakohtainen ennuste. Lyhyen aikavälin korjauksia ja varoituksia ei arvioitu tässä testissä.'
+              : 'Local calibration applies within 2.5 km of central Helsinki. Elsewhere Luoto starts with a general model blend. Seven instruments also have a separate station estimate. This test excludes live short-range corrections and warnings.'}
           </p>
           <External href="https://github.com/milimithrandir/luoto-weather/blob/main/docs/verification.md">
             {fi ? 'Menetelmät ja rajaukset' : 'Methods & limitations'}
