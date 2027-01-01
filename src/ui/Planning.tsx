@@ -348,10 +348,11 @@ export function Planner({
   const [daylightOnly, setDaylight] = useState(false)
   const fi = lang === 'fi',
     { slot, reason } = outdoorWindow(day, r.at, { length, daylightOnly, warnings: r.warnings })
-  const risk = slot && likelihood(screenedGroups(groups, r.omittedRain), slot.times, 'wet').pop
-  // The blended amount averages the models, so it smooths out local showers.
-  // Only individual simulations retain the risk of a downpour.
-  const burst = slot && likelihood(screenedGroups(groups, r.omittedRain), slot.times, 'burst').pop
+  const simulations = screenedGroups(groups, r.omittedRain)
+  const risk = slot && likelihood(simulations, slot.times, 'wet').pop
+  // A local shower can disappear in the blended amount. Keep each complete
+  // simulation together, then give each eligible ensemble equal weight.
+  const burst = slot && likelihood(simulations, slot.times, 'burst').pop
   const warning = bySeverity(r.warnings ?? []).find((w) => w.start < day.end && w.end > day.start)
   const brief = dailyBrief(day, r.at, lang)
   const spread = day.uncertainty
@@ -474,14 +475,13 @@ export function Planner({
           </p>
         )}
         {isNum(burst) && burst >= 10 && (
-          <p className="hint conflict">
+          <p className="hint conflict window-peak">
             {fi
-              ? 'Rankkasateen mahdollisuus: ' +
+              ? 'Keskimäärin ' +
                 chance(burst, lang) +
-                ' parvien jäsenistä ennustaa vähintään 2 mm jonkin tunnin aikana.'
-              : 'A downpour is possible: ' +
-                chance(burst, lang) +
-                ' of simulations show at least 2 mm within an hour.'}
+                ' parvien jäsenistä ennustaa vähintään 2 mm sadetta jollekin jakson tunnille. Jokainen parvi painaa yhtä paljon.'
+              : chance(burst, lang) +
+                ' of simulations show at least 2 mm of precipitation in one hour of this window. Each ensemble has equal weight.'}
           </p>
         )}
         {slot && !r.warnings && (

@@ -849,7 +849,7 @@ try {
   assert.match(await cold.locator('.paper-days').textContent(), /not been checked against warnings/)
   assert.equal(await cold.locator('.rate-chart > div').count(), 12)
   await cold.close()
-  // One simulation in five has a downpour the blended amount does not show.
+  // The blended amount can conceal a wetter hour in some simulations.
   const showery = async (share) => {
     const initial = bundle()
     for (const g of initial.ensemble)
@@ -859,20 +859,25 @@ try {
     await p.locator('.slot strong').waitFor()
     return p
   }
-  const downpour = await showery(0.2)
+  const showers = await showery(0.2)
   assert.match(
-    await downpour.locator('.planning').innerText(),
-    /A downpour is possible: 2\d% of simulations show at least 2 mm within an hour/,
+    await showers.locator('.planning').innerText(),
+    /2\d% of simulations show at least 2 mm of precipitation in one hour of this window. Each ensemble has equal weight/,
   )
-  await downpour.setViewportSize({ width: 320, height: 820 })
-  await widthCheck(downpour, 'Downpour note at 320 pixels')
-  await audit(downpour, 'Downpour note')
-  await downpour.locator('.planning').screenshot({ path: checksFolder + 'downpour.png' })
-  await downpour.close()
+  await showers.setViewportSize({ width: 320, height: 820 })
+  await widthCheck(showers, 'Precipitation peak at 320 pixels')
+  await audit(showers, 'Precipitation peak')
+  await showers.locator('.planning').screenshot({ path: checksFolder + 'showers.png' })
+  await showers.locator('.locale').click()
+  await showers.getByRole('button', { name: 'Suomi' }).click()
+  assert.match(await showers.locator('.window-peak').innerText(), /vähintään 2 mm sadetta/)
+  assert.doesNotMatch(await showers.locator('.window-peak').innerText(), /rankkasade/i)
+  await widthCheck(showers, 'Finnish precipitation peak at 320 pixels')
+  await showers.close()
   const settled = await showery(0)
-  assert.doesNotMatch(await settled.locator('.planning').innerText(), /downpour/)
+  assert.equal(await settled.locator('.window-peak').count(), 0)
   await settled.close()
-  mark('Downpour risk in the suggested window, and no note without one')
+  mark('Share of simulations with a 2 mm hour in the suggested window and suppression when dry')
   mark('Offline cache, expired warnings, retry, and cold browser startup without native-only feeds')
   if (errors.length) failures.push('Uncaught errors ' + errors.join('; '))
   assert.deepEqual(failures, [])
