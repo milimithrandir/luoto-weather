@@ -1,0 +1,365 @@
+{
+  "start": "2027-01-01T04:00:00Z",
+  "end": "2027-01-02T02:00:00Z",
+  "retrieved": "2027-01-01T03:23:05.057Z",
+  "pooled": {
+    "temp": {
+      "possible": 184,
+      "n": 0,
+      "pending": 184,
+      "missingReading": 0,
+      "missingForecast": 0,
+      "mae": {
+        "luoto": null,
+        "fmi": null,
+        "met": null
+      }
+    },
+    "wind": {
+      "possible": 184,
+      "n": 0,
+      "pending": 184,
+      "missingReading": 0,
+      "missingForecast": 0,
+      "mae": {
+        "luoto": null,
+        "fmi": null,
+        "met": null
+      }
+    },
+    "rain": {
+      "possible": 176,
+      "n": 0,
+      "pending": 176,
+      "missingReading": 0,
+      "missingForecast": 0,
+      "mae": {
+        "luoto": null,
+        "fmi": null,
+        "met": null
+      }
+    }
+  },
+  "places": {
+    "helsinki": {
+      "name": "Helsinki",
+      "station": "Helsinki Kaisaniemi",
+      "temp": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "possible": 22,
+        "n": 0,
+        "pending": 22,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "turku": {
+      "name": "Turku",
+      "station": "Turku Artukainen",
+      "temp": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "possible": 22,
+        "n": 0,
+        "pending": 22,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "tampere": {
+      "name": "Tampere",
+      "station": "Tampere Siilinkari",
+      "temp": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "possible": 22,
+        "n": 0,
+        "pending": 22,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "oulu": {
+      "name": "Oulu",
+      "station": "Oulu Kaukovainio",
+      "temp": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "possible": 22,
+        "n": 0,
+        "pending": 22,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "kuopio": {
+      "name": "Kuopio",
+      "station": "Kuopio Savilahti",
+      "temp": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "possible": 22,
+        "n": 0,
+        "pending": 22,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "vaasa": {
+      "name": "Vaasa",
+      "station": "Vaasa Klemettilä",
+      "temp": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "possible": 22,
+        "n": 0,
+        "pending": 22,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "rovaniemi": {
+      "name": "Rovaniemi",
+      "station": "Rovaniemi railway station",
+      "temp": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "possible": 22,
+        "n": 0,
+        "pending": 22,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    },
+    "kilpisjarvi": {
+      "name": "Kilpisjärvi",
+      "station": "Enontekiö Kilpisjärvi",
+      "temp": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "wind": {
+        "possible": 23,
+        "n": 0,
+        "pending": 23,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      },
+      "rain": {
+        "possible": 22,
+        "n": 0,
+        "pending": 22,
+        "missingReading": 0,
+        "missingForecast": 0,
+        "mae": {
+          "luoto": null,
+          "fmi": null,
+          "met": null
+        }
+      }
+    }
+  }
+}
