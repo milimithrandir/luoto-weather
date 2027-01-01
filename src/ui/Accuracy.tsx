@@ -1,4 +1,5 @@
 import { ErrorBars } from './Scores.tsx'
+import { LiveDetections } from './LiveDetections.tsx'
 import { Tests } from './Provider.tsx'
 import { useState } from 'react'
 import { ArrowDownToLine, Clock3, Gauge } from 'lucide-react'
@@ -225,7 +226,7 @@ function LiveScore({
   stored: boolean
   canRecord: boolean
 }) {
-  const [field, setField] = useState<Metric>('temp')
+  const [field, setField] = useState<Metric>('rain')
   const fi = lang === 'fi',
     summary = scoreSummary(book, field)
   const unit = field === 'temp' ? '°C' : field === 'wind' ? 'm/s' : 'mm'
@@ -273,9 +274,9 @@ function LiveScore({
                   <th>
                     {x.lead} {fi ? 't' : 'h'}
                   </th>
-                  <td>{num(x.luoto, lang, 2)}</td>
-                  <td>{num(x.fmi, lang, 2)}</td>
-                  <td>{num(x.met, lang, 2)}</td>
+                  <td>{num(x.luoto, lang, field === 'rain' ? 3 : 2)}</td>
+                  <td>{num(x.fmi, lang, field === 'rain' ? 3 : 2)}</td>
+                  <td>{num(x.met, lang, field === 'rain' ? 3 : 2)}</td>
                   <td>{x.n}</td>
                 </tr>
               ))}
@@ -298,6 +299,15 @@ function LiveScore({
                 : 'Tracking starts with three fresh forecasts and a nearby station.'}
           </p>
         </div>
+      )}
+      {field !== 'temp' && scored > 0 && (
+        <LiveDetections
+          key={field}
+          lang={lang}
+          field={field}
+          book={book}
+          leads={summary.rows.filter((x) => x.n > 0).map((x) => x.lead)}
+        />
       )}
       {summary.missed > 0 && (
         <p className="hint">
@@ -326,15 +336,15 @@ function LiveScore({
       )}
       <p className="hint">
         {fi
-          ? 'Luoto tallentaa kaikkien kolmen ennusteen lämpötilat ennen ennustehetkeä. Sovelluksen ollessa auki se hakee vastaavan FMI-aseman havainnot enintään kuusi päivää taaksepäin.'
+          ? 'Luoto tallentaa kaikki kolme ennustetta ennen tarkasteltavaa tuntia. Sovelluksen ollessa auki se hakee vastaavan FMI-aseman havainnot enintään kuusi päivää taaksepäin.'
           : 'Luoto saves all three predictions before the target hour. While open, it checks the same FMI station for matching readings from the last six days.'}
       </p>
       <details>
         <summary>{fi ? 'Vertailun säännöt' : 'Matching rules'}</summary>
         <p className="hint">
           {fi
-            ? 'Ennusteet kohdistuvat täsmälleen samaan tuntiin. Tavoitepituus voi poiketa enintään 3 tuntia, 6 tunnin ennusteessa 2 tuntia. MET on MET Norwayn avoin rajapinta. FMI on Ilmatieteen laitoksen muokattu piste-ennuste.'
-            : 'Forecasts must refer to the same hour. Lead tolerance is ±3 h, or ±2 h at 6 h. MET is the public MET Norway API. FMI is the edited FMI point forecast. No missing forecast is interpolated for scoring.'}
+            ? 'Sama tunti ja sääasema vaaditaan kaikille ennusteille. Lähin julkaisuajankohta valitaan erikseen kullekin suureelle. Sama havainto voi toistua eri ennusteajoissa. Tavoitepituus voi poiketa enintään 3 tuntia, 6 tunnin ennusteessa 2 tuntia. MET on MET Norwayn avoin rajapinta. FMI on Ilmatieteen laitoksen muokattu piste-ennuste.'
+            : 'All three forecasts must cover the same hour and use the same station for verification. Luoto keeps the closest available lead separately for each variable. Multiple leads can share a reading. Lead tolerance is ±3 h, or ±2 h at 6 h. MET is the public MET Norway API. FMI is the edited FMI point forecast. No missing forecast is interpolated for scoring.'}
         </p>
       </details>
       <button

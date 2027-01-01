@@ -872,6 +872,74 @@ try {
   await csv(p, '.live-score .export', 'actual_lead_hours')
   await audit(p, 'Accuracy, expanded')
   mark('Paired benchmark, 95% intervals, precipitation score and scorebook CSV')
+
+  // Reopen an existing Helsinki scorebook, including one pre-upgrade row.
+  const logPage = await open({ width: 320, height: 820 })
+  const observedTime = Math.floor(time / HOUR) * HOUR - 8 * DAY
+  const checked = (lead, valid, amount, speed) => ({
+    valid,
+    issue: valid - lead * HOUR,
+    station: 100971,
+    precision: 'raw',
+    lead,
+    rain: { luoto: 0.0997, fmi: 0.1, met: 1, actual: amount },
+    wind: { luoto: 5.998, fmi: 6, met: 8, actual: speed },
+  })
+  const log = {
+    recent: checked(6, observedTime, 0.1, 6),
+    other: checked(24, observedTime, 0.1, 6),
+    calm: checked(6, observedTime - HOUR, 0, 0),
+    legacy: { ...checked(6, observedTime - 2 * HOUR, 0.1, 6), precision: undefined },
+  }
+  await logPage.evaluate(
+    (book) =>
+      new Promise((resolve, reject) => {
+        const req = indexedDB.open('luoto-weather-v1', 1)
+        req.onerror = () => reject(req.error)
+        req.onsuccess = () => {
+          const database = req.result
+          const tx = database.transaction('reports', 'readwrite')
+          tx.oncomplete = () => {
+            database.close()
+            resolve()
+          }
+          tx.onabort = () => reject(tx.error)
+          tx.objectStore('reports').put(book, 'checks:60.1699,24.9384')
+        }
+      }),
+    log,
+  )
+  await logPage.reload()
+  await logPage.locator('main:not([data-weather="loading"])').waitFor()
+  await logPage.locator('nav [href="#accuracy"]').click()
+  const live = logPage.locator('.live-score')
+  const liveEvents = live.locator('.live-detections')
+  await liveEvents.waitFor()
+  const liveValues = async () => (await liveEvents.locator('.calls td').allInnerTexts()).map(Number)
+  assert.equal(await live.locator('.segments .active').innerText(), 'Rain')
+  assert.match(await liveEvents.innerText(), /2 of 3 cases. Distinct station readings · 2/)
+  assert.match(await liveEvents.innerText(), /Rounded comparisons omitted here · 1/)
+  assert.deepEqual(await liveValues(), [0, 2, 2, 2, 0, 0, 0, 1, 1])
+  await live.locator('select[name="liveThreshold"]').selectOption('1')
+  assert.deepEqual(await liveValues(), [0, 0, 0, 0, 0, 0, 0, 0, 3])
+  await live.locator('select[name="liveLead"]').selectOption('24')
+  assert.deepEqual(await liveValues(), [0, 0, 0, 0, 0, 0, 0, 0, 1])
+  await live.locator('.segments button').last().click()
+  assert.equal(await live.locator('select[name="liveThreshold"]').inputValue(), '6')
+  assert.deepEqual(await liveValues(), [0, 2, 2, 2, 0, 0, 0, 1, 1])
+  await widthCheck(logPage, 'Saved wind detections, English at 320 pixels')
+  await audit(logPage, 'Unrounded wind comparisons by lead time')
+  await live.screenshot({ path: checksFolder + 'live-wind.png' })
+  await logPage.locator('.locale').click()
+  await logPage.getByRole('button', { name: 'Suomi' }).click()
+  await live.locator('.segments button').nth(1).click()
+  await widthCheck(logPage, 'Saved rain detections, Finnish at 320 pixels')
+  await live.screenshot({ path: checksFolder + 'live-rain-fi.png' })
+  const values = await csv(logPage, '.live-score .export', 'precip_gauge_utc')
+  assert.ok(values.includes('0.0997,0.1,1,0.1,raw,' + new Date(observedTime + HOUR).toISOString()))
+  assert.ok(values.includes('rounded_2dp'))
+  await logPage.close()
+  mark('Stored rain and wind hits, misses and false alarms, thresholds, leads and old scorebooks')
   await p.locator('nav [href="#forecast"]').click()
   await p.locator('.locale').click()
   await p.getByRole('button', { name: 'Suomi' }).click()

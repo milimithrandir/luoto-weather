@@ -111,7 +111,14 @@ The [tables](../artifacts/evaluation/instruments/) show signed bias and mean abs
 
 ### Personal scorecard
 
-In the app, the local scorecard separately tracks forecasts issued on the device. It keeps up to 35 days of samples. Reopening within six days lets it match missed observations. A score requires all three forecasts and a station within 10 km. No scheduled tasks run.
+In the app, the local scorecard separately tracks forecasts issued on the device. It keeps up to 35 days of samples. Reopening within six days lets it match missed observations. A score requires Luoto, edited FMI and MET Norway forecasts for a common hour and an FMI station within 10 km. No scheduled tasks run.
+
+- Keep at most one comparison per variable, valid hour and target lead of 6, 24, 48, 72, 96 or 120 hours. Choose the saved forecast nearest that lead, within two hours at 6 hours or three hours for the other leads. Ties keep the earlier saved comparison. The issue time here is the time Luoto produced the user’s report. The providers' own updates may be earlier. The shared observation station is fixed when the comparison is recorded.
+- Choose separately for each variable. A later temperature forecast cannot erase an earlier complete rain comparison. If a target uses different issues for different fields, the CSV contains separate rows with blanks for the other fields. There is no interpolation across an unavailable provider or station reading. Different leads can reuse a station reading.
+- Verify wind and temperature at the valid hour. Match precipitation to the gauge reading one hour later, including melted snow. Count a hit when both the forecast and reading reach the selected threshold. A missed threshold is an observed event that was not forecast. A false alarm is a predicted event below the threshold in the observations. These definitions concern numeric forecasts, independently of official warnings.
+- Personal comparisons originally rounded forecasts to two decimal places. They remain in the average errors. Only unrounded forecasts can enter the new event table, since 0.0997 mm would otherwise become 0.10 mm. The CSV keeps the original 17 columns and appends `forecast_precision` and `precip_gauge_utc`. The app shows how many older pairs were set aside.
+
+Device usage affects sampling. The [local scorecard](../src/core/score.ts) can help inspect the times you queried. It cannot establish an all-season winner.
 
 ## Reproduce the historical analysis
 

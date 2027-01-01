@@ -229,7 +229,8 @@ test('Live score record requires forecasts issued before every valid hour', () =
       (v) =>
         v.issue === T &&
         v.valid > T &&
-        v.fmi === Number(b.members.fmi[v.valid].temp.toFixed(2)) &&
+        v.fmi === b.members.fmi[v.valid].temp &&
+        v.precision === 'raw' &&
         v.met === b.members.met[v.valid].temp,
     ),
   )
@@ -347,7 +348,8 @@ test('Wind scores require a measured speed. Rain scores use the gauge at interva
   assert.ok(scoreSummary(final, 'wind', T + 12 * DAY).missed > 0)
   assert.equal(scoreSummary(final, 'wind', T + 12 * DAY).pending, 0)
   const csv = ledgerCsv(final).split('\r\n')
-  assert.ok(csv.every((row) => row.split(',').length === 17))
+  assert.ok(csv.every((row) => row.split(',').length === 19))
+  assert.ok(csv[0].endsWith('forecast_precision,precip_gauge_utc'))
 })
 
 test('Atmospheric peaks require a complete local interval and include actual zeros', async () => {

@@ -285,6 +285,31 @@ select {
 .score-pending svg {
   color: var(--blue);
 }
+.live-detections {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 18px;
+}
+.live-detections .horizon-controls {
+  margin: 14px 0;
+}
+.live-detections .calls {
+  table-layout: fixed;
+  margin: 12px 0;
+}
+.live-detections .calls th:first-child {
+  width: 33%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.live-detections .calls :is(th, td) {
+  padding-inline: 3px;
+  font-size: 12.5px;
+}
+.live-detections .horizon-controls label {
+  grid-template-rows: 1fr auto;
+  align-items: end;
+}
 .live-score > .hint {
   margin-top: 14px;
 }
