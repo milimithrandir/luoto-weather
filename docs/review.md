@@ -10,6 +10,13 @@
 - [src/ui/responsive.css:12](../src/ui/responsive.css#L12) · A nonzero global transition duration caused intermediate layouts when resizing with reduced motion. Disabled these transitions.
 - [src/ui/responsive.css:542](../src/ui/responsive.css#L542) · The apparent temperature crossed the bright skyline on small screens. Added shading behind this text. Minimum contrast increased from 2.47 to 5.48.
 
+- [src/ui/responsive.css:1033](../src/ui/responsive.css#L1033) · On a 320 px Finnish display, the warning triangle beside “Tänään” extended into the next date. It now sits beside the date on the smallest displays.
+
+## Five-day weather and suggested periods
+
+- [src/ui/Overview.tsx:409](../src/ui/Overview.tsx#L409) · A daily icon showing mainly snow could hide short periods of freezing rain. The forecast lists each period, with links to the affected days. The [print view](../src/ui/PrintReport.tsx#L133) flags intermittent events even if the main icon shows snow.
+- [src/core/outdoor.ts](../src/core/outdoor.ts) · In a synthetic day with heavy snow in every hour, ranking the least wet period still suggested going outside. The planner and print view now remove heavy snow and heavy rain before ranking the remaining periods. Tests cover gaps, warnings and winter darkness. These are forecast summaries. They cannot establish safe conditions.
+
 ## src/ui/Map.tsx
 
 - [src/ui/Map.tsx:430](../src/ui/Map.tsx#L430) and [src/ui/Map.tsx:498](../src/ui/Map.tsx#L498) · Converted both radar navigation controls to links.

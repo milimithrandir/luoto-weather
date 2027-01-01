@@ -11,6 +11,7 @@ import {
   MapPin,
   RefreshCw,
   Star,
+  Snowflake,
   Wind,
   WifiOff,
 } from 'lucide-react'
@@ -40,7 +41,7 @@ import {
   windText,
 } from './format.ts'
 import { WeatherIcon } from './icons.tsx'
-import { outlook } from './outlook.ts'
+import { freezingPeriods, iceTimes, outlook } from './outlook.ts'
 import { landscape } from './landscape.ts'
 import { Explain, External, Modal, warningLink, type Sheet } from './Shell.tsx'
 
@@ -323,6 +324,10 @@ export function ForecastStatus({
 export function DayPicker({ r, lang, day, open, choose }: DayProps & { choose: (date: string) => void }) {
   const fi = lang === 'fi'
   const textOutlook = outlook(r.days, lang)
+  const ice = r.days.flatMap((d) => {
+    const periods = freezingPeriods(d, r.at)
+    return periods.length ? [{ day: d, times: iceTimes(periods, lang) }] : []
+  })
   return (
     <section className="panel days">
       <div className="panel-head">
@@ -400,6 +405,36 @@ export function DayPicker({ r, lang, day, open, choose }: DayProps & { choose: (
           )
         })}
       </div>
+      {ice.length > 0 && (
+        <div className="ice-hours">
+          <h3>
+            <Snowflake size={16} aria-hidden="true" />
+            {fi ? 'Jäätävä sade mahdollista' : 'Freezing rain possible'}
+          </h3>
+          <div>
+            {ice.map(({ day: d, times }) => (
+              <button
+                type="button"
+                className="link"
+                key={d.date}
+                onClick={() => choose(d.date)}
+                aria-pressed={day.date === d.date}
+              >
+                <span>{briefDate(d.start + 12 * HOUR, lang)}</span>
+                <span>
+                  {times.split(', ').map((range, i, all) => (
+                    <span className="ice-range" key={range}>
+                      {range}
+                      {i < all.length - 1 ? ',' : ''}
+                    </span>
+                  ))}
+                </span>
+                <ChevronRight size={14} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="day-caption">
         <span>
           {r.stale

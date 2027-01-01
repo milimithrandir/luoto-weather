@@ -1030,8 +1030,13 @@
   .day-name {
     font-size: 13px;
   }
-  .day-name:has(.alert-tiny) {
-    left: -4px;
+  .day-name .alert-tiny {
+    left: calc(50% + 13px);
+    top: calc(100% + 2px);
+    right: auto;
+  }
+  .day-name:has(.alert-tiny) + .day-date {
+    transform: translateX(-6px);
   }
   .day-date,
   .scenario {

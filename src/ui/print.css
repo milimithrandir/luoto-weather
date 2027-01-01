@@ -143,6 +143,10 @@
   .paper-icon svg {
     flex: none;
   }
+  .paper-ice {
+    color: #773800;
+    font-weight: 720;
+  }
   .paper-days .day-notes td {
     padding: 0 9px 7px;
     border-bottom: 1px solid #d5e0eb;

@@ -1,5 +1,5 @@
 import type { Day, Hour, Lang } from '../core/types.ts'
-import { clock, HOUR, weekday } from '../core/time.ts'
+import { clock, HOUR, offset, weekday } from '../core/time.ts'
 import { isNum } from '../core/math.ts'
 import { amount, degree, num, windText } from './format.ts'
 
@@ -81,6 +81,34 @@ export function wettestPeriod(hours: Hour[], at: number) {
   })
   return periods.sort((a, b) => b.mm - a.mm)[0]
 }
+// Group adjacent UTC hours within one local day. A missing hour cannot
+// bridge two events. Make the repeated autumn hour unambiguous.
+export function freezingPeriods(d: Pick<Day, 'hours'>, at: number) {
+  const values: { from: number; until: number }[] = []
+  for (const h of d.hours) {
+    if (h.condition !== 'freezing' || h.time + HOUR <= at) continue
+    const prev = values.at(-1)
+    if (prev?.until === h.time) prev.until += HOUR
+    else values.push({ from: Math.max(at, h.time), until: h.time + HOUR })
+  }
+  return values
+}
+export function iceTimes(periods: ReturnType<typeof freezingPeriods>, lang: Lang, compact = false) {
+  const show = ({ from, until }: (typeof periods)[number]) => {
+    const ambiguous = (t: number) => clock(t - HOUR) === clock(t) || clock(t) === clock(t + HOUR)
+    const includeOffset = offset(from) !== offset(until) || ambiguous(from) || ambiguous(until)
+    const label = (t: number, end = false) =>
+      (end && clock(t) === '00:00' ? '24:00' : clock(t)) + (includeOffset ? ' UTC+' + offset(t) / 60 : '')
+    return label(from) + '–' + label(until, true)
+  }
+  if (compact && periods.length > 2)
+    return (
+      (lang === 'fi' ? 'ajoittain ' : 'at times ') +
+      show({ from: periods[0].from, until: periods.at(-1)!.until })
+    )
+  return periods.map(show).join(', ')
+}
+
 export function dailyBrief(d: Day, at: number, lang: Lang) {
   if (d.partial) return ''
   const fi = lang === 'fi'

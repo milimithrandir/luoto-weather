@@ -1,11 +1,11 @@
 import type { Day, Lang, Report } from '../core/types.ts'
 import { isNum } from '../core/math.ts'
 import { HOUR, atHour, clock, dayMonth, formatted, localDate, weekday } from '../core/time.ts'
-import { bestWindow } from '../core/forecast.ts'
+import { outdoorWindow } from '../core/outdoor.ts'
 import { bySeverity } from '../core/warnings.ts'
 import { Brand, WeatherIcon } from './icons.tsx'
 import { amount, briefDate, chance, degree, describe, headline, num, windText } from './format.ts'
-import { outlook, wettestPeriod } from './outlook.ts'
+import { freezingPeriods, iceTimes, outlook, wettestPeriod } from './outlook.ts'
 import { warningLink } from './Shell.tsx'
 
 type Props = { r: Report; lang: Lang }
@@ -90,7 +90,8 @@ function DayLine({ d, lang, r }: { d: Day; lang: Lang; r: Report }) {
   const fi = lang === 'fi',
     sun = d.sun
   const wet = wettestPeriod(d.hours, at)
-  const slot = !d.partial && bestWindow(d, at, { warnings: r.warnings })
+  const ice = freezingPeriods(d, at)
+  const slot = !d.partial && outdoorWindow(d, at, { warnings: r.warnings }).slot
   const daylight =
     sun.polar === 'up'
       ? fi
@@ -128,6 +129,11 @@ function DayLine({ d, lang, r }: { d: Day; lang: Lang; r: Report }) {
       </tr>
       <tr className="day-notes">
         <td colSpan={7}>
+          {ice.length > 0 && (
+            <b className="paper-ice">
+              {fi ? 'Jäätävä sade mahdollista' : 'Freezing rain possible'} {iceTimes(ice, lang, true)} ·{' '}
+            </b>
+          )}
           {d.partial ? (
             fi ? (
               'Osittaiset tiedot'

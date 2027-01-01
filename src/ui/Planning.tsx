@@ -13,7 +13,7 @@ import type { PreviousForecast } from '../core/changes.ts'
 import { Changes } from './Changes.tsx'
 import { useRadarGuidance } from './radarGuidance.ts'
 import { dailyBrief } from './outlook.ts'
-import { bestWindow } from '../core/forecast.ts'
+import { noWindow, outdoorWindow } from '../core/outdoor.ts'
 import type { EnsembleGroup } from '../core/types.ts'
 import { likelihood } from '../core/scenarios.ts'
 import { screenedGroups } from '../core/quality.ts'
@@ -347,7 +347,7 @@ export function Planner({
   const [length, setLength] = useState<1 | 2 | 3>(3)
   const [daylightOnly, setDaylight] = useState(false)
   const fi = lang === 'fi',
-    slot = bestWindow(day, r.at, { length, daylightOnly, warnings: r.warnings })
+    { slot, reason } = outdoorWindow(day, r.at, { length, daylightOnly, warnings: r.warnings })
   const risk = slot && likelihood(screenedGroups(groups, r.omittedRain), slot.times, 'wet').pop
   const warning = bySeverity(r.warnings ?? []).find((w) => w.start < day.end && w.end > day.start)
   const brief = dailyBrief(day, r.at, lang)
@@ -456,19 +456,7 @@ export function Planner({
             </div>
           </div>
         ) : (
-          <p className="hint">
-            {warning && bestWindow(day, r.at, { length, daylightOnly })
-              ? fi
-                ? 'Kaikille sopiville jaksoille on annettu varoitus.'
-                : 'An FMI warning covers every matching period.'
-              : daylightOnly
-                ? fi
-                  ? 'Valoisaan aikaan ei löydy sopivaa jaksoa.'
-                  : 'No matching period fits entirely in daylight.'
-                : fi
-                  ? 'Sopivaa jaksoa ei löytynyt. Kokeile toista ajankohtaa.'
-                  : 'No matching period. Try a different length or day.'}
-          </p>
+          <p className="hint">{noWindow(reason, lang)}</p>
         )}
         {slot && (
           <p className="hint">

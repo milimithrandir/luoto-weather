@@ -626,6 +626,12 @@ try {
       h.form = 3
     }
   }
+  // Three non-contiguous spells tomorrow, with snow dominating the daily icon.
+  for (const stamp of ['2027-01-02T02:00Z', '2027-01-02T03:00Z', '2027-01-02T10:00Z', '2027-01-02T21:00Z']) {
+    const row = wintry.members.fmi[Date.parse(stamp)]
+    assert.ok(row)
+    row.form = 4
+  }
   const extreme = await open({ initial: wintry, instant: daytime })
   await extreme.locator('.hero.light-day').waitFor()
   assert.match(await extreme.locator('.temperature').innerText(), /−28°/)
@@ -643,6 +649,27 @@ try {
     assert.ok(parseInt(style.top) > 15)
     await extreme.screenshot({ path: checksFolder + 'synthetic-snow-' + w + '.png' })
   }
+  assert.equal(await extreme.locator('.slot').count(), 0)
+  assert.match(await extreme.locator('.planning').innerText(), /includes heavy rain or snow/)
+  assert.doesNotMatch(await extreme.locator('.paper-days tbody').textContent(), /Suggested/)
+  const periods = extreme.locator('.ice-hours')
+  assert.match(await periods.innerText(), /04:00–06:00,\s*12:00–13:00,\s*23:00–24:00/)
+  assert.match(
+    await extreme.locator('.paper-ice').first().textContent(),
+    /Freezing rain possible at times 04:00–24:00/,
+  )
+  await periods.locator('button').first().click()
+  assert.equal(await extreme.locator('.day-list button').nth(1).getAttribute('aria-pressed'), 'true')
+  await extreme.locator('.locale').click()
+  await extreme.getByRole('button', { name: 'Suomi' }).click()
+  assert.match(await periods.innerText(), /Jäätävä sade mahdollista/)
+  assert.match(await extreme.locator('.paper-ice').first().textContent(), /ajoittain 04:00–24:00/)
+  await widthCheck(extreme, 'Freezing rain on Finnish phone')
+  await periods.screenshot({ path: checksFolder + 'ice-fi-320.png' })
+  await audit(extreme, 'Freezing rain times on Finnish phone')
+  await extreme.emulateMedia({ media: 'print' })
+  const paper = await extreme.pdf({ format: 'A4', printBackground: true })
+  assert.equal(paper.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length, 1)
   await extreme.close()
   mark('Daylight panorama, missing ensembles, two-digit negative values, heavy snow and high wind')
   const stale = await open({ instant: time + DAY, offline: true })

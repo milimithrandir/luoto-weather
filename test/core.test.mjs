@@ -667,3 +667,44 @@ test('Likely freezing rain leads both summaries even when more snow falls at ano
   assert.equal(headline(rows, 'en', t + 10 * MIN).match(/Freezing rain/g).length, 1)
   assert.match(headline(rows, 'en', t + 10 * MIN), /^Freezing rain is possible now\./)
 })
+
+test('Freezing periods retain gaps, ongoing hours, a midnight finish and repeated Finnish clocks', async () => {
+  const { freezingPeriods, iceTimes } = await import('../src/ui/outlook.ts')
+  const base = utc('2027-01-01T14:00Z')
+  const event = (time) => ({ time, condition: 'freezing' })
+  const day = { hours: [0, 1, 2, 4, 7].map((i) => event(base + i * HOUR)) }
+  const at = base + HOUR + 32 * MIN
+  const windows = freezingPeriods(day, at)
+  assert.equal(iceTimes(windows, 'en'), '17:32–19:00, 20:00–21:00, 23:00–24:00')
+  assert.equal(iceTimes(windows, 'fi', true), 'ajoittain 17:32–24:00')
+  assert.equal(iceTimes(freezingPeriods(day, base + 8 * HOUR), 'en'), '')
+  const autumn = utc('2026-10-25T00:00Z')
+  assert.equal(iceTimes(freezingPeriods({ hours: [event(autumn)] }, autumn), 'fi'), '03:00 UTC+3–03:00 UTC+2')
+  const spring = utc('2026-03-29T00:00Z')
+  assert.equal(iceTimes(freezingPeriods({ hours: [event(spring)] }, spring), 'en'), '02:00 UTC+2–04:00 UTC+3')
+})
+
+test('The outdoor suggestion cannot span an hour of heavy snow or rain', async () => {
+  const { outdoorWindow, noWindow } = await import('../src/core/outdoor.ts')
+  const at = utc('2027-01-03T08:00:00Z')
+  const day = {
+    sun: { polar: 'down' },
+    hours: ['snowfall', 'rain', 'heavy', 'snow', 'snow'].map((condition, i) => ({
+      time: at + i * HOUR,
+      condition,
+      rain: 0.2,
+      pop: 85,
+      wind: 2,
+    })),
+  }
+  const result = outdoorWindow(day, at, { length: 2 })
+  assert.equal(result.slot.start, at + 3 * HOUR)
+  const none = outdoorWindow(day, at, { length: 3 })
+  assert.equal(none.slot, undefined)
+  assert.match(noWindow(none.reason, 'fi'), /lumisadetta/)
+  assert.equal(outdoorWindow(day, at, { length: 2, daylightOnly: true }).reason, 'dark')
+  assert.equal(
+    outdoorWindow(day, at, { length: 2, warnings: [{ start: at + 4 * HOUR, end: at + 5 * HOUR }] }).reason,
+    'warning',
+  )
+})
