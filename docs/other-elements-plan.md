@@ -1,0 +1,23 @@
+# Wind and precipitation at Helsinki
+
+This follow-up extends the [Helsinki comparison](comparison-plan.md). The temperature result is already public. The [Luoto predictions and observations](https://github.com/milimithrandir/luoto-weather/tree/880fb15/artifacts/evaluation/archives) for all three quantities and earlier comparisons to model products, including Open-Meteo’s older Nordic input, are known. This is a planned secondary analysis of the same autumn, not a new independent test. We have checked the MET files' variable names and units. We have not extracted the historical wind and precipitation fields from MET Norway’s own operational forecast grids.
+
+## Same clock, location and releases
+
+Keep all 84 cutoffs at 00:55 UTC, 1 October through 23 December 2026. Preserve the earlier [input hashes](../calibration/comparison.py), Luoto’s preceding 12 UTC cycle, MET Norway’s newer 00 UTC run and the known missing first run. For each of the 4,032 targets use the nearest grid point for 60.1699° N, 24.9384° E, index (1446, 832). Check archive path, file creation by cutoff, grid location, time axis and units. The ground truth is again the [original FMI station file](../artifacts/evaluation/archives/station.csv.gz), Helsinki Kaisaniemi, identifier 100971. Never change station, date, run, method, model weights, rounding, metric or time alignment according to the scores.
+
+For target time **t** in hours 1–48 from midnight, in addition to the earlier air temperature results, compare the following [MET Nordic quantities](https://github.com/metno/NWPdocs/wiki/MET-Nordic-dataset).
+
+- **10 m wind speed.** Use `wind_speed_10m` in m/s at t, the same time as Luoto’s wind and the station’s 10-minute average.
+- **Precipitation.** Use `precipitation_amount` for the hour **ending at t + 1 hour** in kg/m², numerically equal to mm of water. Compare this with Luoto’s amount for the following hour at t and the FMI gauge total for the preceding hour at t + 1 hour. The first interval therefore runs 01:00–02:00, the last 00:00–01:00 two days later. Include dry hours and solid precipitation. Never spread a multi-hour accumulation across individual hours.
+
+First check the extraction against the [saved live point API responses](../artifacts/evaluation/archives/point/) for 31 December at 14 UTC and 1 January at 02 and 03 UTC. Compare the same wind time and rain interval against Locationforecast's `instant` and `next_1_hours`. If a data definition conflicts with the documentation, pause the relevant comparison and record the conflict before using the historical fields. The point API can include processing absent from the grid. Publish agreement rates for both fields, whatever the result. Scores apply to the named grid only.
+
+## Matched outcomes
+
+Each quantity has its own matched sample. Keep finite predictions from both sources and a finite observation, retaining measured calm or dry hours, with no interpolation. Reject flagged grid fills and negative physical measurements. Report coverage and exclusions. Retain all pairs, including larger errors and ties.
+
+- For each variable give mean absolute error, signed bias, root mean square error, and the difference in MAE (MET Norway minus Luoto). Positive differences favour Luoto. Also report days 1 and 2, all 12 individual weeks and scores on the intersection where all three variables are available. These subgroups are descriptive.
+- For precipitation also give event counts at thresholds of at least 0.1 and at least 1.0 mm in the hour. Report hits, misses, false alarms, correct dry or below-threshold cases, and critical success index. Use the same threshold for the two forecasts and gauge. This checks whether a low average error hides missed events. The predicted amount is not a probability.
+- Apply the same primary resampling scheme to all three differences. Draw 12 non-overlapping weekly blocks with replacement from 12 chronological blocks. Repeat with six blocks of 14 days. Recompute the paired pooled MAE difference on 10,000 resamples per block length using NumPy PCG64 seed 20270101. For this follow-up use the **more conservative 98.33% intervals** (quantiles 0.05/6 and 1 − 0.05/6) for the three estimates. Require 90% matched coverage and both intervals strictly on the same side of zero for a clear difference, in either direction. Keep the primary temperature study and its original 95% intervals unchanged.
+- Report all outcomes separately. Do not combine quantities with different units into one score or rank apps using this grid. Weather is spatially variable, especially wind in a city and rain at a single gauge. A grid point and a measurement site can experience different conditions.
