@@ -984,3 +984,37 @@ footer .external {
     gap: 8px;
   }
 }
+
+.risk-mode {
+  display: flex;
+  margin-top: 16px;
+}
+.risk-mode button {
+  flex: 1;
+}
+.range-values .numbers {
+  margin: 18px 0;
+  font-variant-numeric: tabular-nums;
+}
+.range-values th small {
+  color: var(--muted);
+  font-weight: 450;
+}
+.range-values td strong {
+  color: var(--link);
+}
+@media (max-width: 430px) {
+  .range-values th {
+    overflow-wrap: anywhere;
+  }
+  .range-values th:first-child {
+    max-width: 26vw;
+  }
+  .range-values small {
+    font-size: 11px;
+  }
+  .risk-mode button {
+    padding: 8px 4px;
+    font-size: 13px;
+  }
+}

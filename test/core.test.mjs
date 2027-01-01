@@ -417,3 +417,55 @@ test('The five-day narrative compares full days only, honours gaps and gives an 
   assert.match(dailyBrief({ ...d, hours }, T, 'fi'), /10:00–13:00.*2,4 mm/)
   assert.equal(dailyBrief({ ...d, partial: true }, T, 'fi'), '')
 })
+
+test('Daily ranges follow members across shifted showers and exclude incomplete paths', async () => {
+  const { dailyRanges } = await import('../src/core/scenarios.ts')
+  const t = atHour(T)
+  const d = { hours: [{ time: t }, { time: t + HOUR }] }
+  const a = {
+    count: 4,
+    temp: { [t]: [-2, 5, 0, 100], [t + HOUR]: [2, 0, 5, null] },
+    rain: { [t]: [1, 2, 0, 2], [t + HOUR]: [1, 0, 2, undefined] },
+    wind: { [t]: [1, 3, 5, 2], [t + HOUR]: [2, 4, 0, 1] },
+  }
+  const v = dailyRanges([a], d, t)
+  assert.deepEqual(v.high, { count: 3, systems: 1, p10: 2, median: 5, p90: 5 })
+  assert.deepEqual(v.low, { count: 3, systems: 1, p10: -2, median: 0, p90: 0 })
+  assert.deepEqual(v.rain, { count: 3, systems: 1, p10: 2, median: 2, p90: 2 })
+  assert.deepEqual(v.wind, { count: 4, systems: 1, p10: 2, median: 2, p90: 5 })
+  assert.deepEqual(dailyRanges([a], d, t + 30 * MIN).rain, {
+    count: 3,
+    systems: 1,
+    p10: 1,
+    median: 1.5,
+    p90: 2,
+  })
+  assert.equal(dailyRanges([a], { ...d, partial: true }, t).high.count, 0)
+  assert.equal(dailyRanges(undefined, d, t).rain.median, undefined)
+  a.rain[t + HOUR][0] = NaN
+  assert.deepEqual(dailyRanges([a], d, t).rain, { count: 0, systems: 0 })
+  assert.equal(dailyRanges([a], d, t).wind.count, 4)
+})
+test('Each system contributes equal mass to full 25-hour day ranges', async () => {
+  const { dailyRanges } = await import('../src/core/scenarios.ts')
+  const start = midnight(utc('2026-10-25T10:00Z'))
+  const hours = Array.from({ length: 25 }, (_, i) => ({ time: start + i * HOUR }))
+  const scenarios = (count, x) => ({
+    count,
+    rain: Object.fromEntries(hours.map((h) => [h.time, Array(count).fill(x)])),
+    temp: {},
+  })
+  const groups = [scenarios(3, 0), scenarios(3, 1), scenarios(51, 4)]
+  const { rain, wind } = dailyRanges(groups, { hours }, start)
+  assert.deepEqual(rain, { count: 57, systems: 3, p10: 0, median: 25, p90: 100 })
+  assert.deepEqual(wind, { count: 0, systems: 0 })
+  const b = bundle(),
+    r = makeReport(b, T)
+  for (const d of r.days) {
+    for (const range of Object.values(dailyRanges(b.ensemble, d, r.at))) {
+      assert.equal(range.count, 212)
+      assert.equal(range.systems, 6)
+      assert.ok(range.p10 <= range.median && range.median <= range.p90)
+    }
+  }
+})
