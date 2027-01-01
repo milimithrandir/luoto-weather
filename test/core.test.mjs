@@ -560,3 +560,68 @@ test('Planner uses complete future hours, excludes warning overlaps and respects
   for (const v of h) v.condition = 'thunder'
   assert.equal(bestWindow(day, t, { length: 1 }), undefined)
 })
+
+test('Calibrate peaks only with all local hours, preserving individual predictions and winter lows', () => {
+  const full = (date, atOffset = 0, index = 1) => {
+    const at = midnight(utc(date)) + atOffset,
+      start = midnight(at, index),
+      end = midnight(at, index + 1)
+    const series = Array.from({ length: (end - start) / HOUR }, (_, i) =>
+      Object.freeze({
+        time: start + i * HOUR,
+        temp: 1 + (i % 6),
+        wind: 3,
+        gust: 7,
+        localModel: true,
+        localWind: true,
+        condition: 'fair',
+      }),
+    )
+    const build = (hs) => makeDay({ place: HELSINKI }, at, index, hs)
+    return { day: build(series), series, build }
+  }
+  const { day, series, build } = full('2026-11-03T11:00Z')
+  assert.deepEqual(day.hourlyPeaks, { high: 6, low: 1, wind: 3 })
+  close(day.high, 6.42063)
+  close(day.wind, 3.73589)
+  assert.equal(day.low, 1)
+  assert.equal(day.gust, 7)
+  const half = full('2026-08-03T11:00Z', 12 * HOUR).day
+  close(half.high, 6 + (0.51551 + 0.42063) / 2)
+  close(half.low, 1 - (0.56014 + 0.57706) / 2)
+  for (const sample of [
+    series.slice(1),
+    series.with(0, { ...series[0], localModel: false }),
+    series.with(0, { ...series[0], observed: true }),
+  ]) {
+    const raw = build(sample)
+    assert.equal(raw.hourlyPeaks, undefined)
+    assert.equal(raw.wind, 3)
+    assert.equal(raw.high, 6)
+  }
+  const missingWind = build(series.with(2, { ...series[2], localWind: false }))
+  assert.equal(missingWind.wind, 3)
+  assert.ok(missingWind.high > 6)
+  close(build(series.map((h) => ({ ...h, gust: 3.1 }))).wind, 3.1)
+  assert.equal(full('2026-08-03T11:00Z', MIN, 0).day.hourlyPeaks, undefined)
+  for (const date of ['2026-03-29T11:00Z', '2026-10-25T11:00Z']) {
+    const onSwitch = full(date, 0, 1)
+    close(onSwitch.day.high, 6.42063)
+  }
+})
+test('The daily diagnostic retains all baseline scores, including lower-performing leads', async () => {
+  const daily = (await import('../src/data/daily.json', { with: { type: 'json' } })).default
+  const estimate = (await import('../src/data/adjusted.json', { with: { type: 'json' } })).default
+  assert.equal(estimate.cohorts, 84)
+  assert.equal(estimate.daily.length, 5)
+  for (const [index, entry] of estimate.daily.entries()) {
+    const raw = daily.daily[index]
+    for (const k of ['low', 'rain']) assert.deepEqual(entry[k], raw[k])
+    for (const k of ['high', 'wind']) {
+      assert.equal(entry[k].n, raw[k].n)
+      assert.deepEqual(entry[k].reference, raw[k].reference)
+      assert.ok(entry[k].model.mae < raw[k].model.mae)
+    }
+  }
+  assert.ok(estimate.daily[4].low.model.mae > estimate.daily[4].low.reference.mae)
+})

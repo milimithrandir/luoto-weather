@@ -278,6 +278,11 @@ export function Explanation({ sheet, lang, close, r, b }: Props & { sheet: Sheet
             ? 'Tämän päivän luvut koskevat jäljellä olevia tunteja. Muut päivät kattavat vuorokauden keskiyöstä keskiyöhön. Millimetrit tarkoittavat ennustettua sadetta ja lumen vesiarvoa.'
             : 'Today covers the hours left until midnight. Other days run from midnight to midnight. Millimetres include both rain and the water equivalent of snow.'}
         </p>
+        <p>
+          {fi
+            ? 'Helsingin keskustassa Luoto arvioi kokonaisen päivän ylimmän lämpötilan ja kovimman keskituulen erikseen. Huhtikuusta syyskuuhun myös alin lämpötila saa korjauksen. Tuntiennusteiden keskiarvoistaminen voi tasoittaa huippuja, joten päivän luku voi poiketa tuntirivin arvoista.'
+            : 'In central Helsinki, Luoto estimates the daily high and peak sustained wind separately for complete days. It also adjusts lows from April through September. Averaging forecasts can smooth out brief peaks, so these estimates can differ from the hourly chart.'}
+        </p>
         <h3>{fi ? 'Sateisten ennusteiden osuus' : 'Wet scenarios'}</h3>
         <p>
           {fi

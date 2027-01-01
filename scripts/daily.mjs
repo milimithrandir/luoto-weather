@@ -111,10 +111,14 @@ for (let run = start; run <= last; run += DAY) {
       }),
     )
     const luoto = readings(d.hours)
-    assert.equal(luoto.high, d.high)
-    assert.equal(luoto.low, d.low)
+    const base = d.hourlyPeaks ?? d
+    assert.equal(luoto.high, base.high)
+    assert.equal(luoto.low, base.low)
     assert.equal(luoto.rain, d.rain)
-    assert.equal(luoto.wind, d.wind)
+    assert.equal(luoto.wind, base.wind)
+    const adjusted = { high: d.high, low: d.low, wind: d.wind, rain: d.rain }
+    assert.ok(adjusted.high >= luoto.high && adjusted.low <= luoto.low)
+    if (!development) assert.equal(adjusted.low, luoto.low)
     every.push({
       init: iso(run),
       date: d.date,
@@ -124,11 +128,14 @@ for (let run = start; run <= last; run += DAY) {
       actual,
       raw,
       luoto,
+      adjusted,
     })
   }
 }
-function score(day, metric) {
-  const data = every.filter((r) => r.day === day && [r.luoto, r.raw, r.actual].every((v) => isNum(v[metric])))
+function score(day, metric, estimator) {
+  const data = every.filter(
+    (r) => r.day === day && [r[estimator], r.raw, r.actual].every((v) => isNum(v[metric])),
+  )
   const describe = (id) => {
     const error = data.map((r) => r[id][metric] - r.actual[metric])
     const absolute = error.map((x) => Math.abs(x))
@@ -139,12 +146,13 @@ function score(day, metric) {
       rmse: Math.sqrt(mean(error.map((e) => e * e))),
     }
   }
-  return { n: data.length, model: describe('luoto'), reference: describe('raw') }
+  return { n: data.length, model: describe(estimator), reference: describe('raw') }
 }
-const daily = Array.from({ length: 5 }, (_, i) => ({
-  day: i + 1,
-  ...Object.fromEntries(metrics.map((k) => [k, score(i + 1, k)])),
-}))
+const measure = (estimator) =>
+  Array.from({ length: 5 }, (_, i) => ({
+    day: i + 1,
+    ...Object.fromEntries(metrics.map((k) => [k, score(i + 1, k, estimator)])),
+  }))
 const cohorts = every.length / 5
 console.log(
   'Daily verification',
@@ -158,40 +166,45 @@ console.log(
   'products',
 )
 const number = (x) => (isNum(x) ? Number(x.toFixed(5)) : undefined)
-for (const row of daily)
-  console.log(
-    row.day,
-    ...metrics.map(
-      (k) => k + '(' + row[k].n + ') ' + number(row[k].model.mae) + ' vs ' + number(row[k].reference.mae),
-    ),
-  )
-if (!partial) {
-  assert.equal(cohorts, (last - start) / DAY + 1)
-  assert.equal(every.filter((v) => v.hours === 25).length, development ? 0 : 5)
-  assert.equal(every.at(-1).date, development ? '2026-09-23' : '2026-12-27')
-  await mkdir('artifacts/evaluation', { recursive: true })
-  const keys = ['actual', 'luoto', 'raw']
-  const rows = [
-    'cycle_utc,valid_date_in_Finland,day_number,forecast_products,hours,' +
-      metrics.flatMap((k) => keys.map((s) => s + '_' + k + '_' + unit[k])).join(','),
-    ...every.map((r) =>
-      [
-        r.init,
-        r.date,
-        r.day,
-        r.sourceCount,
-        r.hours,
-        ...metrics.flatMap((k) => keys.map((s) => number(r[s][k]))),
-      ].join(','),
-    ),
-  ]
-  await writeFile(
-    development ? 'calibration/cache/development.csv' : 'artifacts/evaluation/daily.csv',
-    rows.join('\n') + '\n',
-  )
-  if (!development)
-    await writeFile(
-      'src/data/daily.json',
-      JSON.stringify({ cohorts, daily }, (k, v) => (isNum(v) ? number(v) : v), 2) + '\n',
+for (const id of development ? ['luoto'] : ['luoto', 'adjusted']) {
+  const daily = measure(id)
+  console.log(id === 'luoto' ? 'Hourly aggregation' : 'Displayed calendar-day values')
+  for (const row of daily)
+    console.log(
+      row.day,
+      ...metrics.map(
+        (k) => k + '(' + row[k].n + ') ' + number(row[k].model.mae) + ' vs ' + number(row[k].reference.mae),
+      ),
     )
+  if (!partial) {
+    assert.equal(cohorts, (last - start) / DAY + 1)
+    assert.equal(every.filter((v) => v.hours === 25).length, development ? 0 : 5)
+    assert.equal(every.at(-1).date, development ? '2026-09-23' : '2026-12-27')
+    await mkdir('artifacts/evaluation', { recursive: true })
+    const keys = ['actual', id, 'raw']
+    const name = id === 'luoto' ? 'daily' : 'adjusted'
+    const rows = [
+      'cycle_utc,valid_date_in_Finland,day_number,forecast_products,hours,' +
+        metrics.flatMap((k) => keys.map((s) => s + '_' + k + '_' + unit[k])).join(','),
+      ...every.map((r) =>
+        [
+          r.init,
+          r.date,
+          r.day,
+          r.sourceCount,
+          r.hours,
+          ...metrics.flatMap((k) => keys.map((s) => number(r[s][k]))),
+        ].join(','),
+      ),
+    ]
+    await writeFile(
+      development ? 'calibration/cache/development.csv' : 'artifacts/evaluation/' + name + '.csv',
+      rows.join('\n') + '\n',
+    )
+    if (!development)
+      await writeFile(
+        'src/data/' + name + '.json',
+        JSON.stringify({ cohorts, daily }, (k, v) => (isNum(v) ? number(v) : v), 2) + '\n',
+      )
+  }
 }

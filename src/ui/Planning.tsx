@@ -385,6 +385,19 @@ export function Planner({ r, day, lang, open, groups }: DayProps & { groups?: En
         </button>
       )}
       {brief && <p className="outlook">{brief}</p>}
+      {!day.partial && isNum(day.wind) && day.hours.every((h) => isNum(h.wind)) && (
+        <div className="peak-wind">
+          <Wind size={17} />
+          <span>
+            {fi ? 'Kovin keskituuli' : 'Peak wind'} <b>{windText(day.wind, lang)}</b>
+          </span>
+          {isNum(day.gust) && day.hours.every((h) => isNum(h.gust)) && (
+            <span>
+              {fi ? 'Puuskat' : 'Gusts'} <b>{windText(day.gust, lang, 0)}</b>
+            </span>
+          )}
+        </div>
+      )}
       <div className="window-settings">
         <div className="segments" role="group" aria-label={fi ? 'Ajanjakson pituus' : 'Window length'}>
           {([1, 2, 3] as const).map((n) => (

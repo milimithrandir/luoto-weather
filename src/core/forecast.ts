@@ -14,6 +14,7 @@ import { clamp, feels, isNum, last, mean, quantile, vector, weighted } from './m
 import { atHour, distance, hh, HOUR, isDay, localDate, midnight, MIN, solar } from './time.ts'
 import { condition, dayCondition, observedCondition } from './conditions.ts'
 import { rainOutliers, screenedBundle } from './quality.ts'
+import { dailyPeaks } from './extremes.ts'
 import { likelihood } from './scenarios.ts'
 import { localEstimate, type Inputs } from './local.ts'
 
@@ -215,6 +216,7 @@ function blend(b: Bundle, t: number, at: number, local: boolean, n?: Nowcast) {
     feel: feels(temp, wind, rh),
     count,
     localModel: isNum(localFit?.temp),
+    localWind: isNum(localFit?.wind),
     condition: condition({ ...field, rain: rate != null && lead < 0.25 ? rate : rain }),
     day: isDay(t, b.place),
     spread,
@@ -274,9 +276,7 @@ export function makeDay(b: Bundle, at: number, i: number, hours: Hour[]): Day | 
   const dayHours = hours.filter((h) => h.time >= start && h.time < end)
   if (!dayHours.length) return
   const expected = (end - Math.max(atHour(at), start)) / HOUR
-  const temps = dayHours.map((h) => h.temp)
   const amounts = dayHours.map((h) => h.rain).filter(isNum)
-  const winds = dayHours.map((h) => h.wind).filter(isNum)
   const gusts = dayHours.map((h) => h.gust).filter(isNum)
   const pops = dayHours.map((h) => h.pop).filter(isNum)
   const gaps = dayHours.length !== expected
@@ -288,13 +288,11 @@ export function makeDay(b: Bundle, at: number, i: number, hours: Hour[]): Day | 
     start,
     end,
     hours: dayHours,
-    high: Math.max(...temps),
-    low: Math.min(...temps),
+    ...dailyPeaks(dayHours, at, i, start, end),
     condition: dayCondition(dayHours, total),
     rain: total,
     pop: risk.pop,
     popMembers: risk.count,
-    wind: winds.length ? Math.max(...winds) : undefined,
     gust: gusts.length ? Math.max(...gusts) : undefined,
     sun,
     uncertainty: mean(dayHours.map((h) => h.spread)),

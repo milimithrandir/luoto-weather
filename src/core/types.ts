@@ -212,6 +212,7 @@ export interface Hour extends Fields {
   day: boolean
   count: number
   localModel: boolean
+  localWind?: boolean
   feel?: number
   band?: [number, number]
   spread?: number
@@ -226,6 +227,7 @@ export interface Day {
   hours: Hour[]
   high: number
   low: number
+  hourlyPeaks?: { high: number; low: number; wind?: number }
   condition: Condition
   rain?: number
   pop?: number

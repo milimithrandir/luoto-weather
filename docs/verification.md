@@ -59,6 +59,12 @@ The October–December diagnostic showed a problem with transferring a summer fi
 
 Before extending any correction to October through March we also require at least 2% improvement and wins on at least three leads on a separate check covering 1 October 2025 to 25 March 2026, plus no pooled regression on the October–December 2026 diagnostic. The low adjustment therefore stays out of the dark half of the year. [Single Runs](https://open-meteo.com/en/docs/single-runs-api) lacks multi-model coverage before April 2026. The earlier seasonal check must group Previous Runs by Finnish date at constant nominal lead. This differs from a single forecast issue, so it only tests whether corrections transfer. The base model in that check is refitted through 23 September 2025. All these decisions are exploratory and need another future winter for confirmation.
 
+The [earlier winter check](../artifacts/evaluation/winter.csv) supported adjustments to highs and peak wind at all five leads. Over 875 valid day and lead combinations per temperature metric, the error for highs fell from 1.058°C to 0.948°C and the error for lows rose from 1.206°C to 1.246°C. On 760 combinations, peak wind error fell from 1.252 to 0.824 m/s. See the [transfer decision](../src/data/winter.json) for all three tests.
+
+Luoto only adjusts complete days in central Helsinki with a local estimate for every hour. It linearly interpolates between lead groups using the remaining fraction of the current Finnish day. A fully observed set of forecast gusts bounds the sustained wind estimate from above. Adjustments to lows are limited to April through September. Temperatures and winds on the hourly chart stay unchanged. These full-day estimates can therefore differ from the highest or lowest points on the chart.
+
+The [new daily scores](../src/data/adjusted.json) and [full comparison](../artifacts/evaluation/adjusted.csv) are beside the original results. Day-five error for the daily high fell to 0.82°C and for peak wind to 1.00 m/s on the October–December diagnostic period. Day-five lows still trailed the simple average. The [forecast tests](../src/ui/Scores.tsx) show both versions wherever they differ.
+
 The original hourly test stays separate. Reproduce this experiment with the following additional commands after the main archive download.
 
 ```sh
@@ -66,6 +72,7 @@ The original hourly test stays separate. Reproduce this experiment with the foll
 node scripts/initializations.mjs --validation
 node scripts/daily.mjs --validation
 .venv/bin/python calibration/extremes.py
+.venv/bin/python calibration/winter.py
 ```
 
 ## 3. Forecasts saved before verification
@@ -93,6 +100,7 @@ node scripts/daily.mjs
 .venv/bin/python calibration/early.py
 node scripts/daily.mjs --validation
 .venv/bin/python calibration/extremes.py
+.venv/bin/python calibration/winter.py
 ```
 
 The archive covers temperature, wind and precipitation. The radar and field replays read their paired records from the source checkout. The optional NOAA cross-check needs the separate download below.

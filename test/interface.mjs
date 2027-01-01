@@ -321,13 +321,15 @@ try {
   assert.match(await p.locator('.daily-benchmark .subtle').innerText(), /84 five-day forecasts/)
   assert.equal(await p.locator('.daily-benchmark .bar-row').count(), 5)
   await p.locator('select[name="dailyMetric"]').selectOption('wind')
+  assert.equal(await p.locator('.daily-benchmark .bar-line strong').count(), 15)
+  assert.match(await p.locator('.daily-benchmark .keyline').innerText(), /Before correction/)
   await p.locator('.daily-benchmark summary').first().click()
   assert.match(await p.locator('.daily-benchmark .numbers').innerText(), /56/)
   await p.locator('.daily-benchmark summary').last().click()
   await audit(p, 'Daily wind errors')
   for (const key of ['rain', 'high', 'low']) {
     await p.locator('select[name="dailyMetric"]').selectOption(key)
-    assert.equal(await p.locator('.bar-line strong').count(), 10)
+    assert.equal(await p.locator('.bar-line strong').count(), key === 'high' ? 15 : 10)
   }
   await p.setViewportSize({ width: 320, height: 780 })
   await widthCheck(p, 'Daily scorecard at 320 pixels')

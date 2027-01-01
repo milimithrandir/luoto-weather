@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { FlaskConical } from 'lucide-react'
 import type { Lang } from '../core/types.ts'
 import { isNum } from '../core/math.ts'
-import dailyData from '../data/daily.json' with { type: 'json' }
+import original from '../data/daily.json' with { type: 'json' }
+import dailyData from '../data/adjusted.json' with { type: 'json' }
 import { num } from './format.ts'
 import { External } from './Shell.tsx'
 
@@ -62,9 +63,12 @@ type DailyField = keyof typeof dailyOptions
 function DailyBenchmark({ lang }: { lang: Lang }) {
   const fi = lang === 'fi'
   const [field, select] = useState<DailyField>('high')
-  const rows = dailyData.daily.map((item) => {
+  const changed = field === 'wind' || field === 'high'
+  const rows = dailyData.daily.map((item, i) => {
     const v = item[field]
-    return { label: fi ? item.day + '. pv' : 'Day ' + item.day, values: [v.model.mae, v.reference.mae], ...v }
+    const scores = [v.model.mae, v.reference.mae]
+    if (changed) scores.push(original.daily[i][field].model.mae)
+    return { label: fi ? item.day + '. pv' : 'Day ' + item.day, values: scores, ...v }
   })
   const average = rows[0].n
   const unit = dailyOptions[field][2]
@@ -111,10 +115,19 @@ function DailyBenchmark({ lang }: { lang: Lang }) {
       <ErrorBars
         lang={lang}
         rows={rows}
-        names={
-          fi ? ['Luodon malliyhdistelmä', 'Mallien keskiarvo'] : ['Luoto model blend', 'Simple model average']
-        }
+        names={[
+          fi ? 'Luodon päiväennuste' : 'Luoto daily forecast',
+          fi ? 'Mallien keskiarvo' : 'Simple model average',
+          ...(changed ? [fi ? 'Ennen korjausta' : 'Before correction'] : []),
+        ]}
       />
+      {changed && (
+        <p className="hint">
+          {fi
+            ? 'Alkuperäinen testi paljasti, että tuntiarvoista laskettu huippu jäi usein liian matalaksi. Korjaus perustuu aiempiin päiviin. Tästä syystä luvut ovat suuntaa antavia.'
+            : 'The original test exposed a tendency to underestimate peaks. We fitted the correction on earlier dates. The comparison here shows its effect on the same test period that revealed the problem.'}
+        </p>
+      )}
       <p className="hint">
         {detail}{' '}
         {fi
