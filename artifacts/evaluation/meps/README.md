@@ -22,3 +22,18 @@ The [432 individual values](point.csv) compare archived 2 m temperature to the o
 Bilinear interpolation was within 0.05°C of the reported point value for 186 of 432 hours and differed by as much as 1.476°C. The nearest grid node was within 0.05°C for 115 of 432 and differed by up to 1.633°C. One issue per location cannot establish equivalence. The study compares Luoto with the control member in the archive and treats the FMI model point service separately.
 
 Reproduce this check offline from the project root using `.venv/bin/python calibration/meps_points.py` with the [calibration dependencies](../../../calibration/requirements.txt).
+
+## Historical verification
+
+The [published protocol](https://github.com/milimithrandir/luoto-weather/blob/094082f9ec3c96ac0a50edc99ce1076868101a8b/docs/meps-plan.md) and [fixed inputs](fixed.sha256) precede extraction of the MEPS temperatures on the comparison dates. The [archive reader](../../../calibration/meps_archive.py) makes a local copy of each requested field. An HTTP 404 is recorded as a missing file. Transient errors cause retries or stop the download. They never turn into omitted samples.
+
+The day-level catalogue identifies the 21 UTC surface control member for the previous evening. Inside the member catalogue we check the time each individual lead file was last modified. Using the aggregate catalogue alone might miss a late forecast step. Consecutive leads 4 through 51 must all pass the check, alongside the member’s creation time. The [reader](../../../calibration/meps.py) validates the projection, native coordinates, units, initialization and all 48 timestamps before interpolation.
+
+The [scoring program](../../../calibration/meps_score.py) reads the old dated forecast ledgers. It can only compare the two preselected estimates with the control member. We include the unadjusted regional blend and the postprocessed Nordic product for context on their shared hours. The [Helsinki draws](draws.bin.gz) are one byte per zero-based chronological block, 10,000 rows of 12 seven-day blocks followed by 10,000 rows of six fourteen-day blocks. The regional test uses the [same draws as the first regional study](../stations/draws.bin.gz).
+
+The offline tests intentionally shift the timestamp, remove a forecast step, submit a late update, corrupt the coordinate and change a unit or member. They also exercise the entire selection with all reference hours missing.
+
+```sh
+.venv/bin/python calibration/test_meps.py
+.venv/bin/python calibration/test_meps_score.py
+```
