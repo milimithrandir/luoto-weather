@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { launch, url } from './browser.mjs'
 import verification from '../src/data/verification.json' with { type: 'json' }
+import gustData from '../artifacts/evaluation/gusts/results.json' with { type: 'json' }
 import horizon from '../src/data/horizon.json' with { type: 'json' }
 import windowChecks from '../src/data/windowChecks.json' with { type: 'json' }
 import otherWeather from '../artifacts/evaluation/archives/elements/results.json' with { type: 'json' }
@@ -635,6 +636,63 @@ try {
   await p.getByRole('button', { name: 'English', exact: true }).click()
   await p.setViewportSize(savedSize)
   mark('Three events, two probability references and three cutoffs in the Helsinki comparison')
+  await studyPicker.selectOption('gusts')
+  const gustPanel = p.locator('.gust-study')
+  await gustPanel.locator('details summary').click()
+  await p.setViewportSize({ width: 320, height: 820 })
+  for (const [part, levels] of [
+    ['windows', [10, 25, 50]],
+    ['hourly', [8, 10, 12, 15, 20]],
+  ]) {
+    const probability = part === 'windows'
+    const results = gustData[part]
+    assert.equal(results.offer, false)
+    await gustPanel.locator('[name=gustMetric]').selectOption(probability ? 'chance' : 'peak')
+    assert.match(await gustPanel.locator('.study-verdict').innerText(), probability ? /83.9%/ : /407 cases/)
+    for (const choice of ['original', 'basic']) {
+      await gustPanel.locator('[name=gustReference]').selectOption(choice)
+      const reference = choice === 'original' && probability ? 'vote' : choice
+      const bars = await gustPanel.locator('.bar-line strong').allInnerTexts()
+      const metric = probability ? 'brier' : 'mae'
+      assert.equal(bars.length, 12)
+      for (const [i, r] of results.by_day.entries()) {
+        assert.ok(bars[i * 2].includes(r.model[metric].toFixed(probability ? 4 : 2)))
+        assert.ok(bars[i * 2 + 1].includes(r[reference][metric].toFixed(probability ? 4 : 2)))
+      }
+      for (const day of [0, 1, 5]) {
+        await gustPanel.locator('[name=gustDay]').selectOption(String(day))
+        const s = results.by_day[day]
+        for (const [j, threshold] of levels.entries()) {
+          await gustPanel.locator('[name=gustLevel]').selectOption(String(j))
+          const counts = (await gustPanel.locator('.calls td').allInnerTexts()).map((v) =>
+            Number(v.replaceAll(',', '')),
+          )
+          assert.deepEqual(
+            counts,
+            ['hits', 'misses', 'false_alarms'].flatMap((k) =>
+              ['model', reference].map((name) => s[name].detections[threshold][k]),
+            ),
+          )
+        }
+      }
+    }
+    await widthCheck(p, 'Gust assessment, 320px ' + part)
+    await audit(p, 'Gust assessment ' + part)
+  }
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'Suomi' }).click()
+  await widthCheck(p, 'Gust assessment in Finnish')
+  await gustPanel.locator('[name=gustMetric]').selectOption('chance')
+  await widthCheck(p, 'Three-hour gust assessment in Finnish')
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'English', exact: true }).click()
+  await p.setViewportSize(savedSize)
+  await gustPanel.locator('[name=gustReference]').selectOption('original')
+  await gustPanel.locator('[name=gustMetric]').selectOption('peak')
+  await gustPanel.locator('[name=gustLevel]').selectOption('3')
+  await gustPanel.locator('[name=gustDay]').selectOption('0')
+  await gustPanel.screenshot({ path: checksFolder + 'gusts.png' })
+  mark('Both unpublished gust estimates, all thresholds, baseline comparisons and missed strong gusts')
   await studyPicker.selectOption('five-days')
   const historyView = p.locator('.horizon-study')
   await historyView.locator('details summary').click()

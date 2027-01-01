@@ -8,6 +8,7 @@ import rainData from '../data/rainRisk.json' with { type: 'json' }
 import { InstrumentStudy } from './InstrumentStudy.tsx'
 import instrumentData from '../../artifacts/evaluation/instruments/scores.json' with { type: 'json' }
 import { WeatherModels } from './WeatherModels.tsx'
+import { GustStudy } from './GustStudy.tsx'
 import { WindowStudy } from './WindowStudy.tsx'
 import { FieldStudy } from './FieldStudy.tsx'
 import { FlaskConical } from 'lucide-react'
@@ -420,6 +421,7 @@ export function Tests({ lang, children, place }: { lang: Lang; place: Place; chi
           {central && (
             <option value="five-days">{fi ? 'Sade ja tuuli · 5 pv' : 'Rain and wind · 5 days'}</option>
           )}
+          {central && <option value="gusts">{fi ? 'Puuskat · 1 t ja 3 t' : 'Gusts · 1 h and 3 h'}</option>}
           <option value="nordic">{fi ? 'MET Norway · 48 tuntia' : 'MET Norway · 48 hours'}</option>
           <option value="common">{fi ? 'Mallit · syksy 2026' : 'Models · autumn 2026'}</option>
           {!central && (
@@ -438,6 +440,8 @@ export function Tests({ lang, children, place }: { lang: Lang; place: Place; chi
         <WindowStudy lang={lang} />
       ) : view === 'five-days' ? (
         <WeatherModels lang={lang} />
+      ) : view === 'gusts' ? (
+        <GustStudy lang={lang} />
       ) : view === 'nordic' ? (
         <Nordic lang={lang} />
       ) : view === 'common' ? (

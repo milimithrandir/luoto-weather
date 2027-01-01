@@ -59,6 +59,10 @@ The interface tests use saved public feed responses and a fixed clock. The verif
 
 ## What the numbers mean
 
+**Helsinki rain and wind come first.** [The five-day replay](docs/helsinki-five-days.md) found an average wind speed error of 0.82 m/s on the common sample. Hourly precipitation amounts were harder. The model blend caught only 76 of 788 forecast cases reaching 1 mm in an hour. [Three-hour chances](docs/helsinki-windows.md) had lower probability errors than a raw vote across providers, by 16.3% for measurable precipitation and 9.6% for wind of 6 m/s or more.
+
+[The gust test](docs/helsinki-gusts.md) shows why the smallest average miss can be misleading. A correction reduced average error by 9.3% but missed more strong gusts. Luoto kept the original estimate. In **Accuracy**, select **Gusts · 1 h and 3 h** to inspect all five forecast days and the false alarms at each threshold.
+
 For 84 forecast dates from 1 October to 23 December 2026, Luoto’s historical replay had **17.4% lower mean absolute temperature error** than MET Norway’s post-processed 1 km Nordic forecast. On 3,884 matched forecasts over the next 48 hourly targets in Helsinki, errors averaged **0.564°C** for Luoto and **0.683°C** for MET Norway. The estimated reduction was 0.119°C, with a 95% block resampling interval of 0.055 to 0.183°C. MET Norway did better in two of the twelve weeks.
 
 The [wind and precipitation check](docs/other-elements.md) found insufficient matched wind coverage and an inconclusive difference in precipitation error. Luoto missed 100 of 118 cases with at least 1 mm in an hour, against 80 misses for MET Norway. A [separate probability trial](docs/rain-risk.md) also failed to beat a simpler model at either threshold on the 6,385 Helsinki gauge readings. Those readings were a descriptive check. The trial stays out of the forecast.
