@@ -1493,3 +1493,148 @@ footer .external {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Three-hour risks for the selected Helsinki interval. */
+.window-risk {
+  margin: 16px 0 0;
+  padding: 15px 16px 12px;
+  background: #f4f8fc;
+  border-radius: 14px;
+}
+.window-title,
+.window-risk dd:not(.risk-size),
+.window-risk summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.window-title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--sub);
+}
+.window-title h3 {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 690;
+}
+.window-risk dl {
+  margin: 12px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2.4vw, 36px);
+}
+.window-risk dt {
+  color: var(--sub);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+.window-risk dd:not(.risk-size) {
+  margin-top: 4px;
+  font-weight: 670;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.window-risk .risk-wet {
+  --risk: #1268bf;
+}
+.window-risk .risk-one {
+  --risk: #424eab;
+}
+.window-risk .risk-breeze {
+  --risk: #0c7469;
+}
+.window-risk dd svg {
+  color: var(--risk);
+}
+.risk-size {
+  margin-top: 7px;
+  height: 5px;
+  border-radius: 4px;
+  background: #dfe7ef;
+}
+.risk-size i {
+  display: block;
+  height: 5px;
+  background: var(--risk);
+  border-radius: 4px;
+}
+.window-risk details {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--sub);
+}
+.window-risk summary {
+  color: var(--link);
+  font-weight: 560;
+  width: fit-content;
+  cursor: pointer;
+  font-size: 12px;
+  min-height: 26px;
+}
+.window-risk summary::-webkit-details-marker {
+  display: none;
+}
+.window-risk details[open] summary svg {
+  transform: rotate(180deg);
+}
+.window-risk details p {
+  margin: 7px 0;
+}
+@media (max-width: 620px) {
+  .window-risk {
+    padding: 12px 11px 8px;
+    margin-inline: -5px;
+  }
+  .window-title {
+    font-size: 12px;
+    gap: 4px 8px;
+  }
+  .window-title h3 {
+    font-size: 14px;
+  }
+  .window-risk dl {
+    gap: 10px;
+  }
+  .window-risk dt {
+    font-size: 11.5px;
+  }
+  .window-risk dd:not(.risk-size) {
+    font-size: 17px;
+  }
+}
+@media (max-width: 400px) {
+  .window-risk dl {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .window-risk dl > div {
+    display: grid;
+    grid-template-columns: 105px minmax(0, 1fr) 63px;
+    gap: 6px;
+    align-items: center;
+  }
+  .window-risk dt {
+    font-size: 12px;
+  }
+  .window-risk dd:not(.risk-size) {
+    grid-column: 3;
+    grid-row: 1;
+    font-size: 15px;
+    justify-content: flex-end;
+    gap: 3px;
+    margin: 0;
+  }
+  .window-risk dd svg {
+    width: 13px;
+  }
+  .window-risk .risk-size {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+}

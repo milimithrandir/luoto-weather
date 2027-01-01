@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { launch, url } from './browser.mjs'
 import verification from '../src/data/verification.json' with { type: 'json' }
+import windowChecks from '../src/data/windowChecks.json' with { type: 'json' }
 import otherWeather from '../artifacts/evaluation/archives/elements/results.json' with { type: 'json' }
 import study from '../artifacts/evaluation/archives/comparison.json' with { type: 'json' }
 import peers from '../src/data/peers.json' with { type: 'json' }
@@ -402,8 +403,21 @@ try {
   assert.equal(await p.locator('.hourly .segments .active').innerText(), 'Rain')
   assert.ok((await p.locator('.hour-col .wind-pair').count()) >= 4)
   assert.match(await p.locator('.hero-data').innerText(), /Gusts/)
+  const riskBox = p.locator('.window-risk')
+  assert.equal(await riskBox.locator('dt').count(), 3)
+  const firstRange = await riskBox.locator('.window-title span').innerText()
+  assert.match(firstRange, /\d\d:00–/)
+  await p.locator('.hour-col').nth(3).click()
+  assert.notEqual(await riskBox.locator('.window-title span').innerText(), firstRange)
+  await riskBox.locator('summary').click()
+  assert.match(await riskBox.innerText(), /three hourly readings/)
+  await audit(p, 'Helsinki three-hour probabilities, expanded')
+  await riskBox.locator('summary').click()
+  await p.locator('.hour-col').first().click()
+  mark('Three-hour Helsinki risk follows the selected interval and explains the two precipitation thresholds')
   await p.locator('.hourly .segments button').first().click()
   await p.locator('.chart-temp').waitFor()
+  assert.equal(await riskBox.count(), 0)
   await p.locator('.hourly .segments button').nth(1).click()
   await p.locator('.air .segments button').last().click()
   await p.locator('.air-time input').focus()
@@ -548,6 +562,46 @@ try {
   mark('Comparison across all 120 hours and selected-model CSV download')
   await p.locator('nav [href="#accuracy"]').click()
   const studyPicker = p.locator('select[name="study"]')
+  assert.equal(await studyPicker.inputValue(), 'windows')
+  const probabilityStudy = p.locator('.window-study')
+  await probabilityStudy.locator('details summary').click()
+  await probabilityStudy.screenshot({ path: checksFolder + 'window-study.png' })
+  const savedSize = p.viewportSize()
+  await p.setViewportSize({ width: 320, height: 780 })
+  for (const key of ['wet', 'one', 'breeze']) {
+    await probabilityStudy.locator('select[name="windowEvent"]').selectOption(key)
+    const item = windowChecks.view[key]
+    for (const ref of [1, 2]) {
+      await probabilityStudy.locator('select[name="probabilityReference"]').selectOption(String(ref))
+      const results = probabilityStudy.locator('.bar-line strong')
+      assert.equal(await results.count(), 12)
+      for (let j = 0; j < 6; j++) {
+        assert.ok((await results.nth(2 * j).innerText()).includes(item.scores[j].brier[0].toFixed(4)))
+        assert.ok((await results.nth(2 * j + 1).innerText()).includes(item.scores[j].brier[ref].toFixed(4)))
+      }
+      for (const i of [0, 1, 2]) {
+        await probabilityStudy.locator('select[name="probabilityCutoff"]').selectOption(String(i))
+        const counts = (await probabilityStudy.locator('.calls td').allInnerTexts()).map((v) =>
+          Number(v.replaceAll(',', '')),
+        )
+        assert.deepEqual(
+          counts,
+          ['hits', 'misses', 'falseAlarms'].flatMap((k) => [item.calls[i][0][k], item.calls[i][ref][k]]),
+        )
+      }
+    }
+    await widthCheck(p, 'Three-hour score, 320px ' + key)
+  }
+  await audit(p, 'Three-hour probabilities and event counts')
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'Suomi' }).click()
+  await widthCheck(p, 'Three-hour score in Finnish')
+  await probabilityStudy.screenshot({ path: checksFolder + 'window-study-fi.png' })
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'English', exact: true }).click()
+  await p.setViewportSize(savedSize)
+  mark('Three events, two probability references and three cutoffs in the Helsinki comparison')
+  await studyPicker.selectOption('nordic')
   assert.equal(await studyPicker.inputValue(), 'nordic')
   assert.match(await p.locator('.nordic-study').innerText(), /MET Norway/)
   assert.equal(await p.locator('.nordic-study .bar-line strong').count(), 6)

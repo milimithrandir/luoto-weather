@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { ArrowDown, ChevronLeft, ChevronRight, CloudRain, Droplet, Thermometer, Wind } from 'lucide-react'
-import type { Hour, Lang } from '../core/types.ts'
+import { WindowRisk } from './WindowRisk.tsx'
+import type { Bundle, Hour, Lang } from '../core/types.ts'
 import { clamp, isNum } from '../core/math.ts'
 import { atHour, clock, dayMonth, HOUR, localDate, offset, weekday } from '../core/time.ts'
 import { briefDate, chance, degree, describe, num, amount, pct, windText } from './format.ts'
@@ -309,7 +310,7 @@ function HourChart({
     </div>
   )
 }
-export function Hourly({ r, day, lang, open }: DayProps) {
+export function Hourly({ r, day, lang, open, b }: DayProps & { b: Bundle }) {
   const fi = lang === 'fi'
   const [metric, setMetric] = useState<Metric>('rain')
   const [start, setStart] = useState(0),
@@ -413,6 +414,7 @@ export function Hourly({ r, day, lang, open }: DayProps) {
           choose={(i) => setChosen(hours[i].time)}
         />
       </div>
+      {metric !== 'temp' && <WindowRisk b={b} r={r} lang={lang} selected={hours[focus].time} />}
       <HourDetails h={hours[focus]} lang={lang} open={open} at={r.at} />
     </section>
   )

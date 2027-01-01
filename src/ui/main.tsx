@@ -247,7 +247,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle, choose }: Re
                 <DayPicker {...current} choose={setView} />
                 <RadarMap place={place} lang={lang} at={now} lightning={b?.lightning} mini />
                 <div className="column charts">
-                  <Hourly key={current.day.date} {...current} />
+                  <Hourly key={current.day.date} {...current} b={b} />
                   <Planner {...current} groups={b?.ensemble} earlier={copies} />
                 </div>
                 <div className="column extras">

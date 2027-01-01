@@ -712,3 +712,44 @@ select {
     padding-left: 6px;
   }
 }
+
+.window-study .bench-tools {
+  flex-wrap: wrap;
+}
+.window-study .bench-tools select {
+  max-width: 100%;
+  min-width: 0;
+}
+.window-study .bar-row {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+.window-study .bar-line {
+  grid-template-columns: minmax(0, 1fr) 54px;
+}
+.window-study .calls {
+  table-layout: fixed;
+  width: 100%;
+}
+.window-study .calls th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.window-study .benchmark-config {
+  margin-top: 20px;
+}
+.window-study details {
+  margin-top: 18px;
+}
+@media (max-width: 520px) {
+  .window-study .bench-tools select {
+    width: 100%;
+  }
+  .window-study .calls th,
+  .window-study .calls td {
+    font-size: 12px;
+    padding: 8px 2px;
+  }
+  .window-study .bar-row {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+}
