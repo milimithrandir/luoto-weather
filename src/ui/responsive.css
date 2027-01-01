@@ -1030,6 +1030,9 @@
   .day-name {
     font-size: 13px;
   }
+  .day-name:has(.alert-tiny) {
+    left: -4px;
+  }
   .day-date,
   .scenario {
     font-size: 11px;

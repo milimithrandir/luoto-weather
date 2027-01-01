@@ -447,7 +447,20 @@ try {
   wintry.at = daytime
   wintry.place.name = 'Helsinki'
   wintry.nowcast = undefined
-  wintry.warnings = []
+  const [yellow] = wintry.warnings
+  wintry.warnings = [
+    { ...yellow, id: 'a', start: daytime - HOUR, end: daytime + 2 * HOUR },
+    { ...yellow, id: 'b', start: daytime + HOUR, end: daytime + 4 * HOUR },
+    { ...yellow, id: 'c', start: daytime + 2 * HOUR, end: daytime + 4 * HOUR },
+    {
+      ...yellow,
+      id: 'd',
+      severity: 'Extreme',
+      start: daytime + 3 * HOUR,
+      end: daytime + 5 * HOUR,
+      en: { ...yellow.en, event: 'Wind warning' },
+    },
+  ]
   wintry.ensemble = []
   wintry.observations = [
     {
@@ -477,6 +490,9 @@ try {
   await extreme.locator('.hero.light-day').waitFor()
   assert.match(await extreme.locator('.temperature').innerText(), /−28°/)
   assert.match(await extreme.locator('.sky').innerText(), /Heavy snow/)
+  assert.match(await extreme.locator('.warning-btn.level-extreme').innerText(), /Wind warning \+3/)
+  assert.match(await extreme.locator('.plan-warning.level-extreme').innerText(), /Wind warning/)
+  assert.match(await extreme.locator('.paper-alert').textContent(), /\(4\)Wind warning/)
   for (const w of [1440, 820, 390, 320]) {
     await extreme.setViewportSize({ width: w, height: 820 })
     await widthCheck(extreme, 'Freezing ' + w)

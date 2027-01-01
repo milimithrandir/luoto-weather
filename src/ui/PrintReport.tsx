@@ -2,6 +2,7 @@ import type { Day, Lang, Report } from '../core/types.ts'
 import { isNum } from '../core/math.ts'
 import { HOUR, atHour, clock, dayMonth, formatted, localDate, weekday } from '../core/time.ts'
 import { bestWindow } from '../core/forecast.ts'
+import { bySeverity } from '../core/warnings.ts'
 import { Brand, WeatherIcon } from './icons.tsx'
 import { amount, briefDate, chance, degree, describe, headline, num, windText } from './format.ts'
 import { outlook, wettestPeriod } from './outlook.ts'
@@ -250,12 +251,14 @@ export function PrintReport({ r, lang }: Props) {
               : 'The feed listed no active or upcoming warnings at this point.'}
           </p>
         ) : (
-          warnings.slice(0, 3).map((w) => (
-            <p key={w.id}>
-              <b>{w[lang].event}</b> · {dayMonth(w.start, lang)} {clock(w.start)} - {dayMonth(w.end, lang)}{' '}
-              {clock(w.end)}
-            </p>
-          ))
+          bySeverity(warnings)
+            .slice(0, 3)
+            .map((w) => (
+              <p key={w.id}>
+                <b>{w[lang].event}</b> · {dayMonth(w.start, lang)} {clock(w.start)} - {dayMonth(w.end, lang)}{' '}
+                {clock(w.end)}
+              </p>
+            ))
         )}
         <a href={warningLink(lang)}>
           {fi ? 'Kaikki voimassa olevat varoitukset' : 'All current warnings'} ·{' '}
