@@ -91,6 +91,17 @@ export function dailyBrief(d: Day, at: number, lang: Lang) {
   const gust = hours.reduce((a, b) => ((a.gust ?? 0) >= (b.gust ?? 0) ? a : b))
   const high = hours.reduce((a, b) => (a.temp >= b.temp ? a : b)),
     low = hours.reduce((a, b) => (a.temp <= b.temp ? a : b))
+  const ice = hours.filter((h) => h.condition === 'freezing')
+  if (ice.length) {
+    const end = ice[ice.length - 1].time + HOUR
+    const steady = end - ice[0].time === ice.length * HOUR
+    const period = clock(ice[0].time) + '–' + clock(end)
+    parts.push(
+      fi
+        ? `Jäätävä sade on ${steady ? '' : 'ajoittain '}mahdollista klo ${period}.`
+        : `Freezing rain is possible ${steady ? '' : 'at times '}between ${period.replace('–', ' and ')}.`,
+    )
+  }
   const crossing = d.hours.find((h, i) => i > 0 && h.temp <= 0 && d.hours[i - 1].temp > 0)
   if (crossing)
     parts.push(

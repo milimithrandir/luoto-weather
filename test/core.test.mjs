@@ -625,3 +625,29 @@ test('The daily diagnostic retains all baseline scores, including lower-performi
   }
   assert.ok(estimate.daily[4].low.model.mae > estimate.daily[4].low.reference.mae)
 })
+
+test('Likely freezing rain leads both summaries even when more snow falls at another hour', async () => {
+  const { dailyBrief } = await import('../src/ui/outlook.ts')
+  const t = utc('2027-01-02T03:00Z')
+  const rows = Array.from({ length: 12 }, (_, i) => ({
+    time: t + i * HOUR,
+    temp: -1,
+    gust: 16,
+    pop: 80,
+    rain: 0.6,
+    condition: 'snow',
+  }))
+  const day = { partial: false, hours: rows }
+  assert.doesNotMatch(headline(rows, 'en', t) + dailyBrief(day, t, 'en'), /Freezing rain/)
+  for (const i of [6, 7]) Object.assign(rows[i], { condition: 'freezing', rain: 0.2 })
+  assert.match(headline(rows, 'en', t), /^Freezing rain is possible around 11:00\. Gusts reach/)
+  assert.match(headline(rows, 'fi', t), /^Jäätävä sade on mahdollista noin klo 11:00\./)
+  assert.match(dailyBrief(day, t, 'en'), /^Freezing rain is possible between 11:00 and 13:00\./)
+  rows[10].condition = 'freezing'
+  assert.match(dailyBrief(day, t, 'en'), /^Freezing rain is possible at times between 11:00 and 16:00\./)
+  assert.match(dailyBrief(day, t, 'fi'), /^Jäätävä sade on ajoittain mahdollista klo 11:00–16:00\./)
+  // A single event must not be announced twice.
+  for (const h of rows) Object.assign(h, { condition: 'freezing', gust: 5 })
+  assert.equal(headline(rows, 'en', t + 10 * MIN).match(/Freezing rain/g).length, 1)
+  assert.match(headline(rows, 'en', t + 10 * MIN), /^Freezing rain is possible now\./)
+})

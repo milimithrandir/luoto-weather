@@ -76,6 +76,12 @@ export function headline(hours: Hour[], lang: Lang, at: number) {
   const gust = next.filter((h) => h.time > at).sort((a, b) => (b.gust ?? 0) - (a.gust ?? 0))[0]
   const t = (h: Hour) => labelHour(h.time, lang, at)
   const main: string[] = []
+  // A little freezing rain matters more than a larger amount of snow or rain.
+  const ice = next.find((h) => h.condition === 'freezing')
+  if (ice) {
+    const when = ice.time <= at ? (fi ? 'nyt' : 'now') : (fi ? 'noin klo ' : 'around ') + t(ice)
+    main.push(fi ? `Jäätävä sade on mahdollista ${when}.` : `Freezing rain is possible ${when}.`)
+  }
   if (strongGust(gust))
     main.push(
       fi
@@ -102,7 +108,10 @@ export function headline(hours: Hour[], lang: Lang, at: number) {
       before.length >= 2 &&
       before.length * HOUR === wet[0].time - first.time &&
       before.every((h) => !isWet(h.condition) && (h.pop ?? 100) < 35 && (h.rain ?? 1) < 0.08)
-    if (dryStart)
+    const subject = dryStart ? wet[0] : several && strongest.time > at ? strongest : wet[0]
+    if (ice && subject.condition === 'freezing') {
+      // Already covered by the opening sentence.
+    } else if (dryStart)
       main.push(
         fi
           ? `${type(wet[0])} on todennäköistä noin klo ${t(wet[0])}.`
