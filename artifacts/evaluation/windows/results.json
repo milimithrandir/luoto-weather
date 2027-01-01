@@ -1,0 +1,197 @@
+{
+  "tests": {
+    "wet": {
+      "n": 10448,
+      "possible": 10640,
+      "gain": 0.0197941083,
+      "intervals": {
+        "7": [
+          0.0135607919,
+          0.0262765842
+        ],
+        "14": [
+          0.0128629008,
+          0.0264581087
+        ]
+      },
+      "decision": "lower_luoto",
+      "missing_forecast": 32,
+      "missing_reading": 160,
+      "scores": {
+        "model": {
+          "n": 10448,
+          "probability": 0.177098183,
+          "events": 2023,
+          "rate": 0.1936255743,
+          "brier": 0.1019347879
+        },
+        "vote": {
+          "n": 10448,
+          "probability": 0.2762371016,
+          "events": 2023,
+          "rate": 0.1936255743,
+          "brier": 0.1217288962
+        },
+        "basic": {
+          "n": 10448,
+          "probability": 0.1885943165,
+          "events": 2023,
+          "rate": 0.1936255743,
+          "brier": 0.1101848229
+        },
+        "frequency": {
+          "n": 10448,
+          "probability": 0.1707404435,
+          "events": 2023,
+          "rate": 0.1936255743,
+          "brier": 0.1566588856
+        },
+        "products": {
+          "n": 10448,
+          "probability": 0.2863339671,
+          "events": 2023,
+          "rate": 0.1936255743,
+          "brier": 0.1233739047
+        }
+      },
+      "requirements": {
+        "coverage_intervals": true,
+        "two_percent": true,
+        "beats_frequency": true,
+        "matches_or_beats_basic": true,
+        "no_day_over_five_percent_worse": true
+      },
+      "pass": true
+    },
+    "one": {
+      "n": 10448,
+      "possible": 10640,
+      "gain": 0.0046830056,
+      "intervals": {
+        "7": [
+          0.002939886,
+          0.0065639884
+        ],
+        "14": [
+          0.0027285569,
+          0.0065793804
+        ]
+      },
+      "decision": "lower_luoto",
+      "missing_forecast": 32,
+      "missing_reading": 160,
+      "scores": {
+        "model": {
+          "n": 10448,
+          "probability": 0.0682944528,
+          "events": 732,
+          "rate": 0.0700612557,
+          "brier": 0.0512092652
+        },
+        "vote": {
+          "n": 10448,
+          "probability": 0.0827797421,
+          "events": 732,
+          "rate": 0.0700612557,
+          "brier": 0.0558922708
+        },
+        "basic": {
+          "n": 10448,
+          "probability": 0.0681035633,
+          "events": 732,
+          "rate": 0.0700612557,
+          "brier": 0.0520505309
+        },
+        "frequency": {
+          "n": 10448,
+          "probability": 0.061425451,
+          "events": 732,
+          "rate": 0.0700612557,
+          "brier": 0.0652272727
+        },
+        "products": {
+          "n": 10448,
+          "probability": 0.0835665849,
+          "events": 732,
+          "rate": 0.0700612557,
+          "brier": 0.0554121035
+        }
+      },
+      "requirements": {
+        "coverage_intervals": true,
+        "two_percent": true,
+        "beats_frequency": true,
+        "matches_or_beats_basic": true,
+        "no_day_over_five_percent_worse": true
+      },
+      "pass": true
+    },
+    "breeze": {
+      "n": 9910,
+      "possible": 10640,
+      "gain": 0.0095673146,
+      "intervals": {
+        "7": [
+          0.0056209605,
+          0.0134710376
+        ],
+        "14": [
+          0.0050162742,
+          0.013725916
+        ]
+      },
+      "decision": "lower_luoto",
+      "missing_forecast": 32,
+      "missing_reading": 698,
+      "scores": {
+        "model": {
+          "n": 9910,
+          "probability": 0.17519104,
+          "events": 1834,
+          "rate": 0.1850655903,
+          "brier": 0.0904901453
+        },
+        "vote": {
+          "n": 9910,
+          "probability": 0.1967052478,
+          "events": 1834,
+          "rate": 0.1850655903,
+          "brier": 0.1000574599
+        },
+        "basic": {
+          "n": 9910,
+          "probability": 0.1665359591,
+          "events": 1834,
+          "rate": 0.1850655903,
+          "brier": 0.0950065203
+        },
+        "frequency": {
+          "n": 9910,
+          "probability": 0.1764486948,
+          "events": 1834,
+          "rate": 0.1850655903,
+          "brier": 0.1508905976
+        },
+        "products": {
+          "n": 9910,
+          "probability": 0.1895889844,
+          "events": 1834,
+          "rate": 0.1850655903,
+          "brier": 0.0982515923
+        }
+      },
+      "requirements": {
+        "coverage_intervals": true,
+        "two_percent": true,
+        "beats_frequency": true,
+        "matches_or_beats_basic": true,
+        "no_day_over_five_percent_worse": true
+      },
+      "pass": true
+    }
+  },
+  "offer": {
+    "rain": true,
+    "wind": true
+  }
+}
