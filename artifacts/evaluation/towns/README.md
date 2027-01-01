@@ -34,3 +34,9 @@ node scripts/town-stations.mjs
 node scripts/town-inputs.mjs --fit-only
 node scripts/station-inputs.mjs
 ```
+
+## Checking the calculations
+
+The [Python](../../../calibration/test_towns.py) and [JavaScript](../../../test/town-audit.test.mjs) tests use artificial errors and missing values to check sample pairing, coverage boundaries, resampling, site exclusions, wins and losses and the release decision. Run `.venv/bin/python calibration/test_towns.py` and `node --test test/town-audit.test.mjs`. The two score implementations use the same frozen sequences of selected blocks. They recompute the 99% intervals separately. For counting wins and losses only, differences smaller than or equal to 0.0000000001°C count as ties to avoid numerical rounding effects. Every error keeps its full precision for averaging and resampling.
+
+Each missing target gets exactly one reason. Check for an unavailable trial forecast first, then a missing reference, then an unavailable thermometer reading. The evaluation retains the original measurements and all forecast rows to allow a different missing-data analysis.

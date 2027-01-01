@@ -22,8 +22,8 @@ CENTRE = (548557.8, -272322.0)
 CENTRE_INDEX = (1446, 832)
 
 
-def coordinates(k):
-    station = STATIONS[k]
+def coordinates(k, points=STATIONS):
+    station = points[k]
     x, y = project(station["lat"], station["lon"])
     return tuple(
         index + round((v - org) / 1000)
@@ -31,8 +31,8 @@ def coordinates(k):
     )
 
 
-def select(k):
-    i, j = coordinates(k)
+def select(k, points=STATIONS):
+    i, j = coordinates(k, points)
     suffix = f"[{j}:1:{j}][{i}:1:{i}]"
     return (
         "forecast_reference_time,time[0:1:48],"
@@ -40,7 +40,7 @@ def select(k):
     )
 
 
-def parse_cell(raw, d, k):
+def parse_cell(raw, d, k, points=STATIONS):
     src = raw.replace("\r\n", "\n")
     assert path(d) in src
     ref = re.search(r"^forecast_reference_time, (.+)$", src, re.MULTILINE)
@@ -61,7 +61,7 @@ def parse_cell(raw, d, k):
     lat, lon, alt = map(scalar, ["latitude", "longitude", "altitude"])
     xp, yp = project(lat, lon)
     assert abs(xp - x) < 2 and abs(yp - y) < 2
-    xp, yp = project(STATIONS[k]["lat"], STATIONS[k]["lon"])
+    xp, yp = project(points[k]["lat"], points[k]["lon"])
     assert abs(x - xp) <= 500 and abs(y - yp) <= 500
     assert -50 <= alt <= 1700
     data = (
@@ -167,9 +167,11 @@ def package():
     )
 
 
-def read():
-    data = saved(ARCHIVE)
-    assert data["base"] == BASE and data["queries"] == {k: select(k) for k in SITES}
+def read(archive=ARCHIVE, points=STATIONS):
+    data = saved(archive)
+    assert data["base"] == BASE and data["queries"] == {
+        k: select(k, points) for k in points
+    }
     assert list(data["cycles"]) == list(map(str, DATES))
     values = {}
     manifest = []
@@ -183,14 +185,14 @@ def read():
         else:
             created, eligible = history(day, rec["metadata"])
             status = "eligible" if eligible else "late"
-            assert list(rec["grids"]) == list(SITES)
+            assert list(rec["grids"]) == list(points)
             for key, raw in rec["grids"].items():
-                entries[key], v = parse_cell(raw, day, key)
+                entries[key], v = parse_cell(raw, day, key, points)
                 if eligible:
                     values[(day, key)] = v
-        for key in SITES:
+        for key in points:
             meta = entries.get(key, {})
-            i, j = coordinates(key)
+            i, j = coordinates(key, points)
             manifest.append(
                 {
                     "date": str(day),

@@ -20,9 +20,10 @@ ALPHA = 0.05 / len(FORMAL)
 N = len(DATES) * len(SITES) * 120
 
 
-def predictions():
+def predictions(out=OUT, points=STATIONS):
+    sites = tuple(points)
     data = pd.read_csv(
-        OUT / "forecasts.csv.gz", dtype={"date": str}, float_precision="round_trip"
+        out / "forecasts.csv.gz", dtype={"date": str}, float_precision="round_trip"
     )
     assert len(data) == N == 45360
     assert set(data.columns) == {
@@ -59,18 +60,18 @@ def predictions():
         rtol=0,
         equal_nan=True,
     )
-    data["issue"] = np.repeat(np.arange(len(DATES)), len(SITES) * 120)
+    data["issue"] = np.repeat(np.arange(len(DATES)), len(sites) * 120)
     assert np.array_equal(
-        data.hour, np.tile(np.arange(1, 121), len(SITES) * len(DATES))
+        data.hour, np.tile(np.arange(1, 121), len(sites) * len(DATES))
     )
-    assert np.array_equal(data.site, np.tile(np.repeat(SITES, 120), len(DATES)))
+    assert np.array_equal(data.site, np.tile(np.repeat(sites, 120), len(DATES)))
     for i, day in enumerate(DATES):
         subset = data.loc[data.issue == i]
         assert (subset.date == str(day)).all()
         begin = midnight(day)
         assert (subset.cutoff == begin + timedelta(minutes=55)).all()
         assert (subset.valid == begin + pd.to_timedelta(subset.hour, unit="h")).all()
-    for site, s in STATIONS.items():
+    for site, s in points.items():
         assert (data.loc[data.site == site, "station"] == s["id"]).all()
     return data
 
