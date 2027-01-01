@@ -12,3 +12,11 @@ Before choosing any motion parameters, set aside the last six days. The [list of
 - Require lower mean absolute error and a higher critical success index overall on the check period. Require both measures to improve on at least three of four leads. If this fails, keep the hourly fallback. Leave the official MET Norway nowcast as the primary source in covered areas. Never convert an uncovered pixel to a dry forecast.
 
 These are short winter samples of precipitation seen by the radar. Adjacent locations can share the same weather. The test cannot establish performance in summer thunderstorms, detection of weak drizzle or superiority over MET Norway.
+
+## Motion estimate
+
+The [calculation](../src/data/motion.ts) uses the native 1 km Finnish projection. It estimates the translation of precipitation over 15 minutes by maximizing normalized cross-correlation of log-transformed rates. A coarse search over a 56 km radius is followed by a finer local search and subpixel refinement. The search radius for the translation is 30 km. Low signal or poor correlation falls back to the local observation in the comparison. Missing data can shorten a trajectory.
+
+For each future time, trace the position back into the latest image. Sample the upstream field with a Gaussian kernel whose width grows with lead. The starting width is 0.85 km. The additional width is 0.10 km per minute, combined in quadrature. This represents uncertainty in motion. It cannot predict formation or dissipation of precipitation.
+
+Across the development dates there were 1,872 matched site and lead combinations. The original 0.10 setting had 0.0277 mm/h mean absolute error and a critical success index of 0.654. Keeping the last observation gave 0.0529 and 0.445. A wider kernel improved detection slightly, while a narrower one reduced average error slightly. The original setting is retained for the check. A second reference widens the sampling area without moving it.
