@@ -145,9 +145,6 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
   const day = r?.days.find((d) => d.date === view) ?? r?.days[0]
   const props = r && { r, lang, open }
   const current = props && day && { ...props, day }
-  const radar = () => {
-    location.hash = 'radar'
-  }
   const close = () => open()
   const msg = busy
     ? fi
@@ -239,7 +236,7 @@ function ReportPage({ place, lang, tab, open, sheet, saved, toggle }: ReportPage
               <Hero {...props} b={b} saved={saved} toggle={toggle} busy={busy} refresh={refresh} />
               <div className="forecast-grid">
                 <DayPicker {...current} choose={setView} />
-                <RadarMap place={place} lang={lang} at={now} lightning={b?.lightning} mini open={radar} />
+                <RadarMap place={place} lang={lang} at={now} lightning={b?.lightning} mini />
                 <div className="column charts">
                   <Hourly key={current.day.date} {...current} />
                   <Planner {...current} groups={b?.ensemble} />

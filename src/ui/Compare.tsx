@@ -223,6 +223,7 @@ function ComparePlot({
           <ChevronLeft size={17} />
         </button>
         <input
+          name="forecastTime"
           type="range"
           min="0"
           max={rows.length - 1}

@@ -1,0 +1,29 @@
+# Interface review
+
+## src/ui/style.css
+
+- [src/ui/style.css:481](../src/ui/style.css#L481) · A long forecast crossed bright roofs at dusk. Revised the shading and line length. The lowest measured contrast for the forecast text increased from 2.14 to 5.05.
+- [src/ui/style.css:578](../src/ui/style.css#L578) · Increased the foreground contrast of the apparent temperature.
+
+## src/ui/responsive.css
+
+- [src/ui/responsive.css:12](../src/ui/responsive.css#L12) · A nonzero global transition duration caused intermediate layouts when resizing with reduced motion. Disabled these transitions.
+- [src/ui/responsive.css:542](../src/ui/responsive.css#L542) · The apparent temperature crossed the bright skyline on small screens. Added shading behind this text. Minimum contrast increased from 2.47 to 5.48.
+
+## src/ui/Map.tsx
+
+- [src/ui/Map.tsx:430](../src/ui/Map.tsx#L430) and [src/ui/Map.tsx:498](../src/ui/Map.tsx#L498) · Converted both radar navigation controls to links.
+- [src/ui/Map.tsx:597](../src/ui/Map.tsx#L597) · Named the time input and retained the localized time announcement.
+
+## Time controls
+
+- [src/ui/Atmosphere.tsx:110](../src/ui/Atmosphere.tsx#L110) · Named the air quality time input.
+- [src/ui/Compare.tsx:226](../src/ui/Compare.tsx#L226) · Named the comparison time input.
+- [src/ui/History.tsx:124](../src/ui/History.tsx#L124) · Named the observation time input.
+- [src/ui/Planning.tsx:154](../src/ui/Planning.tsx#L154) · Named the short-range forecast time input.
+
+## Checks and limits
+
+- [test/interface.mjs](../test/interface.mjs) · Both languages, keyboard controls, zoom and pan alternatives, modal focus, saved places, offline behaviour, missing data and 88 combinations of page, language and viewport.
+- [test/contrast.mjs](../test/contrast.mjs) · Run `npm run test:contrast -- --wide` after building to exercise 14 widths at three light levels. The test samples the backdrop at rendered letter positions under a long, synthetic forecast. It ignores text shadows. The numbers cover those sampled combinations in Chromium.
+- [Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines/blob/main/command.md) · Automated checks supplement a visual review. They cannot establish full accessibility, all combinations of Finnish place names, text size and weather, or usability with every assistive technology.

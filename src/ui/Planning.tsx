@@ -151,6 +151,7 @@ export function ShortRain({ r, lang, open }: ReportProps) {
               </div>
             ))}
             <input
+              name="rainTime"
               type="range"
               min="0"
               max={ticks.length - 1}

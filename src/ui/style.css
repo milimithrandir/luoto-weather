@@ -83,6 +83,7 @@ select {
   margin: 0;
 }
 button,
+a,
 summary,
 select,
 input[type='range'],
@@ -480,12 +481,12 @@ nav a[aria-current]:after {
 .shade {
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(13, 36, 64, 0.58), rgba(14, 38, 66, 0.31) 37%, transparent 64%),
+    linear-gradient(90deg, #0d244095, #0d244085 43%, #0c264179 53%, transparent 74%),
     linear-gradient(0deg, #0d2542c7, transparent 30%);
 }
 .light-day.hero .shade {
   background:
-    linear-gradient(90deg, #0f2c51d7, #123153ac 42%, transparent 73%),
+    linear-gradient(90deg, #0f2c51d7, #123153b8 45%, #0d294bad 55%, transparent 75%),
     linear-gradient(0deg, #0d2b50ac, transparent 35%);
 }
 .hero :focus-visible {
@@ -575,7 +576,7 @@ nav a[aria-current]:after {
   font-weight: 610;
 }
 .sky span {
-  color: #deebfd;
+  color: #f0f6ff;
   font-size: 17px;
 }
 .headline {
@@ -583,7 +584,7 @@ nav a[aria-current]:after {
   line-height: 1.5;
   font-weight: 475;
   letter-spacing: -0.005em;
-  max-width: 590px;
+  max-width: min(515px, 85%);
 }
 .hero-actions {
   position: absolute;

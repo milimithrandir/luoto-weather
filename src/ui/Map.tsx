@@ -226,11 +226,10 @@ type Props = {
   place: Place
   lang: Lang
   mini?: boolean
-  open?: () => void
   at: number
   lightning?: Lightning
 }
-export function RadarMap({ place, lang, mini = false, open, at, lightning }: Props) {
+export function RadarMap({ place, lang, mini = false, at, lightning }: Props) {
   const fi = lang === 'fi'
   const wrap = useRef<HTMLDivElement>(null),
     target = useRef<HTMLCanvasElement>(null)
@@ -428,14 +427,9 @@ export function RadarMap({ place, lang, mini = false, open, at, lightning }: Pro
           )}
         </div>
         {mini ? (
-          <button
-            type="button"
-            className="square"
-            onClick={open}
-            aria-label={fi ? 'Suurenna tutka' : 'Expand radar'}
-          >
+          <a href="#radar" className="square" aria-label={fi ? 'Suurenna tutka' : 'Expand radar'}>
             <Maximize2 size={17} />
-          </button>
+          </a>
         ) : (
           <div className="readout">
             {frame && !failed ? (
@@ -501,12 +495,7 @@ export function RadarMap({ place, lang, mini = false, open, at, lightning }: Pro
           </>
         )}
         {mini && (
-          <button
-            type="button"
-            className="map-open"
-            aria-label={fi ? 'Avaa tutkakartta' : 'Open radar map'}
-            onClick={open}
-          />
+          <a href="#radar" className="map-open" aria-label={fi ? 'Avaa tutkakartta' : 'Open radar map'} />
         )}
         {(!map || !frame || failed) && (
           <div className="map-notice" role="status">
@@ -605,6 +594,7 @@ export function RadarMap({ place, lang, mini = false, open, at, lightning }: Pro
           </button>
           <input
             type="range"
+            name="radarTime"
             min={0}
             step={1}
             max={Math.max(1, scans.length - 1)}

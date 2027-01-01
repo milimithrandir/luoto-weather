@@ -107,6 +107,7 @@ export function Atmosphere({
             <ChevronLeft size={17} />
           </button>
           <input
+            name="airTime"
             type="range"
             min="0"
             max={times.length - 1}
