@@ -1,0 +1,427 @@
+import assert from 'node:assert/strict'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { launch, url } from './browser.mjs'
+import verification from '../src/data/verification.json' with { type: 'json' }
+import tails from '../src/data/tails.json' with { type: 'json' }
+import { bundle, raw, bytes, fixtureTime as time } from './fixtures.mjs'
+import { HOUR, DAY, MIN } from '../src/core/time.ts'
+import { urls } from '../src/data/load.ts'
+import { HELSINKI } from '../src/core/types.ts'
+
+const browser = await launch()
+const failures = [],
+  errors = [],
+  checks = [],
+  audits = []
+const checksFolder = 'artifacts/checks/'
+await mkdir(checksFolder, { recursive: true })
+const mark = (text) => {
+  checks.push(text)
+  console.log('Pass', text)
+}
+const routes = urls(HELSINKI, time)
+async function mock(route) {
+  const u = new URL(route.request().url()),
+    host = u.host
+  const send = (body, type = 'application/json') =>
+    route.fulfill({ body, contentType: type, headers: { 'Access-Control-Allow-Origin': '*' } })
+  if (host === 'tiles.openfreemap.org') {
+    // Empty vector tiles keep UI tests independent of mutable cartography.
+    return u.pathname === '/planet'
+      ? send(JSON.stringify({ tiles: ['https://tiles.openfreemap.org/planet/example/{z}/{x}/{y}.pbf'] }))
+      : send(Buffer.alloc(0), 'application/x-protobuf')
+  }
+  if (host.includes('fmi-opendata-radar')) {
+    if (u.search)
+      return send(
+        '<ListBucketResult>' +
+          ['1505', '1530']
+            .map(
+              (s) =>
+                `<Key>2026/12/31/finradfast/20261231${s}_composite_cappi_600_rate_finradfast_qc.tif</Key>`,
+            )
+            .join('') +
+          '</ListBucketResult>',
+        'application/xml',
+      )
+    return send(
+      bytes('rate-20261231' + (u.pathname.includes('1530') ? '1530' : '1505') + '.tif'),
+      'image/tiff',
+    )
+  }
+  if (host === 'geocoding-api.open-meteo.com') {
+    return send(
+      JSON.stringify({
+        results: [
+          { country_code: 'FI', latitude: 60.2055, longitude: 24.6559, name: 'Espoo', admin1: 'Uusimaa' },
+          { country_code: 'NO', latitude: 60.2, longitude: 24, name: 'Espoo outside Finland' },
+        ],
+      }),
+    )
+  }
+  if (u.pathname.endsWith('/meta.json'))
+    return send(
+      JSON.stringify({
+        last_run_initialisation_time: (time - 4 * HOUR) / 1000,
+        last_run_availability_time: (time - HOUR) / 1000,
+        update_interval_seconds: 21600,
+      }),
+    )
+  if (u.pathname === '/timeseries') return send(raw('obs'))
+  if (u.pathname === '/wfs')
+    return send(
+      raw(u.searchParams.get('storedquery_id').includes('meps') ? 'meps' : 'fmi'),
+      'application/xml',
+    )
+  if (host === 'ensemble-api.open-meteo.com')
+    return send(raw(u.searchParams.get('models').includes('cmc_gem_geps') ? 'supplement' : 'ensemble'))
+  if (host === 'air-quality-api.open-meteo.com') return send(raw('air'))
+  if (host === 'api.open-meteo.com') {
+    const key = ['globals', 'regional', 'machine'].find(
+      (k) => new URL(routes[k]).searchParams.get('models') === u.searchParams.get('models'),
+    )
+    if (key) return send(raw(key))
+  }
+  failures.push('Unexpected request ' + host + ' ' + u.pathname)
+  return route.abort()
+}
+async function open({
+  width = 1340,
+  height = 900,
+  initial = bundle(),
+  instant = time,
+  offline = false,
+} = {}) {
+  const page = await browser.newPage({
+    viewport: { width, height },
+    timezoneId: 'America/New_York',
+    acceptDownloads: true,
+  })
+  page.setDefaultTimeout(7500)
+  page.on('pageerror', (err) => errors.push(err.message))
+  await page.clock.setFixedTime(new Date(instant))
+  await page.addInitScript((snapshot) => {
+    Object.defineProperty(window, '__snapshot', { get: () => snapshot, set: () => {} })
+  }, initial)
+  await page.route('https://**/*', offline ? (r) => r.abort() : mock)
+  await page.goto(url)
+  await page.locator('main:not([data-weather="loading"])').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  return page
+}
+async function audit(page, label) {
+  if (!(await page.evaluate(() => Boolean(window.axe))))
+    await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' })
+  const result = await page.evaluate(async () => {
+    const r = await window.axe.run(document, {
+      runOnly: {
+        type: 'tag',
+        values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
+      },
+    })
+    return {
+      pass: r.passes.length,
+      manual: r.incomplete.map((x) => x.id),
+      problems: r.violations.map((v) => ({
+        rule: v.id,
+        help: v.help,
+        impact: v.impact,
+        n: v.nodes.length,
+        examples: v.nodes.slice(0, 3).map((v) => ({ target: v.target, reason: v.failureSummary })),
+      })),
+    }
+  })
+  audits.push({ label, ...result })
+  if (result.problems.length) {
+    console.error(JSON.stringify(result.problems))
+    failures.push(label + ' ' + JSON.stringify(result.problems))
+  }
+  console.log('Accessibility', label, result.pass, 'rules passed,', result.problems.length, 'violations')
+}
+async function frames(page) {
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))))
+}
+async function widthCheck(p, label) {
+  await frames(p)
+  const overflow = await p.evaluate(() => {
+    const problems = []
+    if (document.documentElement.scrollWidth > window.innerWidth + 1)
+      problems.push('body ' + document.documentElement.scrollWidth + '/' + innerWidth)
+    for (const node of document.querySelectorAll(
+      'h1,h2,.day,.hour-col,.hero-data,.segments,.hour-grid,.panel,.day-temps,nav,.hero-actions,.day-caption,.hero-title,.alert-tiny,.sky,.slot,.sun-labels,.rate-labels',
+    )) {
+      const r = node.getBoundingClientRect()
+      if (!r.width || node.closest('dialog:not([open])')) continue
+      if (r.right > innerWidth + 2 || r.left < -2 || node.scrollWidth > node.clientWidth + 3)
+        problems.push(node.className.toString() + ' ' + node.scrollWidth + '/' + node.clientWidth)
+    }
+    return problems
+  })
+  if (overflow.length) failures.push(label + ': ' + overflow.join(' | '))
+}
+async function csv(p, selector, needle) {
+  const download = p.waitForEvent('download')
+  await p.locator(selector).click()
+  const file = await download
+  assert.match(file.suggestedFilename(), /\.csv$/)
+  const output = await readFile(await file.path(), 'utf8')
+  assert.ok(output.includes(needle))
+  return output
+}
+try {
+  const p = await open()
+  const main = p.locator('main')
+  assert.equal(await main.getAttribute('data-weather'), 'ready')
+  assert.equal(await main.getAttribute('data-sources'), '18')
+  assert.equal(await main.getAttribute('data-ensemble'), '212')
+  assert.equal(await p.locator('h1').innerText(), 'Helsinki')
+  assert.equal(await p.locator('html').getAttribute('lang'), 'en')
+  assert.equal(await p.locator('.day-list>button').count(), 5)
+  assert.match(await p.locator('.local-date').innerText(), /17:32/)
+  await p.locator('.map-notice').waitFor({ state: 'hidden' })
+  assert.equal(await p.locator('.map-header .stamp').innerText(), '17:30')
+  assert.ok(await p.locator('.scene').evaluate((el) => el.complete && el.naturalWidth === 1460))
+  await audit(p, 'Forecast, English')
+  mark('English first launch, Helsinki, asynchronous data, Finland clock, latest radar and five days')
+  assert.match(await p.locator('.outlook').first().innerText(), /Highs|highs/)
+  await p.locator('.air .segments button').last().click()
+  await p.locator('.air-time input').focus()
+  await p.keyboard.press('End')
+  assert.equal(await p.locator('.air-mark').innerText(), '23:00')
+  await p.locator('.air details summary').click()
+  assert.match(await p.locator('.air-more').innerText(), /Birch/)
+  await audit(p, 'Air quality by hour')
+  await p.locator('.air details summary').click()
+  await p.locator('.air .segments button').first().click()
+  mark('Air quality, UV and pollen, hourly keyboard inspection and peak mode')
+  await p.locator('.star').click()
+  assert.equal(await p.locator('.star').getAttribute('aria-pressed'), 'true')
+  await p.locator('.warning-btn').first().click()
+  assert.match(await p.locator('dialog').innerText(), /Uusimaa/)
+  assert.match(await p.locator('dialog').innerText(), /20%/)
+  await audit(p, 'Official warning')
+  await p.keyboard.press('Escape')
+  await p.locator('.observation').click()
+  assert.match(await p.locator('dialog').innerText(), /100971/)
+  await p.locator('dialog .square').click()
+  await p.locator('.history select').selectOption('pressure')
+  assert.match(await p.locator('.history-value').innerText(), /hPa/)
+  await p.locator('.history input').focus()
+  await p.keyboard.press('Home')
+  assert.match(await p.locator('.history-value').innerText(), /30 Dec/)
+  await p.locator('.day-help .explain').click()
+  assert.match(await p.locator('dialog').innerText(), /0.1 mm/)
+  await p.keyboard.press('Escape')
+  await p.locator('footer button').click()
+  await p.locator('dialog summary').first().click()
+  assert.match(await p.locator('dialog').innerText(), /ECMWF AIFS/)
+  await audit(p, 'Source health, expanded')
+  await p.keyboard.press('Escape')
+  mark('Favourite, station series, warnings, risk guide, native modal focus and model health')
+  await p.locator('.day-list button').nth(3).click()
+  assert.match(await p.locator('.hourly .title-pair').innerText(), /3 Jan/)
+  await p.locator('.plan-warning').click()
+  await p.keyboard.press('Escape')
+  await p.locator('.hourly .segments button').nth(1).click()
+  assert.ok((await p.locator('.rainbar').count()) > 0)
+  await p.locator('button[aria-label="Later hours"]').click()
+  const start = await p.locator('.hour-col').first().innerText()
+  assert.doesNotMatch(start, /00:00/)
+  await p.locator('.hourly .segments button').nth(2).click()
+  await p.locator('.hour-col').nth(2).click()
+  await p.keyboard.press('ArrowRight')
+  assert.equal(await p.locator('.hour-col').nth(3).getAttribute('aria-pressed'), 'true')
+  await p.locator('.hour-note .explain').click()
+  assert.match(await p.locator('dialog').innerText(), /80th percentile/)
+  await p.keyboard.press('Escape')
+  await p.locator('.day-list button').first().click()
+  await p.locator('.risk-button').click()
+  assert.match(await p.locator('.risk-sheet').innerText(), /212 simulations/)
+  await p.locator('.risk-days button').last().click()
+  await p.locator('.risk-sheet summary').click()
+  assert.equal(await p.locator('.risk-sheet tbody tr').count(), 6)
+  assert.ok((await p.locator('.risk-row').count()) === 6)
+  await audit(p, 'Selected day risks')
+  await p.keyboard.press('Escape')
+  mark('Day selection, hourly metrics, paging, keyboard selection and uncertainty guide')
+  await p.locator('[aria-label="Expand radar"]').click()
+  await p.locator('.big-map').waitFor()
+  await p.locator('.big-map .map-notice').waitFor({ state: 'hidden' })
+  await p.locator('[aria-label="Previous scan"]').click()
+  await p.getByText('17:05', { exact: true }).first().waitFor()
+  await p.locator('[aria-label="Play radar"]').click()
+  await p.getByText('17:30', { exact: true }).first().waitFor()
+  await p.locator('[aria-label="Pause radar"]').click()
+  await p.locator('[aria-label="Zoom in"]').click()
+  await p.locator('.big-map canvas').focus()
+  await p.keyboard.press('ArrowUp')
+  await p.locator('[aria-label="Recenter"]').click()
+  await p.locator('.big-map .map-notice').waitFor({ state: 'hidden' })
+  await p.locator('.big-map canvas').click({ position: { x: 149, y: 155 } })
+  assert.match(await p.locator('.probe').innerText(), /° N/)
+  await p.locator('.probe').click()
+  await p.locator('.big-map canvas').focus()
+  await p.keyboard.press('Space')
+  assert.match(await p.locator('.probe').innerText(), /60.17° N/)
+  await p.keyboard.press('Escape')
+  await audit(p, 'Radar')
+  mark('Radar playback, zoom, keyboard panning and recenter')
+  await p.locator('nav [href="#compare"]').click()
+  await p.locator('.comparison').waitFor()
+  await p
+    .locator('input[name="icon"]')
+    .check({ force: true })
+    .catch(async () => p.locator('label.source-row').filter({ hasText: 'DWD ICON' }).click())
+  await p.locator('.compare-range input').focus()
+  await p.keyboard.press('End')
+  assert.equal(await p.locator('.compare-range input').inputValue(), '119')
+  const download = await csv(p, '.source-actions .soft-btn', 'luoto_temperature_C')
+  assert.equal(download.trim().split('\n').length, 121)
+  await p.locator('.comparison .segments button').nth(1).click()
+  await audit(p, 'Compare, rain at 120 h')
+  mark('Comparison across all 120 hours and selected-model CSV download')
+  await p.locator('nav [href="#accuracy"]').click()
+  await p.locator('select[name="benchmark"]').selectOption('ifs')
+  await p.locator('.benchmark details summary').first().click()
+  assert.ok(
+    (await p.locator('.benchmark .numbers').first().innerText()).includes(
+      String(verification.temp[0].references.ifs.model.n),
+    ),
+  )
+  await p.locator('.benchmark details summary').nth(1).click()
+  assert.ok(
+    (await p.locator('.benchmark details').nth(1).innerText()).includes(tails.at(-1).temp.max.toFixed(2)),
+  )
+  await p.locator('.benchmark .segments button').nth(1).click()
+  assert.match(await p.locator('.benchmark').innerText(), /Brier score/)
+  await p.locator('.live-score details summary').click()
+  await csv(p, '.live-score .export', 'actual_lead_hours')
+  await audit(p, 'Accuracy, expanded')
+  mark('Paired benchmark, 95% intervals, precipitation score and scorebook CSV')
+  await p.locator('nav [href="#forecast"]').click()
+  await p.locator('.locale').click()
+  await p.getByRole('button', { name: 'Suomi' }).click()
+  await p.keyboard.press('/')
+  await p.locator('input[name="location"]').waitFor()
+  await audit(p, 'Search, Finnish')
+  await p.locator('input[name="location"]').fill('Espoo')
+  await p.waitForTimeout(380)
+  assert.equal(await p.locator('[role="option"]').count(), 1)
+  await p.keyboard.press('Enter')
+  await p.getByRole('heading', { name: 'Espoo', exact: true }).waitFor()
+  await p.locator('main[data-weather="ready"]').waitFor()
+  await p.reload()
+  await p.locator('main[data-weather="ready"]').waitFor()
+  assert.equal(await p.locator('h1').innerText(), 'Espoo')
+  assert.equal(await p.locator('html').getAttribute('lang'), 'fi')
+  await p.locator('.search-trigger').click()
+  assert.equal(
+    await p
+      .locator('.list-item')
+      .first()
+      .innerText()
+      .then((x) => x.split('\n')[0]),
+    'Helsinki',
+  )
+  await p.keyboard.press('Enter')
+  await p.locator('main[data-weather="ready"]').waitFor()
+  assert.equal(await p.locator('h1').innerText(), 'Helsinki')
+  assert.equal(await p.locator('.star').getAttribute('aria-pressed'), 'true')
+  assert.match(await p.locator('.day-list').innerText(), /mm/)
+  assert.ok((await p.locator('.day-list').innerText()).includes(','))
+  mark('Finnish switch, Finland-only search, saved Helsinki and persisted Espoo selection')
+  await p.setViewportSize({ width: 390, height: 844 })
+  await audit(p, 'Forecast, Finnish phone')
+  for (const lang of ['fi', 'en']) {
+    if (lang === 'en') {
+      await p.locator('.locale').click()
+      await p.getByRole('button', { name: 'English' }).click()
+    }
+    for (const key of ['forecast', 'radar', 'compare', 'accuracy']) {
+      await p.locator('nav [href="#' + key + '"]').click()
+      for (const width of [320, 360, 390, 430, 635, 720, 805, 900, 1040, 1280, 1440]) {
+        await p.setViewportSize({ width, height: 840 })
+        await widthCheck(p, lang + ' ' + key + ' ' + width)
+      }
+    }
+  }
+  mark('88 responsive page, language and viewport combinations checked')
+  await p.close()
+  const wintry = bundle(),
+    daytime = time + 19 * HOUR
+  wintry.at = daytime
+  wintry.place.name = 'Helsinki'
+  wintry.nowcast = undefined
+  wintry.warnings = []
+  wintry.ensemble = []
+  wintry.observations = [
+    {
+      ...wintry.observations.at(-1),
+      time: daytime - 5 * MIN,
+      temp: -28.2,
+      wind: 12.3,
+      dir: 315,
+      rate: 2.6,
+      wawa: 73,
+    },
+  ]
+  for (const feed of Object.values(wintry.feeds)) {
+    feed.at = daytime
+    feed.next = daytime + 15 * MIN
+  }
+  for (const s of Object.values(wintry.members)) {
+    for (const h of Object.values(s)) {
+      if (h.temp != null) h.temp -= 29
+      if (h.rain != null) h.rain = 3
+      if (h.wind != null) h.wind = 12
+      if (h.gust != null) h.gust = 18
+      h.form = 3
+    }
+  }
+  const extreme = await open({ initial: wintry, instant: daytime })
+  await extreme.locator('.hero.light-day').waitFor()
+  assert.match(await extreme.locator('.temperature').innerText(), /−28°/)
+  assert.match(await extreme.locator('.sky').innerText(), /Heavy snow/)
+  for (const w of [1440, 820, 390, 320]) {
+    await extreme.setViewportSize({ width: w, height: 820 })
+    await widthCheck(extreme, 'Freezing ' + w)
+    const style = await extreme
+      .locator('.hero')
+      .evaluate((el) => ({ align: getComputedStyle(el).alignItems, top: getComputedStyle(el).paddingTop }))
+    assert.notEqual(style.align, 'center')
+    assert.ok(parseInt(style.top) > 15)
+    await extreme.screenshot({ path: checksFolder + 'synthetic-snow-' + w + '.png' })
+  }
+  await extreme.close()
+  mark('Daylight panorama, missing ensembles, two-digit negative values, heavy snow and high wind')
+  const stale = await open({ instant: time + DAY, offline: true })
+  assert.equal(await stale.locator('main').getAttribute('data-weather'), 'stale')
+  assert.match(await stale.locator('main>.notice').innerText(), /Saved forecast/)
+  assert.equal(await stale.locator('main').getAttribute('data-warnings'), 'missing')
+  assert.equal(await stale.locator('main').getAttribute('data-nowcast'), '0')
+  assert.doesNotMatch(
+    await stale.locator('.forecast-grid').innerText(),
+    /\b(Now|Today|Next \d+ h|Past 24 hours)\b/i,
+  )
+  await stale.locator('.ghost-warning').click()
+  assert.match(await stale.locator('dialog').innerText(), /unavailable/)
+  await stale.close()
+  const none = await open({ initial: null, offline: true })
+  assert.match(await none.locator('.blank').innerText(), /No forecast/)
+  await none.getByRole('button', { name: 'Retry' }).click()
+  await none.locator('main[data-weather="failed"]').waitFor()
+  await none.close()
+  const cold = await open({ initial: null })
+  assert.equal(await cold.locator('main').getAttribute('data-sources'), '17')
+  assert.equal(await cold.locator('main').getAttribute('data-checks'), '0')
+  await cold.close()
+  mark('Offline cache, expired warnings, retry, and cold browser startup without native-only feeds')
+  if (errors.length) failures.push('Uncaught errors ' + errors.join('; '))
+  assert.deepEqual(failures, [])
+} finally {
+  await writeFile(
+    checksFolder + 'interface.json',
+    JSON.stringify({ checks, audits, failures, errors }, null, 2),
+  )
+  await browser.close()
+}

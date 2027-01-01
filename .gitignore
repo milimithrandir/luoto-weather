@@ -1,0 +1,27 @@
+node_modules/
+.research/
+.cache/
+.venv/
+__pycache__/
+calibration/cache/
+artifacts/checks/
+.DS_Store
+*.log
+# Local builds and machine-specific state
+index.html
+Luoto.app/
+artifacts/*.zip
+artifacts/*.html
+artifacts/*.dmg
+artifacts/*.sha256
+artifacts/trial*/
+artifacts/screens/
+artifacts/reports/
+.env
+.env.*
+*.pem
+*.p12
+*.mobileprovision
+*.xcuserstate
+xcuserdata/
+*.tsbuildinfo

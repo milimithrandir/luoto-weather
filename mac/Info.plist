@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Luoto</string>
+  <key>CFBundleDisplayName</key><string>Luoto</string>
+  <key>CFBundleIdentifier</key><string>local.luoto.weather</string>
+  <key>CFBundleExecutable</key><string>Luoto</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleIconFile</key><string>Luoto</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.weather</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>LSMinimumSystemVersion</key><string>14.5</string>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSHumanReadableCopyright</key><string>Luoto • Weather data adapted from FMI, MET Norway and Open-Meteo (CC BY 4.0)</string>
+</dict></plist>

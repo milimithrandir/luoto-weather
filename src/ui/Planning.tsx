@@ -1,0 +1,362 @@
+import { useState } from 'react'
+import {
+  AlertTriangle,
+  ArrowRight,
+  CloudDrizzle,
+  CloudRain,
+  Footprints,
+  Sunrise,
+  Sunset,
+  Wind,
+} from 'lucide-react'
+import { dailyBrief } from './outlook.ts'
+import { bestWindow } from '../core/forecast.ts'
+import { isWet } from '../core/conditions.ts'
+import { clamp, isNum } from '../core/math.ts'
+import { atHour, clock, dayMonth, HOUR, MIN, weekday } from '../core/time.ts'
+import { amount, chance, degree, duration, num, windText } from './format.ts'
+import type { DayProps, ReportProps } from './Overview.tsx'
+import { Explain } from './Shell.tsx'
+
+export function ShortRain({ r, lang, open }: ReportProps) {
+  const fi = lang === 'fi'
+  const [picked, setPicked] = useState<number>()
+  const ticks = r.nowcast?.points.filter((p) => p.time + 5 * MIN > r.at && p.time < r.at + 2 * HOUR) ?? []
+  const next = r.hours.slice(0, 3)
+  const max = ticks.length ? Math.max(...ticks.map((t) => t.rate)) : 0
+  const wet = ticks.find((v) => v.rate >= 0.1)
+  const dryAfter = ticks.find(
+    (v, i) =>
+      wet &&
+      v.time > wet.time &&
+      ticks.slice(i, i + 3).length === 3 &&
+      ticks.slice(i, i + 3).every((t) => t.rate < 0.1),
+  )
+  const disagreement =
+    !wet &&
+    ((r.station?.rate ?? 0) >= 0.1 || isWet(r.current.condition) || next.some((h) => (h.pop ?? 0) > 60))
+  const ending = ticks.at(-1)?.time
+  const selected = ticks.find((t) => t.time === picked)
+  const cue = !ticks.length
+    ? fi
+      ? 'Käytössä tunnittainen sade-ennuste.'
+      : 'Showing hourly estimates.'
+    : wet && wet.time > r.at + 5 * MIN
+      ? fi
+        ? `Sateen arvioidaan alkavan klo ${clock(wet.time)}.`
+        : `Precipitation likely from ${clock(wet.time)}.`
+      : wet && dryAfter
+        ? fi
+          ? `Sade heikkenee noin klo ${clock(dryAfter.time)}.`
+          : `Easing around ${clock(dryAfter.time)}.`
+        : wet
+          ? fi
+            ? 'Sateita lähitunteina.'
+            : 'Precipitation is likely.'
+          : disagreement
+            ? fi
+              ? 'Tutkaennuste on kuiva.'
+              : 'The radar forecast looks dry.'
+            : fi
+              ? `Poutaa noin klo ${clock(ending! + 5 * MIN)} asti.`
+              : `Likely dry through ${clock(ending! + 5 * MIN)}.`
+  const conflict =
+    (r.station?.rate ?? 0) >= 0.1 && r.station
+      ? fi
+        ? `Asema mittasi sadetta ${num(r.station.rate, lang, 1)} mm/h klo ${clock(r.station.time)}. Tutka ei aina havaitse tihkua.`
+        : `The station measured ${num(r.station.rate, lang, 1)} mm/h at ${clock(r.station.time)}. Radar can miss drizzle.`
+      : fi
+        ? 'Tuntiennusteessa on silti sateen mahdollisuus.'
+        : 'The hourly forecast still shows a chance of precipitation.'
+  return (
+    <section className="panel short-rain">
+      <div className="panel-head">
+        <h2>
+          {r.stale ? (fi ? 'Sade-ennuste' : 'Precipitation') : fi ? 'Sade lähitunteina' : 'Next 2 hours'}
+        </h2>
+        <Explain label={fi ? 'Sateen ennustaminen' : 'About precipitation'} open={() => open('rain')} />
+      </div>
+      <div className="rain-summary">
+        <CloudDrizzle size={23} />
+        <b>{cue}</b>
+      </div>
+      {ticks.length > 0 ? (
+        <>
+          <div className="rain-limit">
+            <span>{fi ? 'Tutkaennuste' : 'Radar forecast'}</span>
+            <span>{num(Math.max(0.5, max), lang, 1)} mm/h</span>
+          </div>
+          <div
+            className="rate-chart"
+            onMouseLeave={() => setPicked(undefined)}
+            onPointerMove={(e) => {
+              const box = e.currentTarget.getBoundingClientRect()
+              const i = clamp(
+                Math.floor((ticks.length * (e.clientX - box.left)) / box.width),
+                0,
+                ticks.length - 1,
+              )
+              setPicked(ticks[i].time)
+            }}
+          >
+            {ticks.map((v) => (
+              <div key={v.time} className={selected === v ? 'inspecting' : ''}>
+                <span style={{ height: Math.max(3, (100 * v.rate) / Math.max(0.5, max)) + '%' }} />
+              </div>
+            ))}
+            <input
+              type="range"
+              min="0"
+              max={ticks.length - 1}
+              step="1"
+              value={selected ? ticks.indexOf(selected) : 0}
+              aria-label={fi ? 'Tutkaennusteen aika' : 'Radar forecast time'}
+              aria-valuetext={
+                clock((selected ?? ticks[0]).time) +
+                ' · ' +
+                num((selected ?? ticks[0]).rate, lang, 1) +
+                ' mm/h'
+              }
+              onChange={(e) => setPicked(ticks[Number(e.target.value)].time)}
+              onFocus={() => setPicked((selected ?? ticks[0]).time)}
+              onBlur={() => setPicked(undefined)}
+            />
+          </div>
+          <div className="rate-labels">
+            <span>{clock(ticks[0].time)}</span>
+            <b>
+              {selected
+                ? clock(selected.time) + ' · ' + num(selected.rate, lang, 1) + ' mm/h'
+                : clock(ticks[Math.floor(ticks.length / 2)].time)}
+            </b>
+            <span>{clock(ending! + 5 * MIN)}</span>
+          </div>
+          {disagreement && <p className="hint conflict">{conflict}</p>}
+          <p className="source-note">MET Norway · {fi ? '5 min välein' : '5 min intervals'}</p>
+        </>
+      ) : (
+        <>
+          <div className="quick-hours">
+            {next.map((h) => (
+              <div key={h.time}>
+                <span>
+                  {h.time === atHour(r.at) ? (r.stale ? clock(r.at) : fi ? 'Nyt' : 'Now') : clock(h.time)}
+                </span>
+                <b>{amount(h.rain, lang)}</b>
+                <span>{chance(h.pop, lang)}</span>
+              </div>
+            ))}
+          </div>
+          <p className="hint">
+            {fi
+              ? 'Viiden minuutin tutkaennustetta ei ole saatavilla.'
+              : 'Five-minute radar guidance is unavailable.'}
+          </p>
+        </>
+      )}
+    </section>
+  )
+}
+
+export function Daylight({ r, lang, day }: DayProps) {
+  const fi = lang === 'fi',
+    sun = day.sun
+  const isLight =
+    sun.polar === 'up' || (isNum(sun.rise) && isNum(sun.set) && r.at >= sun.rise && r.at <= sun.set)
+  const ratio =
+    isNum(sun.rise) && isNum(sun.set) && sun.set > sun.rise
+      ? clamp((r.at - sun.rise) / (sun.set - sun.rise), 0, 1)
+      : 0.5
+  const full = isLight && day.isToday
+  return (
+    <section className="panel daylight">
+      <div className="panel-head">
+        <h2>{fi ? 'Päivänvalo' : 'Daylight'}</h2>
+        <span className="muted">{dayMonth(day.start + 12 * HOUR, lang)}</span>
+      </div>
+      <div className="sun-track">
+        {sun.polar ? (
+          <svg className={'polar-' + sun.polar} viewBox="0 0 300 88" aria-hidden="true">
+            <path d="M2 80H298" stroke="currentColor" opacity=".55" />
+            {sun.polar === 'up' ? (
+              <>
+                <path
+                  d="M10 30Q150 -6 290 30"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeDasharray="4.3 4"
+                />
+                <circle cx="150" cy="12" r="9" fill="#ffb629" />
+              </>
+            ) : (
+              <>
+                <path d="M11 92Q150 74 289 92" fill="none" stroke="currentColor" strokeDasharray="4.3 4" />
+                <path fill="currentColor" d="M155 8a9 9 0 1 0 8 13A10 10 0 0 1 155 8Z" />
+              </>
+            )}
+          </svg>
+        ) : (
+          <svg viewBox="0 0 300 88" aria-hidden="true">
+            <defs>
+              <linearGradient id="sun-band" x1="0" x2="0" y1="0" y2="1">
+                <stop stopColor="#ffc751" stopOpacity=".4" />
+                <stop offset="1" stopColor="#ffd68b" stopOpacity=".05" />
+              </linearGradient>
+            </defs>
+            <path d="M11 80Q150 -50 289 80Z" fill="url(#sun-band)" />
+            <path
+              d="M11 80Q150 -50 289 80"
+              fill="none"
+              stroke="#f1b338"
+              strokeWidth="1.8"
+              strokeDasharray="4.3 4"
+            />
+            <path d="M2 80H298" stroke="#dfc18d" strokeWidth="1.2" />
+            <circle cx="11" cy="80" r="4.2" fill="#edaa27" />
+            <circle cx="289" cy="80" r="4.2" fill="#edaa27" />
+            {full && (
+              <circle
+                cx={11 + 278 * ratio}
+                cy={80 - 260 * ratio * (1 - ratio)}
+                fill="#ffb629"
+                r="9"
+                stroke="#fff"
+                strokeWidth="2"
+              />
+            )}
+          </svg>
+        )}
+        <strong>
+          {sun.polar
+            ? sun.polar === 'up'
+              ? fi
+                ? 'Yötön yö'
+                : 'Midnight sun'
+              : fi
+                ? 'Kaamos'
+                : 'Polar night'
+            : duration(sun.minutes, lang)}
+        </strong>
+      </div>
+      <div className="sun-labels">
+        <div>
+          <Sunrise size={21} />
+          <span>{fi ? 'Nousu' : 'Sunrise'}</span>
+          <b>{sun.rise ? clock(sun.rise) : '–'}</b>
+        </div>
+        <div>
+          <Sunset size={21} />
+          <span>{fi ? 'Lasku' : 'Sunset'}</span>
+          <b>{sun.set ? clock(sun.set) : '–'}</b>
+        </div>
+      </div>
+    </section>
+  )
+}
+export function Planner({ r, day, lang, open }: DayProps) {
+  const fi = lang === 'fi',
+    slot = bestWindow(day, r.at)
+  const warning = r.warnings?.find((w) => w.start < day.end && w.end > day.start)
+  const brief = dailyBrief(day, r.at, lang)
+  const spread = day.uncertainty
+  const title = day.isToday && !r.stale ? (fi ? 'Tänään' : 'Today') : weekday(day.start + 12 * HOUR, lang)
+  const label = slot
+    ? slot.rain < 0.2 && slot.pop < 35
+      ? fi
+        ? 'Ulkoilusää'
+        : 'Outdoor window'
+      : fi
+        ? 'Vähiten sadetta ja tuulta'
+        : 'Best mix of rain & wind'
+    : undefined
+  const period = slot && (slot.start < r.at ? clock(r.at) : clock(slot.start)) + '–' + clock(slot.end)
+  const indicator = slot
+    ? slot.daylight === 3
+      ? fi
+        ? 'Valoisaan aikaan'
+        : 'In daylight'
+      : slot.daylight === 0
+        ? fi
+          ? 'Pimeään aikaan'
+          : 'After dark'
+        : fi
+          ? 'Osin valoisaa'
+          : 'Some daylight'
+    : null
+  return (
+    <section className="panel planning">
+      <div className="panel-head">
+        <h2>{r.stale ? (fi ? 'Päivän tiedot' : 'Day details') : fi ? 'Päivän näkymä' : 'Plan your day'}</h2>
+        <span className="muted">
+          {title} · {dayMonth(day.start + 12 * HOUR, lang)}
+        </span>
+      </div>
+      {warning && (
+        <button
+          type="button"
+          className={'plan-warning level-' + warning.severity.toLowerCase()}
+          onClick={() => open('warnings')}
+        >
+          <AlertTriangle size={17} />
+          {warning[lang].event}
+          <ArrowRight size={17} />
+        </button>
+      )}
+      {brief && <p className="outlook">{brief}</p>}
+      {slot ? (
+        <div className="slot">
+          <div className="slot-icon">
+            <Footprints size={22} />
+          </div>
+          <div>
+            <span className="muted">{label}</span>
+            <strong>{period}</strong>
+            <span>{indicator}</span>
+          </div>
+          <div className="slot-details">
+            <span>
+              <CloudRain size={17} />
+              {amount(slot.rain, lang)}
+            </span>
+            <span>
+              <Wind size={17} />
+              {windText(slot.wind, lang)}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <p className="hint">
+          {fi
+            ? 'Kolmen peräkkäisen tunnin tietoja ei ole. Kokeile seuraavaa päivää.'
+            : 'No three-hour stretch with enough data. Try another day.'}
+        </p>
+      )}
+      {slot && (
+        <p className="hint">
+          {fi
+            ? 'Valinta huomioi sateen, tuulen ja valoisuuden. Tuuli on jakson suurin keskinopeus.'
+            : 'Chosen for precipitation, wind and daylight. Wind shows the highest hourly speed.'}
+        </p>
+      )}
+      <div className="spread-summary">
+        <div>
+          <h3>{fi ? 'Lämpötilaennusteiden hajonta' : 'Temperature spread'}</h3>
+          <p>
+            {isNum(spread)
+              ? fi
+                ? `Malliryhmien tyypillinen ero on ${degree(spread, lang, 1)}.`
+                : `Model families differ by about ${degree(spread, lang, 1)}.`
+              : fi
+                ? 'Lähteitä on liian vähän.'
+                : 'Too few sources to compare.'}
+          </p>
+        </div>
+        <a href="#compare">
+          {fi ? 'Vertaa' : 'Compare'}
+          <ArrowRight size={15} />
+        </a>
+      </div>
+    </section>
+  )
+}

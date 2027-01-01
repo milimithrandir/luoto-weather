@@ -1,0 +1,11 @@
+Data 2024-01-01 00:00:00 2026-12-27 23:00:00 26208
+temp +24h {'plain': 0.83916, 'balanced': 0.83163, 'smooth': 0.82979, 'flex': 0.83441, 'trees': 0.82731, 'hybrid': 0.81714, 'mean': 0.91008, 'median': 0.92646}
+wind +24h {'plain': 0.65507, 'balanced': 0.65386, 'smooth': 0.65854, 'flex': 0.65293, 'trees': 0.66015, 'hybrid': 0.65047, 'mean': 0.83839, 'median': 0.79987}
+temp +48h {'plain': 1.00022, 'balanced': 0.99193, 'smooth': 0.98881, 'flex': 0.99501, 'trees': 0.98587, 'hybrid': 0.97805, 'mean': 1.1529, 'median': 1.13583}
+wind +48h {'plain': 0.71619, 'balanced': 0.71443, 'smooth': 0.71913, 'flex': 0.71407, 'trees': 0.72362, 'hybrid': 0.71394, 'mean': 0.84449, 'median': 0.80037}
+temp +72h {'plain': 1.1369, 'balanced': 1.13018, 'smooth': 1.12837, 'flex': 1.13255, 'trees': 1.14666, 'hybrid': 1.12798, 'mean': 1.29106, 'median': 1.27805}
+wind +72h {'plain': 0.77908, 'balanced': 0.7768, 'smooth': 0.77761, 'flex': 0.77847, 'trees': 0.78719, 'hybrid': 0.77632, 'mean': 0.88517, 'median': 0.8458}
+temp +96h {'plain': 1.27477, 'balanced': 1.27052, 'smooth': 1.27365, 'flex': 1.27068, 'trees': 1.30086, 'hybrid': 1.27194, 'mean': 1.46154, 'median': 1.4554}
+wind +96h {'plain': 0.87681, 'balanced': 0.87244, 'smooth': 0.8696, 'flex': 0.87512, 'trees': 0.87198, 'hybrid': 0.86487, 'mean': 0.95359, 'median': 0.92898}
+temp +120h {'plain': 1.53621, 'balanced': 1.53402, 'smooth': 1.53622, 'flex': 1.53192, 'trees': 1.56883, 'hybrid': 1.53383, 'mean': 1.69366, 'median': 1.69728}
+wind +120h {'plain': 0.98919, 'balanced': 0.97993, 'smooth': 0.9785, 'flex': 0.98103, 'trees': 0.98465, 'hybrid': 0.97382, 'mean': 1.05396, 'median': 1.05365}

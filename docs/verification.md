@@ -1,0 +1,72 @@
+# How Luoto is checked
+
+A five-day forecast has several jobs. Predicting an hourly temperature, finding the coldest part of a day and estimating how much rain will fall are different tests. Luoto keeps their evidence separate.
+
+## 1. Hourly tests in central Helsinki
+
+We paired archived model output from [Open-Meteo Previous Runs](https://open-meteo.com/en/docs/previous-runs-api) at 60.1699° N, 24.9384° E with direct [FMI station readings](https://en.ilmatieteenlaitos.fi/open-data) from Helsinki Kaisaniemi, station 100971. Valid times are UTC. A nominal lead of 120 hours represents an hourly forecast from the five-day archive. Actual model cycles and availability differ across providers.
+
+- The archive spans 1 January 2024 to 27 December 2026. Of 26,208 hourly timestamps, 26,156 have temperature, 25,830 have wind and 26,109 have precipitation readings. No model values fill station gaps.
+- We evaluated candidate models in two forward splits. The first used data through 24 December 2025 and checked January through April 2026. The second used data through 23 April 2026 and checked 1 May through 23 September. Seven days separate training and evaluation. This exceeds the longest prediction lead.
+- The final fit used data through 23 September. The table covers the subsequent **1 October to 27 December 2026** test. Matched samples per lead were 2,062 temperatures, 1,898 winds and 2,017 precipitation observations. Multiple leads repeat the same valid times. The 29,885 scores do not represent independent weather events.
+- The comparison uses the unweighted average of available model products on exactly the same hours. It excludes the published FMI and MET Norway point forecasts. The rain comparison uses the fraction of model families predicting a wet hour. Lower scores are better.
+
+| Lead | Temperature MAE °C | Model mean | Wind MAE m/s | Model mean | Rain Brier | Raw vote |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 24 h | 0.527 | 0.591 | 0.676 | 0.894 | 0.080 | 0.090 |
+| 48 h | 0.635 | 0.768 | 0.755 | 0.860 | 0.107 | 0.122 |
+| 72 h | 0.742 | 0.896 | 0.875 | 0.993 | 0.119 | 0.131 |
+| 96 h | 0.903 | 1.038 | 0.980 | 1.034 | 0.136 | 0.161 |
+| 120 h | 0.992 | 1.199 | 1.032 | 1.068 | 0.147 | 0.174 |
+
+MAE is the average absolute error. Brier score averages squared differences between the forecast probability and a binary observation of at least 0.1 mm in the hour. The rain gauge reports the preceding hour. Luoto uses the observation at 14:00 to check a 13:00–14:00 forecast.
+
+The 120-hour temperature advantage over the product mean was 0.207°C, with an approximate paired 95% interval of 0.083 to 0.334°C. The corresponding wind interval was −0.007 to 0.079 m/s, which includes zero. We resampled seven-day blocks together 3,000 times. There are only 13 blocks, including the final partial week. Results depend on this season, region, sources and missing data.
+
+The [summary CSV](../artifacts/benchmark.csv), [paired results](../src/data/verification.json) and [error tails](../src/data/tails.json) include the underlying numbers. The [Node replay](../scripts/replay.mjs) compares the app’s actual inference with Python, including individual references, uncertainty coverage and precipitation scores.
+
+### What changes in the live product
+
+Within 2.5 km of Helsinki’s centre, Luoto uses constrained regression on model deviations and calendar, humidity, wind and coastal-direction features. The 24- and 48-hour temperature corrections also include a boosted-tree estimate. The local estimator interpolates lead-specific coefficients’ predictions. Elsewhere in Finland, Luoto groups related products, then blends family medians with Finnish and Norwegian guidance.
+
+The first day also includes regional guidance. Recent observations adjust near-term temperature. Live precipitation combines statistical guidance, ensembles and, where available, MET Norway. The historical table isolates the local model. It does not evaluate these live adjustments, the warning service or radar. An interval from historical errors or model spread is an indication of uncertainty, with no guaranteed coverage.
+
+### Checks that changed the method
+
+- The newer FM94_1 precipitation field in a second international archive differed from FMI's hourly gauge in about 19% of 5,460 overlapping records. The largest disagreement was 20.2 mm. The final fit and test use the direct FMI measurements.
+- The archived AIFS European ensemble mean contained implausible hourly precipitation early in the series. Its July 2026 mean was about 66.5 mm per hour. This field is excluded before September 2026. Other variables are retained.
+- The [amount trials](../artifacts/evaluation/rain-validation.txt) compared the family mean/median blend against alternative statistical estimates. The existing blend had lower daily absolute error in all five lead groups. The [temperature and wind trials](../artifacts/evaluation/validation.txt) support additional model complexity primarily at short temperature leads.
+
+## 2. Calendar-day test
+
+The [single-run replay](../scripts/daily.mjs) takes 84 consecutive 12 UTC initialisations, 30 September through 22 December 2026, from [Open-Meteo Single Runs](https://open-meteo.com/en/docs/single-runs-api). Each report starts at the following Finnish midnight and covers five local calendar days. It uses only one initialisation per report. Missing products are omitted. The replay omits live station corrections, the edited national forecasts, alerts and radar. These are historical simulations of the numerical blend.
+
+Highs and lows are extrema of hourly samples. Peak wind is the largest hourly sample of sustained wind, not an instantaneous gust. Totals cover all the hourly gauge intervals for that local day. A missing measurement removes the whole day for that variable. The baseline uses the same daily operation on the hourly product mean. Autumn clock change days contain 25 hours. Target days overlap across cycles, so 420 daily rows are not 420 independent events.
+
+## 3. Forecasts saved before verification
+
+The [fixed forecast file](../artifacts/evaluation/issued.json) contains the original values and issue times for a Helsinki pilot on 31 December 2026 and a separate eight-location sample on 1 January 2027. The pilot used the earlier calibration. The January sample uses the updated FMI fit. The overlapping cases remain separate. Utsjoki was excluded before scoring because the station was farther than 10 km away.
+
+The comparison requires actual Luoto, edited FMI and MET Norway values for the same valid hour and the same station. No interpolation fills a missing competitor. The model inputs overlap, including public guidance used by Luoto. A short field sample is a check on behaviour in a particular weather pattern. It cannot settle whether one service is better across seasons or all of Finland. Yle [sources weather from FMI and Foreca](https://yle.fi/a/74-20259000). A comparison with MET Norway’s public API cannot establish an exact score for the Yr app.
+
+In the app, the local scorecard separately tracks forecasts issued on the device. It keeps up to 35 days of samples. Reopening within six days lets it match missed observations. A score requires all three forecasts and a station within 10 km. No scheduled tasks run.
+
+## Reproduce the historical analysis
+
+Use a Python 3.13 environment and the same versions of the numerical libraries. A fresh archive download can take time and use a substantial part of a personal API allowance. Keep the local cache. Upstream archives may be corrected or retired.
+
+```sh
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r calibration/requirements.txt
+.venv/bin/python calibration/download.py
+.venv/bin/python calibration/europe.py
+.venv/bin/python calibration/stations.py
+.venv/bin/python calibration/fit.py --trees
+.venv/bin/python calibration/rainfall.py
+.venv/bin/python calibration/fit.py --freeze
+.venv/bin/python calibration/replay.py
+node scripts/initializations.mjs
+node scripts/daily.mjs
+```
+
+The freeze and replay commands regenerate the coefficients, checks and summary files. A clean checkout can run the app with its committed model and fixtures without downloading any training data.

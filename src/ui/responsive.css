@@ -1,0 +1,1191 @@
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (min-width: 1350px) {
+  .hero {
+    min-height: 354px;
+  }
+  .day .weather-glyph {
+    height: 60px;
+    width: 60px;
+  }
+}
+@media (max-width: 1110px) {
+  :root {
+    --pad: 21px;
+    --gap: 18px;
+  }
+  .bar {
+    gap: 33px;
+  }
+  nav {
+    gap: 24px;
+  }
+  .hero {
+    min-height: 328px;
+    --inset: 30px;
+  }
+  .hero-main {
+    max-width: 60%;
+  }
+  .hero-actions {
+    top: 22px;
+    right: 21px;
+  }
+  .hero h1 {
+    font-size: 33px;
+  }
+  .temperature {
+    font-size: 85px;
+  }
+  .hero-glyph {
+    height: 90px;
+    width: 90px;
+  }
+  .hero-detail {
+    padding-inline: 19px;
+    gap: 8px;
+  }
+  .hero-detail > svg {
+    width: 21px;
+    height: 21px;
+  }
+  .hero-detail dd {
+    font-size: 14px;
+  }
+  .headline {
+    font-size: 15px;
+    max-width: 430px;
+  }
+  .forecast-grid {
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  }
+  .day-list {
+    gap: 5px;
+  }
+  .day:not(.selected):not(:first-child):before {
+    left: -3px;
+  }
+  .day-temps {
+    gap: 7px;
+  }
+  .day-temps strong {
+    font-size: 21px;
+  }
+  .day-temps span {
+    font-size: 17px;
+  }
+  .day .weather-glyph {
+    width: 50px;
+    height: 50px;
+  }
+  .map-key {
+    gap: 8px;
+  }
+  .accuracy-layout {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+  .bench-tools {
+    gap: 12px;
+  }
+  .hour-grid {
+    gap: 13px 8px;
+  }
+}
+@media (max-width: 940px) {
+  :root {
+    --pad: 19px;
+    --gap: 16px;
+    --gutter: 20px;
+    --radius: 18px;
+  }
+  .bar {
+    height: 68px;
+    gap: 30px;
+  }
+  nav {
+    gap: 20px;
+  }
+  nav a {
+    font-size: 14px;
+  }
+  .tools {
+    gap: 10px;
+  }
+  .search-trigger {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .search-trigger :is(span, kbd) {
+    display: none;
+  }
+  .hero {
+    --inset: 23px;
+    border-radius: 20px;
+    padding-block: 25px;
+    min-height: 310px;
+  }
+  .hero-title {
+    gap: 5px;
+  }
+  .hero h1 {
+    font-size: 30px;
+  }
+  .local-date {
+    font-size: 14px;
+  }
+  .current {
+    gap: 14px;
+    margin: 17px 0 11px;
+  }
+  .hero-glyph {
+    height: 75px;
+    width: 75px;
+  }
+  .temperature {
+    font-size: 76px;
+  }
+  .sky strong {
+    font-size: 21px;
+  }
+  .sky span {
+    font-size: 15px;
+  }
+  .hero.light-day .shade {
+    background:
+      linear-gradient(90deg, #0d2544cb, #142e50ad 48%, transparent 80%),
+      linear-gradient(0deg, #0b223fe8, transparent 37%);
+  }
+  .hero .shade {
+    background:
+      linear-gradient(90deg, #0b2441c4, #18315078 38%, transparent 80%),
+      linear-gradient(0deg, #0b223ff5, transparent 35%);
+  }
+  .scene {
+    object-position: 70% center;
+  }
+  .hero-detail {
+    padding-inline: 13px;
+    gap: 7px;
+  }
+  .hero-detail dt {
+    font-size: 12px;
+  }
+  .hero-detail dd {
+    font-size: 13px;
+  }
+  .hero-detail > svg {
+    width: 18px;
+    height: 18px;
+  }
+  .hero-end {
+    gap: 12px;
+  }
+  .observation {
+    min-width: 0;
+    margin-right: -7px;
+    font-size: 12px;
+  }
+  .forecast-grid {
+    grid-template-columns: minmax(0, 1.73fr) minmax(0, 1fr);
+  }
+  .map-header > .group {
+    gap: 7px;
+  }
+  h2 {
+    font-size: 19px;
+  }
+  .day-name {
+    font-size: 15px;
+  }
+  .day-date,
+  .scenario {
+    font-size: 12px;
+  }
+  .day-temps strong {
+    font-size: 20px;
+  }
+  .day-temps span {
+    font-size: 16px;
+  }
+  .day-temps {
+    gap: 6px;
+  }
+  .wet {
+    font-size: 12.5px;
+    gap: 3px;
+  }
+  .wet svg {
+    width: 11px;
+  }
+  .day-list {
+    gap: 3px;
+  }
+  .day:not(.selected):not(:first-child):before {
+    display: none;
+  }
+  .outlook {
+    font-size: 13px;
+  }
+  .day-caption {
+    font-size: 12px;
+  }
+  .alert-tiny {
+    left: calc(100% + 3px);
+    width: 11px;
+  }
+  .map-key {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .stamp {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .hour-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sun-labels > div {
+    gap: 0 4px;
+    font-size: 12px;
+  }
+  .sun-labels svg {
+    width: 17px;
+  }
+  .sun-track strong {
+    font-size: 14px;
+  }
+  .hour-detail {
+    padding-top: 15px;
+  }
+  .accuracy-layout {
+    grid-template-columns: 1fr;
+  }
+  .accuracy-layout > .column {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+  }
+  .below-map {
+    grid-template-columns: 1fr 1.25fr;
+  }
+  .below-map .slot-icon {
+    display: none;
+  }
+  .source-row {
+    font-size: 13px;
+  }
+  .credits {
+    text-align: left;
+    justify-items: start;
+  }
+}
+@media (max-width: 795px) {
+  .forecast-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .days,
+  .charts {
+    grid-column: span 2;
+  }
+  .charts {
+    display: contents;
+  }
+  .hourly {
+    grid-row: 2;
+    grid-column: span 2;
+  }
+  .extras {
+    display: contents;
+  }
+  .mini-map {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .short-rain {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .planning {
+    grid-column: span 2;
+    grid-row: 4;
+  }
+  .daylight {
+    grid-column: span 2;
+    grid-row: 5;
+  }
+  .daylight .sun-labels {
+    max-width: 380px;
+    margin-inline: auto;
+  }
+  .day .weather-glyph {
+    width: 54px;
+    height: 54px;
+  }
+  .day-temps {
+    gap: 9px;
+  }
+  .day-list {
+    gap: 6px;
+  }
+  .day-caption {
+    font-size: 13px;
+  }
+  .day-temps strong {
+    font-size: 22px;
+  }
+  .day-temps span {
+    font-size: 17px;
+  }
+  .hero-detail > svg {
+    display: none;
+  }
+  .observation {
+    max-width: 190px;
+  }
+  .hour-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .hero-actions {
+    max-width: 37%;
+    align-items: flex-end;
+  }
+  .hero-actions button {
+    font-size: 12px;
+  }
+  .brand {
+    font-size: 25px;
+    gap: 6px;
+  }
+  .brand svg {
+    width: 34px;
+  }
+  .bar {
+    gap: 20px;
+  }
+  nav {
+    gap: 17px;
+  }
+  .big-map .map-key {
+    flex-wrap: wrap;
+  }
+  .big-map .map-key small {
+    width: 100%;
+    text-align: center;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .below-map .short-rain {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .below-map .planning {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .below-map,
+  .accuracy-layout > .column {
+    grid-template-columns: 1fr;
+  }
+  .selected-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 670px) {
+  :root {
+    --gutter: 14px;
+    --gap: 14px;
+    --pad: 17px;
+    --radius: 17px;
+  }
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0;
+    padding-top: 10px;
+  }
+  .brand {
+    font-size: 25px;
+  }
+  .brand svg {
+    height: 34px;
+    width: 34px;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .search-trigger {
+    height: 38px;
+    width: 38px;
+    background: #f4f7fb;
+    border: none;
+  }
+  .locale {
+    font-size: 13px;
+    gap: 6px;
+  }
+  nav {
+    height: 44px;
+    order: 3;
+    flex: 0 0 100%;
+    justify-content: space-between;
+    margin-top: 3px;
+    gap: 10px;
+  }
+  nav a {
+    height: 100%;
+    font-size: 14px;
+    letter-spacing: -0.02em;
+  }
+  main {
+    padding-top: 15px;
+  }
+  .hero {
+    --inset: 20px;
+    border-radius: 19px;
+    min-height: 347px;
+    padding-block: 19px 16px;
+    gap: 14px;
+    justify-content: flex-start;
+    background: #142f50;
+  }
+  .hero.light-day {
+    background: #436d95;
+  }
+  .hero.light-dusk {
+    background: #2b466a;
+  }
+  .hero .scene {
+    inset: auto 0 44px;
+    height: 253px;
+    object-position: 69% center;
+    mask-image: linear-gradient(transparent, #000 38%, #000 85%, transparent);
+    -webkit-mask-image: linear-gradient(transparent, #000 38%, #000 85%, transparent);
+  }
+  .hero .shade,
+  .hero.light-day .shade {
+    background:
+      linear-gradient(90deg, #0a2443b5 0, #0e294b5c 70%, #102b490a),
+      linear-gradient(0deg, #0e2746 10%, #102c4985 30%, transparent 39%, #0b24433d 60%, transparent);
+  }
+  .hero-main {
+    max-width: none;
+  }
+  .hero-title {
+    max-width: calc(100% - 109px);
+    gap: 2px;
+  }
+  .hero h1 {
+    font-size: 27px;
+  }
+  .local-date {
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  .star svg {
+    height: 18px;
+    width: 18px;
+  }
+  .hero-actions {
+    display: contents;
+  }
+  .refresh {
+    position: absolute;
+    top: 20px;
+    right: 14px;
+    padding: 6px 9px;
+    gap: 6px;
+  }
+  .hero-actions button {
+    font-size: 11px;
+  }
+  .refresh svg {
+    width: 13px;
+    height: 13px;
+  }
+  .current {
+    gap: 13px;
+    margin: 16px 0 10px;
+  }
+  .hero-glyph {
+    width: 72px;
+    height: 72px;
+    margin-left: -3px;
+  }
+  .temperature {
+    font-size: 70px;
+    padding-right: 3px;
+  }
+  .sky strong {
+    font-size: 20px;
+  }
+  .sky span {
+    font-size: 14px;
+  }
+  .sky {
+    gap: 2px;
+  }
+  .headline {
+    font-size: 14px;
+    max-width: 330px;
+    line-height: 1.44;
+    text-shadow:
+      0 1px 3px #0e223c,
+      0 1px 9px #0e223c;
+  }
+  .hero-actions :is(.warning-btn, .ghost-warning) {
+    align-self: flex-start;
+    max-width: 100%;
+    padding: 6px 11px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .hero-end {
+    margin-top: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+  }
+  .hero-data {
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .hero-detail {
+    padding: 0;
+    gap: 6px;
+  }
+  .hero-detail > svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+  }
+  .hero-detail:not(:first-child):before {
+    display: none;
+  }
+  .hero-detail dt {
+    font-size: 12px;
+  }
+  .hero-detail dd {
+    font-size: 13px;
+  }
+  .observation {
+    max-width: 100%;
+    font-size: 11px;
+    background: none;
+    border: 0;
+    padding: 2px 0 0;
+    color: #d4e5f7;
+  }
+  .forecast-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .days {
+    order: 1;
+  }
+  .hourly {
+    order: 2;
+  }
+  .mini-map {
+    order: 3;
+  }
+  .short-rain {
+    order: 4;
+  }
+  .planning {
+    order: 5;
+  }
+  .daylight {
+    order: 6;
+  }
+  .forecast-grid > .panel {
+    padding-block: 15px;
+  }
+  .panel-head,
+  .map-header {
+    min-height: 30px;
+  }
+  .mini-map .map {
+    height: 247px;
+    flex: auto;
+  }
+  .map-key {
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 12px;
+  }
+  .stamp {
+    font-size: 12px;
+  }
+  .map-header > .group {
+    gap: 12px;
+  }
+  .day-list {
+    margin: 11px -6px 10px;
+    gap: 2px;
+  }
+  .day {
+    border-radius: 11px;
+    padding: 10px 0;
+  }
+  .day-name {
+    font-size: 14px;
+  }
+  .day .weather-glyph {
+    width: 46px;
+    height: 46px;
+    margin: 4px 0 5px;
+  }
+  .day-date {
+    font-size: 11.5px;
+    margin: 2px 0;
+  }
+  .day-temps {
+    gap: 5px;
+  }
+  .day-temps strong {
+    font-size: 19px;
+  }
+  .day-temps span {
+    font-size: 15px;
+  }
+  .wet {
+    font-size: 12px;
+  }
+  .scenario {
+    font-size: 11.5px;
+  }
+  .outlook {
+    font-size: 13px;
+  }
+  .day-caption {
+    font-size: 12px;
+  }
+  .day-help {
+    font-size: 12px;
+    gap: 2px;
+  }
+  .day-help .explain {
+    margin-right: -6px;
+  }
+  .day-help .explain svg {
+    width: 15px;
+  }
+  .alert-tiny {
+    width: 11px;
+    left: auto;
+    right: -12px;
+  }
+  .hour-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hour-grid dd {
+    font-size: 14px;
+  }
+  .title-pair {
+    gap: 8px;
+    align-items: baseline;
+  }
+  .title-pair span {
+    font-size: 12px;
+  }
+  .hourly .segments {
+    margin-top: 13px;
+  }
+  .hour-chart {
+    margin-inline: -6px;
+  }
+  .hour-col > .weather-glyph {
+    height: 31px;
+    width: 31px;
+    margin-top: 7px;
+    margin-bottom: 1px;
+  }
+  .hour-label,
+  .smaller {
+    font-size: 12px;
+  }
+  .segments {
+    display: flex;
+  }
+  .segments button {
+    flex: auto;
+    font-size: 13px;
+    padding: 7px 10px;
+    gap: 5px;
+  }
+  .hourly .group {
+    gap: 6px;
+  }
+  .hour-note {
+    font-size: 12px;
+  }
+  .selected-heading {
+    font-size: 14px;
+  }
+  .selected-heading span {
+    font-size: 13px;
+  }
+  .notice {
+    gap: 9px;
+    font-size: 13px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .notice span {
+    flex: 1;
+  }
+  .subpage-head {
+    margin-bottom: 15px;
+  }
+  .subpage-head h1 {
+    font-size: 28px;
+  }
+  .subpage-head .warning-btn {
+    font-size: 12px;
+    max-width: 57%;
+    padding: 7px 9px;
+  }
+  .subpage-head .soft-btn {
+    font-size: 13px;
+    padding: 9px 10px;
+  }
+  .big-map .map-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .big-map .map {
+    height: 48vh;
+    min-height: 315px;
+  }
+  .scrubber {
+    margin-top: 15px;
+    gap: 6px;
+  }
+  .scrubber .soft-btn {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  .scrubber .circle {
+    height: 34px;
+    width: 34px;
+  }
+  .big-map .map-key {
+    gap: 9px;
+  }
+  .big-map .map-key small {
+    font-size: 12px;
+  }
+  .below-map {
+    margin-top: var(--gap);
+  }
+  .below-map .planning {
+    order: 6;
+  }
+  .bench-tools {
+    display: grid;
+    gap: 13px;
+  }
+  .bench-tools h2,
+  .live-score h2 {
+    font-size: 21px;
+  }
+  .keyline {
+    gap: 8px 14px;
+    font-size: 12px;
+  }
+  .keyline .explain {
+    margin-right: 0;
+  }
+  .source-row {
+    grid-template-columns: 1.6fr 1fr 0.65fr;
+    gap: 8px;
+    padding: 11px 1px;
+  }
+  .source-row.headings {
+    font-size: 11.5px;
+  }
+  .source-row > span:first-child {
+    gap: 7px;
+  }
+  .source-actions .soft-btn {
+    font-size: 13px;
+  }
+  .selected-values > div {
+    padding: 11px;
+  }
+  .selected-values strong {
+    font-size: 19px;
+  }
+  .readout-time {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .readout-time h3 {
+    font-size: 15px;
+  }
+  .readout-time > .muted {
+    font-size: 12px;
+  }
+  .benchmark-config {
+    display: grid;
+  }
+  .benchmark-config label {
+    max-width: 100%;
+  }
+  .numbers {
+    font-size: 12px;
+  }
+  .numbers thead {
+    font-size: 12px;
+  }
+  .numbers th,
+  .numbers td {
+    padding: 10px 4px;
+  }
+  .modal-in {
+    padding: 19px;
+  }
+  .modal-top h2 {
+    font-size: 20px;
+  }
+  .modal-top {
+    margin-bottom: 15px;
+  }
+  .modal p {
+    font-size: 14px;
+  }
+  footer.page {
+    gap: 14px;
+    padding-block: 20px 34px;
+  }
+  footer .link,
+  footer .external {
+    font-size: 12.5px;
+    justify-content: flex-start;
+  }
+  footer > div {
+    font-size: 12px;
+  }
+}
+@media (max-width: 475px) {
+  .hero-detail > svg {
+    display: none;
+  }
+  .hero-detail dd {
+    letter-spacing: -0.01em;
+  }
+  .hero .scene {
+    object-position: 62% center;
+  }
+  .hour-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .day .weather-glyph {
+    width: 41px;
+    height: 41px;
+  }
+  .day-temps strong {
+    font-size: 18px;
+  }
+  .day-temps span {
+    font-size: 14px;
+  }
+  .day-temps {
+    gap: 4px;
+  }
+  .wet {
+    font-size: 11.5px;
+    gap: 1px;
+  }
+  .wet svg {
+    width: 10px;
+  }
+  .day-caption {
+    font-size: 11.5px;
+  }
+  .alert-tiny {
+    width: 10px;
+    top: 4px;
+  }
+  .slot-icon {
+    display: none;
+  }
+  .hour-detail {
+    margin-top: 13px;
+  }
+  .slot {
+    gap: 8px;
+  }
+  .slot-details span {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .slot strong {
+    font-size: 21px;
+  }
+  .notice button {
+    margin-left: 27px;
+    justify-content: flex-start;
+  }
+  .notice span {
+    flex: 1 1 77%;
+  }
+}
+@media (max-width: 374px) {
+  :root {
+    --gutter: 10px;
+    --pad: 13px;
+    --gap: 11px;
+  }
+  .hero {
+    --inset: 14px;
+    gap: 11px;
+    min-height: 327px;
+  }
+  .hero h1 {
+    font-size: 24px;
+  }
+  .hero-title {
+    max-width: calc(100% - 92px);
+  }
+  .local-date {
+    font-size: 12px;
+  }
+  .refresh {
+    right: 11px;
+    padding-inline: 7px;
+  }
+  .refresh span {
+    font-size: 10px;
+  }
+  .hero-glyph {
+    width: 58px;
+    height: 58px;
+  }
+  .current {
+    gap: 8px;
+  }
+  .temperature {
+    font-size: 62px;
+  }
+  .sky strong {
+    font-size: 17px;
+  }
+  .sky span {
+    font-size: 13px;
+  }
+  .hero-detail dt {
+    font-size: 11px;
+  }
+  .hero-detail dd {
+    font-size: 12px;
+  }
+  .headline {
+    font-size: 13px;
+  }
+  nav a {
+    font-size: 13px;
+  }
+  .day-help {
+    font-size: 11px;
+  }
+  .title-pair {
+    display: block;
+  }
+  .title-pair span {
+    display: block;
+    margin-top: 4px;
+  }
+  h2 {
+    font-size: 17px;
+  }
+  .day-name {
+    font-size: 13px;
+  }
+  .day-date,
+  .scenario {
+    font-size: 11px;
+  }
+  .day .weather-glyph {
+    width: 37px;
+    height: 37px;
+  }
+  .day-temps strong {
+    font-size: 16px;
+  }
+  .day-temps span {
+    font-size: 13px;
+  }
+  .day-temps {
+    gap: 3px;
+  }
+  .wet {
+    font-size: 11px;
+  }
+  .wet svg {
+    display: none;
+  }
+  .day-caption {
+    font-size: 11px;
+  }
+  .day-caption span:last-child {
+    text-align: right;
+  }
+  .segments button {
+    font-size: 12px;
+    padding: 7px 6px;
+    gap: 3px;
+  }
+  .source-row,
+  .source-row.headings,
+  .numbers,
+  .numbers thead {
+    font-size: 11px;
+  }
+  .numbers th,
+  .numbers td {
+    padding-inline: 2px;
+  }
+  .source-row {
+    grid-template-columns: 1.5fr 1fr 0.8fr;
+  }
+  .modal-in {
+    padding: 15px;
+  }
+  .bar-row {
+    grid-template-columns: 39px 1fr;
+    gap: 8px;
+  }
+  .bar-line {
+    grid-template-columns: 1fr 40px;
+  }
+  .bar-line strong,
+  .bar-row b {
+    font-size: 12px;
+  }
+  .scrubber button.square {
+    display: none;
+  }
+  .subpage-head h1 {
+    font-size: 25px;
+  }
+}
+@media print {
+  :root {
+    --bg: white;
+    --gutter: 6px;
+    --gap: 12px;
+    --pad: 13px;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  nav,
+  .tools,
+  .star,
+  .refresh,
+  .square,
+  .circle,
+  .scrubber,
+  .export,
+  .soft-btn {
+    display: none;
+  }
+  .hero,
+  .panel,
+  .day {
+    break-inside: avoid;
+  }
+  .bar {
+    height: 45px;
+  }
+  main {
+    padding-top: 12px;
+  }
+}
+@media (min-width: 671px) and (max-width: 795px) {
+  .history {
+    grid-column: 2;
+    grid-row: 5;
+  }
+  .daylight {
+    grid-column: 1;
+    grid-row: 5;
+  }
+}
+@media (max-width: 670px) {
+  .history {
+    order: 7;
+  }
+  .hero .scene {
+    object-position: 55% center;
+  }
+  .headline {
+    max-width: 66%;
+    font-size: 13.5px;
+  }
+  .hero .shade,
+  .hero.light-day .shade {
+    background:
+      linear-gradient(90deg, #0a2443c7 0, #0e294b9c 55%, #102b491f 81%),
+      linear-gradient(0deg, #0e2746 10%, #102c4985 30%, transparent 39%, #0b24433d 60%, transparent);
+  }
+}
+@media (max-width: 475px) {
+  .hero .scene {
+    object-position: 60% center;
+  }
+}
+@media (max-width: 470px) {
+  .wide-temp .day-temps {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    line-height: 1.16;
+  }
+  .hero-title {
+    align-items: flex-start;
+  }
+  .hero-title h1 {
+    padding-top: 2px;
+  }
+  .hero-title .star {
+    height: 34px;
+  }
+}
+@media (max-width: 475px) {
+  .risk-button {
+    font-size: 12px;
+  }
+  .risk-days {
+    gap: 3px;
+  }
+  .risk-days button {
+    font-size: 12px;
+  }
+  .risk-days small {
+    font-size: 11px;
+  }
+  .risk-row {
+    grid-template-columns: 19px 1fr 40px;
+    gap: 5px 9px;
+    font-size: 13px;
+  }
+}

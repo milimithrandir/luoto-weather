@@ -1,0 +1,52 @@
+{
+  "name": "luoto-weather",
+  "version": "1.0.0",
+  "description": "A local, observation-verified five-day weather report for Finland",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node scripts/open.mjs",
+    "build": "node scripts/build.mjs",
+    "snapshot": "node scripts/snapshot.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "test:ui": "node test/interface.mjs",
+    "mac": "npm run build && node scripts/mac.mjs",
+    "test:mac": "./Luoto.app/Contents/MacOS/Luoto --smoke",
+    "verify": "npm run check && npm test && npm run build && npm run test:ui",
+    "test:daily": "node scripts/daily.mjs",
+    "mac:universal": "UNIVERSAL=1 npm run mac",
+    "format": "prettier --write 'src/**/*.{ts,tsx,css}' 'scripts/*.mjs' 'test/*.mjs'"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.2",
+    "@mapbox/vector-tile": "^3.0.0",
+    "fast-xml-parser": "^5.12.2",
+    "geotiff": "^3.0.5",
+    "lucide-react": "^1.98.0",
+    "pbf": "^5.2.1",
+    "proj4": "^2.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "suncalc": "^2.1.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "prettier": "3.10.3",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/milimithrandir/luoto-weather.git"
+  },
+  "homepage": "https://github.com/milimithrandir/luoto-weather"
+}
