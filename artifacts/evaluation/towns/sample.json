@@ -1,0 +1,167 @@
+{
+  "espoo": {
+    "name": "Espoo",
+    "region": "Uusimaa",
+    "lat": 60.2055,
+    "lon": 24.6559,
+    "status": "included",
+    "station": {
+      "id": 874863,
+      "t": "20270101T050000",
+      "name": "Espoo Tapiola",
+      "lat": 60.17797,
+      "lon": 24.78743,
+      "km": 7.88849
+    }
+  },
+  "vantaa": {
+    "name": "Vantaa",
+    "region": "Uusimaa",
+    "lat": 60.2934,
+    "lon": 25.0378,
+    "status": "included",
+    "station": {
+      "id": 100968,
+      "t": "20270101T050000",
+      "name": "Helsinki-Vantaa airport",
+      "lat": 60.32937,
+      "lon": 24.97274,
+      "km": 5.3699
+    }
+  },
+  "lahti": {
+    "name": "Lahti",
+    "region": "Päijät-Häme",
+    "lat": 60.9827,
+    "lon": 25.6615,
+    "status": "included",
+    "station": {
+      "id": 104796,
+      "t": "20270101T050000",
+      "name": "Lahti Sopenkorpi",
+      "lat": 60.97465,
+      "lon": 25.6202,
+      "km": 2.401005
+    }
+  },
+  "jyvaskyla": {
+    "name": "Jyväskylä",
+    "region": "Keski-Suomi",
+    "lat": 62.2415,
+    "lon": 25.7209,
+    "status": "too_far",
+    "station": {
+      "id": 137208,
+      "t": "20270101T050000",
+      "name": "Jyväskylä airport",
+      "lat": 62.39332,
+      "lon": 25.68862,
+      "km": 16.96377
+    }
+  },
+  "joensuu": {
+    "name": "Joensuu",
+    "region": "Pohjois-Karjala",
+    "lat": 62.601,
+    "lon": 29.7636,
+    "status": "included",
+    "station": {
+      "id": 101632,
+      "t": "20270101T050000",
+      "name": "Joensuu Linnunlahti",
+      "lat": 62.60179,
+      "lon": 29.72713,
+      "km": 1.868217
+    }
+  },
+  "lappeenranta": {
+    "name": "Lappeenranta",
+    "region": "Etelä-Karjala",
+    "lat": 61.0587,
+    "lon": 28.1887,
+    "status": "included",
+    "station": {
+      "id": 101237,
+      "t": "20270101T050000",
+      "name": "Lappeenranta airport",
+      "lat": 61.0403,
+      "lon": 28.12916,
+      "km": 3.802126
+    }
+  },
+  "porvoo": {
+    "name": "Porvoo",
+    "region": "Uusimaa",
+    "lat": 60.3923,
+    "lon": 25.6653,
+    "status": "included",
+    "station": {
+      "id": 101028,
+      "t": "20270101T050000",
+      "name": "Porvoo Harabacka",
+      "lat": 60.39172,
+      "lon": 25.6073,
+      "km": 3.187017
+    }
+  },
+  "mariehamn": {
+    "name": "Mariehamn",
+    "region": "Åland",
+    "lat": 60.0973,
+    "lon": 19.9348,
+    "status": "included",
+    "station": {
+      "id": 151029,
+      "t": "20270101T050000",
+      "name": "Mariehamn West Harbour",
+      "lat": 60.09136,
+      "lon": 19.9291,
+      "km": 0.732198
+    }
+  },
+  "inari": {
+    "name": "Inari",
+    "region": "Lappi",
+    "lat": 68.9059,
+    "lon": 27.0288,
+    "status": "too_far",
+    "station": {
+      "id": 102047,
+      "t": "20270101T050000",
+      "name": "Inari Kaamanen",
+      "lat": 69.14089,
+      "lon": 27.26567,
+      "km": 27.778818
+    }
+  },
+  "utsjoki": {
+    "name": "Utsjoki",
+    "region": "Lappi",
+    "lat": 69.909,
+    "lon": 27.0287,
+    "status": "too_far",
+    "station": {
+      "id": 126737,
+      "t": "20270101T050000",
+      "name": "Utsjoki Kevo Kevojärvi",
+      "lat": 69.757,
+      "lon": 27.012,
+      "km": 16.913749
+    }
+  },
+  "levi": {
+    "name": "Levi",
+    "region": "Lappi",
+    "lat": 67.8059,
+    "lon": 24.7966,
+    "status": "too_far",
+    "station": {
+      "id": 101986,
+      "t": "20270101T050000",
+      "name": "Kittilä airport",
+      "lat": 67.69168,
+      "lon": 24.85538,
+      "km": 12.939587
+    }
+  }
+}
